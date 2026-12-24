@@ -201,6 +201,7 @@ function renderPropSvg(prop: SceneProp, sceneFrame: number): React.ReactNode {
           <circle cx="90" cy="84" r="10" fill="#DC2626" />
         </svg>
       );
+    case "frascos":
     case "frascos_rx":
       return (
         <svg viewBox="0 0 120 110" width={120} height={110}>
@@ -230,6 +231,101 @@ function renderPropSvg(prop: SceneProp, sceneFrame: number): React.ReactNode {
           <text x="130" y="54" textAnchor="middle" fontSize="24" fontWeight="900" fill="#0F172A" fontFamily="sans-serif">
             {prop.label || "URGENCIAS"}
           </text>
+        </svg>
+      );
+    case "ventana":
+      return (
+        <svg viewBox="0 0 180 180" width={180} height={180}>
+          <rect x="14" y="14" width="152" height="152" rx="10" fill="#0F172A" stroke={INK} strokeWidth="7" />
+          <rect x="24" y="24" width="132" height="132" rx="4" fill="#1E3A8A" />
+          <circle cx="116" cy="58" r="18" fill="#FEF08A" opacity={0.8 + pulse * 0.2} />
+          <polygon points="24,116 74,78 122,108 156,92 156,156 24,156" fill="#0F172A" opacity={0.45} />
+          <line x1="90" y1="18" x2="90" y2="162" stroke="#E2E8F0" strokeWidth="8" />
+          <line x1="18" y1="90" x2="162" y2="90" stroke="#E2E8F0" strokeWidth="8" />
+          <rect x="8" y="156" width="164" height="16" rx="6" fill="#CBD5E1" stroke={INK} strokeWidth="5" />
+        </svg>
+      );
+    case "avion": {
+      const drift = Math.sin(sceneFrame * 0.08) * 6;
+      return (
+        <svg viewBox="0 0 240 110" width={240} height={110} style={{ transform: `translateY(${drift}px)` }}>
+          <line x1="8" y1="60" x2="72" y2="60" stroke="#E0F2FE" strokeWidth="5" strokeLinecap="round" opacity={0.55 + pulse * 0.35} />
+          <line x1="20" y1="70" x2="62" y2="70" stroke="#BAE6FD" strokeWidth="3.5" strokeLinecap="round" opacity={0.4} />
+          <path d="M52,58 L178,44 Q216,42 224,52 Q216,66 176,66 L66,68 Z" fill="#F8FAFC" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+          <polygon points="106,56 146,16 164,18 142,54" fill="#CBD5E1" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+          <polygon points="118,64 156,96 172,94 148,64" fill="#94A3B8" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+          <polygon points="56,56 42,26 62,28 76,55" fill="#EF4444" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+          <circle cx="152" cy="54" r="3.5" fill="#38BDF8" />
+          <circle cx="168" cy="53" r="3.5" fill="#38BDF8" />
+          <circle cx="184" cy="52" r="3.5" fill="#38BDF8" />
+        </svg>
+      );
+    }
+    case "letreros":
+      return (
+        <svg viewBox="0 0 240 96" width={240} height={96}>
+          <rect x="10" y="10" width="220" height="76" rx="14" fill="#FACC15" stroke={INK} strokeWidth="7" />
+          <rect x="20" y="20" width="200" height="56" rx="8" fill="#111827" />
+          <text x="120" y="57" textAnchor="middle" fontSize="28" fontWeight="900" fill="#FACC15" fontFamily="sans-serif" letterSpacing="1">
+            {prop.label || "ALERTA"}
+          </text>
+        </svg>
+      );
+    case "autos": {
+      const bounce = Math.sin(sceneFrame * 0.35) * 1.8;
+      return (
+        <svg viewBox="0 0 260 120" width={260} height={120} style={{ transform: `translateY(${bounce}px)` }}>
+          {/* Auto trasero */}
+          <g transform="translate(8, 6) scale(0.85)">
+            <path d="M22,68 L44,34 L126,34 L154,68 Z" fill="#3B82F6" stroke={INK} strokeWidth="5.5" strokeLinejoin="round" />
+            <rect x="10" y="64" width="166" height="30" rx="10" fill="#2563EB" stroke={INK} strokeWidth="5.5" />
+            <circle cx="48" cy="96" r="14" fill="#1E293B" stroke={INK} strokeWidth="5" />
+            <circle cx="140" cy="96" r="14" fill="#1E293B" stroke={INK} strokeWidth="5" />
+          </g>
+          {/* Auto principal */}
+          <g transform="translate(76, 18)">
+            <path d="M22,64 L46,32 L126,32 L152,64 Z" fill="#EF4444" stroke={INK} strokeWidth="5.5" strokeLinejoin="round" />
+            <rect x="10" y="60" width="164" height="30" rx="10" fill="#DC2626" stroke={INK} strokeWidth="5.5" />
+            <polygon points="170,66 196,60 196,82 170,78" fill="#FEF08A" opacity={0.5 + pulse * 0.45} />
+            <circle cx="46" cy="92" r="14" fill="#0F172A" stroke={INK} strokeWidth="5" />
+            <circle cx="46" cy="92" r="5" fill="#94A3B8" />
+            <circle cx="138" cy="92" r="14" fill="#0F172A" stroke={INK} strokeWidth="5" />
+            <circle cx="138" cy="92" r="5" fill="#94A3B8" />
+          </g>
+        </svg>
+      );
+    }
+    case "olas": {
+      const shift = Math.sin(sceneFrame * 0.14) * 14;
+      return (
+        <svg viewBox="0 0 320 120" width={320} height={120}>
+          <path
+            d={`M0,64 Q40,${28 + shift * 0.6} 80,64 T160,64 T240,64 T320,64 L320,120 L0,120 Z`}
+            fill="#0284C7"
+            stroke="#E0F2FE"
+            strokeWidth="5"
+          />
+          <path
+            d={`M0,84 Q45,${54 - shift * 0.7} 90,84 T180,84 T270,84 T320,84 L320,120 L0,120 Z`}
+            fill="#0369A1"
+            stroke="#7DD3FC"
+            strokeWidth="4"
+          />
+          <circle cx={68 + shift} cy="48" r="6" fill="#FFFFFF" opacity={0.8} />
+          <circle cx={210 - shift} cy="50" r="7" fill="#FFFFFF" opacity={0.75} />
+        </svg>
+      );
+    }
+    case "mapa":
+      return (
+        <svg viewBox="0 0 220 150" width={220} height={150}>
+          <polygon points="14,26 78,14 142,28 206,14 206,124 142,138 78,122 14,136" fill="#FEF3C7" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+          <line x1="78" y1="14" x2="78" y2="122" stroke="#D97706" strokeWidth="4" opacity="0.5" />
+          <line x1="142" y1="28" x2="142" y2="138" stroke="#D97706" strokeWidth="4" opacity="0.5" />
+          <path d="M36,78 Q72,44 112,72 T184,58" fill="none" stroke="#0284C7" strokeWidth="6" strokeDasharray="10 8" strokeLinecap="round" />
+          <circle cx="148" cy="64" r={10 + pulse * 5} fill="#EF4444" opacity="0.28" />
+          <path d="M148,38 C138,38 130,46 130,56 C130,68 148,84 148,84 C148,84 166,68 166,56 C166,46 158,38 148,38 Z" fill="#EF4444" stroke={INK} strokeWidth="4.5" />
+          <circle cx="148" cy="56" r="6" fill="#FFFFFF" />
         </svg>
       );
     default:

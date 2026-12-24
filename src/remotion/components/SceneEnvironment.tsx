@@ -587,14 +587,17 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
   const renderBackground = () => {
     switch (backgroundId) {
       case "earth_space_spin":
+      case "espacio":
         return <EarthSpaceSpin sceneFrame={sceneFrame} />;
       case "earth_sudden_brake":
         return <EarthSuddenBrake sceneFrame={sceneFrame} />;
       case "earth_oceans_poles":
+      case "oceano":
         return <EarthOceansPoles sceneFrame={sceneFrame} />;
       case "earth_day_night_split":
         return <EarthDayNightSplit sceneFrame={sceneFrame} />;
       case "city_inertia_storm":
+      case "ciudad":
         return <CityInertiaStorm sceneFrame={sceneFrame} />;
       case "hospital_exterior_noche":
         return <HospitalExteriorNoche sceneFrame={sceneFrame} />;
@@ -609,6 +612,7 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
       case "clinica_rural":
         return <ClinicaRuralBackground />;
       case "rancho_exterior":
+      case "rancho":
         return <RanchoExteriorBackground />;
       case "sala_juntas":
         return <SalaJuntasBackground />;
@@ -621,6 +625,7 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
       case "oficina":
         return <OfficeBackground />;
       case "classroom":
+      case "aula":
         return <ClassroomBackground sceneFrame={sceneFrame} />;
       case "space_lab":
         return <SpaceLabBackground sceneFrame={sceneFrame} />;

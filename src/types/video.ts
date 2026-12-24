@@ -56,10 +56,18 @@ export type SfxType =
   | "impact"
   | "riser"
   | "heartbeat"
+  | "latido"
   | "ecg_beep"
+  | "monitor_ecg"
   | "door"
+  | "puerta"
   | "ui_pop"
-  | "wind_gust";
+  | "wind_gust"
+  | "viento"
+  | "frenazo"
+  | "alarma"
+  | "notificacion"
+  | "golpe_banner";
 
 export type ShotType =
   | "establishing"
@@ -122,6 +130,11 @@ export type BackgroundId =
   | "rancho_exterior"
   | "sala_juntas"
   | "classroom"
+  | "aula"
+  | "rancho"
+  | "espacio"
+  | "ciudad"
+  | "oceano"
   | "space_lab"
   | "chalk_physics"
   | "earth_space_spin"
@@ -141,15 +154,22 @@ export type PropType =
   | "escritorio"
   | "lampara"
   | "puerta"
+  | "ventana"
   | "ventana_barrotes"
   | "camioneta"
   | "helicoptero"
+  | "avion"
   | "mesa"
   | "cama"
   | "titulo_enmarcado"
+  | "frascos"
   | "frascos_rx"
   | "jeringa"
-  | "letrero_hospital";
+  | "letreros"
+  | "letrero_hospital"
+  | "autos"
+  | "olas"
+  | "mapa";
 
 export type SceneProp = {
   id: PropType;
