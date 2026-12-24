@@ -11,7 +11,15 @@ Identidad visual estándar para todos los videos narrativos verticales estilo **
 - **Duración de escena recomendada**: `3 000 ms` a `6 000 ms` (cambios de plano, fondo, emoción o banner para sostener retención).
 - **Transición entre escenas**: cross-dissolve suave de `8` frames (`~266 ms`) sin cortes negros.
 
-### Zonas seguras (px desde arriba)
+### Zonas seguras y tipografía por formato (`30 fps`)
+
+| Formato | Resolución | Composición | `TopBanner` (`top`) | `AnimatedCaptions` (`bottom`) | Fuente subtítulo | Destino |
+| --- | --- | --- | --- | --- | --- | --- |
+| **`9:16`** | `1080 × 1920` | `MainVideo` | `130 px` | `240 px` | `64 px` | TikTok, Reels, YouTube Shorts |
+| **`16:9`** | `1920 × 1080` | `MainVideoLandscape` | `52 px` | `68 px` | `52 px` | YouTube estándar |
+| **`1:1`** | `1080 × 1080` | `MainVideoSquare` | `54 px` | `74 px` | `48 px` | Feed social cuadrado |
+
+Referencia vertical base (`9:16`, px desde arriba):
 
 | Zona | Rango vertical (`y`) | Uso |
 | --- | --- | --- |
@@ -64,8 +72,10 @@ Todos los personajes comparten exactamente la misma silueta base:
 
 ### Valores válidos
 
-- **`background_id`**: `room` | `hospital` | `street_night` | `office` | `classroom`
+- **`background_id`**: `room` | `hospital` | `street_night` | `office` | `classroom` | `space_lab` | `chalk_physics`
 - **`camera_motion`**: `static` | `zoom_in` | `zoom_out` | `pan_left` | `pan_right`
+- **`transition`**: `fade` | `slide_left` | `zoom_in`
+- **`effect_id`**: `none` | `floating_particles` | `speed_lines` | `grid_pulse` | `spotlight`
 - **`expression`**: `neutral` | `happy` | `angry` | `shocked` | `sad` | `thinking`
 - **`pose`**: `idle` | `pointing` | `walking` | `hands_up` | `sitting`
 - **`outfit`**: `casual` | `doctor` | `suit` | `street`

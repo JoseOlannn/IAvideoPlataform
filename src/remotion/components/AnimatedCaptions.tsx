@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { useCurrentFrame, useVideoConfig } from "remotion";
 import type { WordTimestamp } from "../../types/video";
+import { getLayoutMetrics } from "../formats";
 
 type AnimatedCaptionsProps = {
   captions: WordTimestamp[];
@@ -59,8 +60,9 @@ function groupIntoPages(captions: WordTimestamp[]): CaptionPage[] {
 
 export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({ captions }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
   const currentMs = (frame / fps) * 1000;
+  const metrics = getLayoutMetrics(width, height);
 
   const pages = useMemo(() => groupIntoPages(captions), [captions]);
 
@@ -80,13 +82,13 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({ captions }) 
     <div
       style={{
         position: "absolute",
-        bottom: 240,
+        bottom: metrics.captionBottom,
         left: 0,
         right: 0,
         display: "flex",
         justifyContent: "center",
-        paddingLeft: 56,
-        paddingRight: 56,
+        paddingLeft: 48,
+        paddingRight: 48,
         pointerEvents: "none",
       }}
     >
@@ -96,8 +98,8 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({ captions }) 
           flexWrap: "wrap",
           justifyContent: "center",
           alignItems: "center",
-          gap: "12px 18px",
-          maxWidth: 960,
+          gap: "10px 16px",
+          maxWidth: metrics.captionMaxWidth,
         }}
       >
         {activePage.words.map((item, idx) => {
@@ -115,11 +117,11 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({ captions }) 
                 display: "inline-block",
                 fontFamily: '"Inter", "Segoe UI", system-ui, sans-serif',
                 fontWeight: 900,
-                fontSize: 64,
+                fontSize: metrics.captionFontSize,
                 lineHeight: 1.08,
                 textTransform: "uppercase",
                 letterSpacing: "-0.02em",
-                padding: isActive ? "6px 20px" : "6px 4px",
+                padding: isActive ? "6px 18px" : "6px 4px",
                 borderRadius: 18,
                 backgroundColor: isActive ? "#FACC15" : "transparent",
                 color: isActive ? "#111827" : "#FFFFFF",

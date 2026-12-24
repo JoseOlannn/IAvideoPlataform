@@ -1,5 +1,6 @@
 import React from "react";
 import { spring, useVideoConfig } from "remotion";
+import { getLayoutMetrics } from "../formats";
 import { resolveCanvasCoord } from "./StickCharacter";
 
 type SpeechBubbleProps = {
@@ -15,26 +16,39 @@ export const SpeechBubble: React.FC<SpeechBubbleProps> = ({
   anchorY = 72,
   sceneFrame,
 }) => {
-  const { fps } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
 
   if (!text || !text.trim()) {
     return null;
   }
 
+  const metrics = getLayoutMetrics(width, height);
   const enter = spring({
     frame: Math.max(0, sceneFrame - 3),
     fps,
     config: { damping: 11, stiffness: 210, mass: 0.65 },
   });
 
-  const charPxX = resolveCanvasCoord(anchorX, 1080);
-  const charPxY = resolveCanvasCoord(anchorY, 1920);
+  const charPxX = resolveCanvasCoord(anchorX, width);
+  const charPxY = resolveCanvasCoord(anchorY, height);
 
-  const bubbleWidth = Math.min(620, Math.max(300, text.length * 16 + 110));
+  const bubbleWidth = Math.min(
+    metrics.bubbleMaxWidth,
+    Math.max(280, text.length * 15 + 110)
+  );
   const halfW = bubbleWidth / 2;
-  const clampedCenterX = Math.max(halfW + 48, Math.min(1080 - halfW - 48, charPxX));
-  const bubbleBottomY = Math.max(420, charPxY - 420);
-  const tailOffset = Math.max(-halfW + 52, Math.min(halfW - 52, charPxX - clampedCenterX));
+  const clampedCenterX = Math.max(
+    halfW + 40,
+    Math.min(width - halfW - 40, charPxX)
+  );
+  const bubbleBottomY = Math.max(
+    metrics.bubbleMinTop,
+    charPxY - metrics.bubbleOffsetY
+  );
+  const tailOffset = Math.max(
+    -halfW + 52,
+    Math.min(halfW - 52, charPxX - clampedCenterX)
+  );
 
   return (
     <div
@@ -55,12 +69,12 @@ export const SpeechBubble: React.FC<SpeechBubbleProps> = ({
           backgroundColor: "#FFFFFF",
           border: "5px solid #111827",
           borderRadius: 28,
-          padding: "20px 28px",
+          padding: "18px 26px",
           boxShadow: "0 8px 0 rgba(17, 24, 39, 0.22)",
           textAlign: "center",
           fontFamily: '"Inter", "Segoe UI", system-ui, sans-serif',
           fontWeight: 800,
-          fontSize: text.length > 52 ? 30 : 34,
+          fontSize: text.length > 52 ? 26 : metrics.isLandscape ? 28 : 34,
           lineHeight: 1.18,
           color: "#111827",
         }}

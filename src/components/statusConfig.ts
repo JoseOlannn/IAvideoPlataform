@@ -1,10 +1,13 @@
 import type {
+  AspectRatio,
   CameraMotion,
   CharacterAccessory,
   CharacterExpression,
   CharacterOutfit,
   CharacterPose,
   ProjectStatus,
+  SceneEffect,
+  SceneTransition,
 } from "@/types/video";
 
 export type StatusMeta = {
@@ -67,6 +70,28 @@ export const BACKGROUND_OPTIONS: { value: string; label: string }[] = [
   { value: "street_night", label: "Calle nocturna (street_night)" },
   { value: "office", label: "Oficina (office)" },
   { value: "classroom", label: "Salón (classroom)" },
+  { value: "space_lab", label: "Laboratorio espacial (space_lab)" },
+  { value: "chalk_physics", label: "Pizarrón física (chalk_physics)" },
+];
+
+export const ASPECT_RATIO_OPTIONS: { value: AspectRatio; label: string }[] = [
+  { value: "9:16", label: "9:16 Vertical (Shorts/TikTok/Reels)" },
+  { value: "16:9", label: "16:9 Horizontal (YouTube)" },
+  { value: "1:1", label: "1:1 Cuadrado (Feed)" },
+];
+
+export const TRANSITION_OPTIONS: { value: SceneTransition; label: string }[] = [
+  { value: "fade", label: "Fundido (fade)" },
+  { value: "slide_left", label: "Deslizar izquierda" },
+  { value: "zoom_in", label: "Zoom entrada" },
+];
+
+export const EFFECT_OPTIONS: { value: SceneEffect; label: string }[] = [
+  { value: "none", label: "Ninguno" },
+  { value: "floating_particles", label: "Partículas flotantes" },
+  { value: "speed_lines", label: "Líneas de velocidad" },
+  { value: "grid_pulse", label: "Rejilla pulsante" },
+  { value: "spotlight", label: "Foco dramático" },
 ];
 
 export const CAMERA_MOTION_OPTIONS: { value: CameraMotion; label: string }[] = [

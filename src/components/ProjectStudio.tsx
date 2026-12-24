@@ -4,8 +4,11 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Player, type PlayerRef } from "@remotion/player";
 import type { ProjectBundle } from "@/lib/projects";
+import type { PipelineState, PublishingPackage, QualityControlReport } from "@/types/factory";
+import { getFormatSpec } from "@/remotion/formats";
 import { MainVideo } from "@/remotion/MainVideo";
 import type {
+  AspectRatio,
   CameraMotion,
   CharacterAccessory,
   CharacterExpression,
@@ -16,23 +19,27 @@ import type {
   RenderJobRecord,
   ReviewNoteRecord,
   SceneCharacter,
+  SceneEffect,
   SceneRecord,
+  SceneTransition,
 } from "@/types/video";
 import {
   ACCESSORY_OPTIONS,
   BACKGROUND_OPTIONS,
   CAMERA_MOTION_OPTIONS,
+  EFFECT_OPTIONS,
   EXPRESSION_OPTIONS,
   OUTFIT_OPTIONS,
   POSE_OPTIONS,
   STATUS_META,
+  TRANSITION_OPTIONS,
 } from "./statusConfig";
 
 type ProjectStudioProps = {
   bundle: ProjectBundle;
 };
 
-type StudioTab = "script" | "scenes" | "notes";
+type StudioTab = "script" | "scenes" | "notes" | "package";
 
 function formatMs(ms: number): string {
   return `${(ms / 1000).toFixed(1)}s`;
@@ -60,6 +67,23 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
   const [activeJob, setActiveJob] = useState<RenderJobRecord | null>(
     bundle.render_jobs[0] ?? null
   );
+  const [pipelineState, setPipelineState] = useState<PipelineState | null>(
+    bundle.pipelineState
+  );
+  const [qcReport, setQcReport] = useState<QualityControlReport | null>(
+    bundle.qcReport
+  );
+  const [publishingPackage, setPublishingPackage] = useState<PublishingPackage | null>(
+    bundle.publishingPackage
+  );
+  const [selectedAspectRatio, setSelectedAspectRatio] = useState<AspectRatio>(
+    bundle.project.aspect_ratio ||
+      (bundle.project.metadata_json?.aspect_ratio as AspectRatio | undefined) ||
+      "9:16"
+  );
+  const [retryingStage, setRetryingStage] = useState(false);
+  const [buildingPackage, setBuildingPackage] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<StudioTab>("scenes");
   const [selectedSceneIndex, setSelectedSceneIndex] = useState(0);
@@ -94,14 +118,18 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
     return Math.max(30, Math.ceil((maxMs / 1000) * 30));
   }, [bundle.durationMs, scenes]);
 
+  const aspectRatio: AspectRatio = selectedAspectRatio;
+  const formatSpec = getFormatSpec(aspectRatio);
+
   const inputProps = useMemo<MainVideoProps>(
     () => ({
       scenes,
       audioUrl: project.audio_path,
       captions: bundle.captions,
       durationInFrames,
+      aspectRatio,
     }),
-    [scenes, project.audio_path, bundle.captions, durationInFrames]
+    [scenes, project.audio_path, bundle.captions, durationInFrames, aspectRatio]
   );
 
   const isRendering =
@@ -347,7 +375,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
       const res = await fetch("/api/render", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId: project.id }),
+        body: JSON.stringify({ projectId: project.id, aspectRatio }),
       });
       const data = await res.json();
       if (!res.ok && res.status !== 409) {
@@ -369,6 +397,66 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
       );
     } finally {
       setStartingRender(false);
+    }
+  };
+
+  const handleRetryStage = async () => {
+    setRetryingStage(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/projects/${project.id}/retry-stage`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (data.pipelineState) setPipelineState(data.pipelineState as PipelineState);
+      if (data.qcReport) setQcReport(data.qcReport as QualityControlReport);
+      if (data.publishingPackage) {
+        setPublishingPackage(data.publishingPackage as PublishingPackage);
+      }
+      if (!res.ok) {
+        throw new Error(data.error ?? "No se pudo reintentar la etapa.");
+      }
+      showNotice("ok", "Pipeline reanudado desde la última etapa pendiente/fallida.");
+    } catch (error) {
+      showNotice(
+        "error",
+        error instanceof Error ? error.message : "Error al reintentar etapa."
+      );
+    } finally {
+      setRetryingStage(false);
+    }
+  };
+
+  const handleBuildPackage = async () => {
+    setBuildingPackage(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/projects/${project.id}/package`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error ?? "No se pudo generar el paquete.");
+      }
+      setPublishingPackage(data.publishingPackage as PublishingPackage);
+      showNotice("ok", "Paquete de publicación y miniatura actualizados.");
+    } catch (error) {
+      showNotice(
+        "error",
+        error instanceof Error ? error.message : "Error al generar paquete."
+      );
+    } finally {
+      setBuildingPackage(false);
+    }
+  };
+
+  const handleCopyText = async (key: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey(null), 1600);
+    } catch {
+      showNotice("error", "No se pudo copiar al portapapeles.");
     }
   };
 
@@ -490,26 +578,94 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
             </div>
           </div>
         ) : null}
+        {/* Barra compacta de Pipeline y QC */}
+        {pipelineState || qcReport ? (
+          <div className="border-t border-zinc-800/60 bg-zinc-950/70">
+            <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-3 px-5 py-2 text-[11px]">
+              <div className="flex flex-wrap items-center gap-3">
+                {pipelineState ? (
+                  <span className="text-zinc-300">
+                    Pipeline:{" "}
+                    <strong
+                      className={
+                        pipelineState.status === "failed"
+                          ? "text-rose-300"
+                          : pipelineState.status === "completed"
+                            ? "text-emerald-300"
+                            : "text-amber-300"
+                      }
+                    >
+                      {pipelineState.status}
+                    </strong>{" "}
+                    (etapa: <code className="text-zinc-200">{pipelineState.currentStage}</code>)
+                  </span>
+                ) : null}
+                {qcReport ? (
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-semibold ${
+                      qcReport.passed
+                        ? "bg-emerald-500/15 text-emerald-300"
+                        : "bg-rose-500/15 text-rose-300"
+                    }`}
+                  >
+                    QC {qcReport.passed ? "PASS" : "FAIL"}
+                    {qcReport.ffprobe.width
+                      ? ` · ${qcReport.ffprobe.width}×${qcReport.ffprobe.height} @ ${qcReport.ffprobe.fps ?? 30}fps`
+                      : ""}
+                  </span>
+                ) : null}
+              </div>
+
+              {pipelineState && pipelineState.status !== "completed" ? (
+                <button
+                  type="button"
+                  disabled={retryingStage}
+                  onClick={handleRetryStage}
+                  className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
+                >
+                  {retryingStage ? "Reintentando..." : "Reintentar etapa"}
+                </button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
       </header>
 
       {/* Cuerpo principal: Player a la izquierda + Inspector con 3 pestañas a la derecha */}
       <main className="mx-auto grid max-w-[1500px] grid-cols-1 gap-6 px-5 py-6 lg:grid-cols-[minmax(320px,420px)_1fr]">
         {/* Columna izquierda: Remotion Player en vivo */}
         <section className="flex flex-col items-center gap-4">
+          <div className="flex w-full max-w-[380px] items-center justify-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900 p-1 text-xs">
+            {(["9:16", "16:9", "1:1"] as AspectRatio[]).map((ratio) => (
+              <button
+                key={ratio}
+                type="button"
+                onClick={() => setSelectedAspectRatio(ratio)}
+                className={`flex-1 rounded-lg px-2 py-1.5 font-semibold transition-colors ${
+                  selectedAspectRatio === ratio
+                    ? "bg-amber-400 text-zinc-950"
+                    : "text-zinc-400 hover:text-zinc-100"
+                }`}
+              >
+                {ratio}
+              </button>
+            ))}
+          </div>
+
           <div className="w-full max-w-[380px] overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 shadow-2xl shadow-black/50">
             <Player
               ref={playerRef}
               component={MainVideo}
               inputProps={inputProps}
               durationInFrames={durationInFrames}
-              compositionWidth={1080}
-              compositionHeight={1920}
-              fps={30}
+              compositionWidth={formatSpec.width}
+              compositionHeight={formatSpec.height}
+              fps={formatSpec.fps}
               controls
               loop
               style={{
                 width: "100%",
-                aspectRatio: "9 / 16",
+                aspectRatio: `${formatSpec.width} / ${formatSpec.height}`,
               }}
             />
           </div>
@@ -527,7 +683,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                 {bundle.captions.length} palabras
               </strong>
             </span>
-            <span>1080×1920 · 30 fps</span>
+            <span>{formatSpec.width}×{formatSpec.height} · 30 fps</span>
           </div>
         </section>
 
@@ -571,6 +727,17 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                   {pendingNotesCount}
                 </span>
               ) : null}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("package")}
+              className={`flex-1 px-4 py-3 text-xs font-semibold transition-colors ${
+                activeTab === "package"
+                  ? "border-b-2 border-amber-400 text-amber-300"
+                  : "text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              Paquete
             </button>
           </nav>
 
@@ -791,6 +958,65 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                           })
                         }
                         className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-400/60"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-zinc-400">
+                        Transición (`transition`)
+                      </label>
+                      <select
+                        value={selectedScene.transition ?? "fade"}
+                        onChange={(e) =>
+                          patchLocalScene(selectedSceneIndex, {
+                            transition: e.target.value as SceneTransition,
+                          })
+                        }
+                        className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-400/60"
+                      >
+                        {TRANSITION_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-zinc-400">
+                        Efecto (`effect_id`)
+                      </label>
+                      <select
+                        value={selectedScene.effect_id ?? "none"}
+                        onChange={(e) =>
+                          patchLocalScene(selectedSceneIndex, {
+                            effect_id: e.target.value as SceneEffect,
+                          })
+                        }
+                        className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-400/60"
+                      >
+                        {EFFECT_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block text-xs font-medium text-zinc-400">
+                        Etiqueta cinética (`callout_text`, opcional)
+                      </label>
+                      <input
+                        type="text"
+                        value={selectedScene.callout_text ?? ""}
+                        onChange={(e) =>
+                          patchLocalScene(selectedSceneIndex, {
+                            callout_text: e.target.value || null,
+                          })
+                        }
+                        className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-400/60"
+                        placeholder="Ej. 1,670 KM/H"
                       />
                     </div>
                   </div>
@@ -1030,6 +1256,114 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                       </div>
                     ))}
                   </div>
+                )}
+              </div>
+            ) : null}
+
+            {/* TAB: PAQUETE DE PUBLICACIÓN */}
+            {activeTab === "package" ? (
+              <div className="flex flex-col gap-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-semibold text-zinc-100">
+                      Paquete de publicación manual asistida
+                    </h2>
+                    <p className="text-xs text-zinc-500">
+                      Copia título, descripción y hashtags por plataforma. No sube nada sin tu autorización.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={buildingPackage}
+                    onClick={handleBuildPackage}
+                    className="rounded-lg bg-amber-400 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
+                  >
+                    {buildingPackage ? "Generando..." : "Generar / Actualizar Paquete"}
+                  </button>
+                </div>
+
+                {!publishingPackage ? (
+                  <div className="rounded-xl border border-dashed border-zinc-800 py-12 text-center text-xs text-zinc-500">
+                    Aún no se ha generado `publishing_package.json`. Haz clic en el botón superior para crearlo junto con `thumbnail.png`.
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap items-center gap-4 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
+                      {publishingPackage.thumbnailPath ? (
+                        <img
+                          src={publishingPackage.thumbnailPath}
+                          alt="Miniatura del video"
+                          className="h-28 w-auto rounded-lg border border-zinc-700 object-cover"
+                        />
+                      ) : null}
+                      <div className="flex flex-wrap gap-2 text-xs">
+                        <a
+                          href={publishingPackage.videoPath}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 font-medium hover:border-zinc-500"
+                        >
+                          MP4 ({publishingPackage.videoPath})
+                        </a>
+                        {publishingPackage.subtitlesSrtPath ? (
+                          <a
+                            href={publishingPackage.subtitlesSrtPath}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 font-medium hover:border-zinc-500"
+                          >
+                            Subtítulos .SRT
+                          </a>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                      {(["tiktok", "youtube", "instagram", "facebook"] as const).map((plat) => {
+                        const variant = publishingPackage.platforms[plat];
+                        if (!variant) return null;
+                        const copyBody = `${variant.description}\n\n${variant.hashtags.join(" ")}`.trim();
+                        return (
+                          <div
+                            key={plat}
+                            className="flex flex-col gap-2.5 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                                {plat}
+                              </span>
+                              <span className="text-[10px] text-zinc-500">
+                                Formato sugerido: {variant.recommendedFormat}
+                              </span>
+                            </div>
+                            <p className="text-xs font-semibold text-zinc-100">{variant.title}</p>
+                            <p className="whitespace-pre-line text-xs text-zinc-400">
+                              {variant.description}
+                            </p>
+                            <p className="text-[11px] text-sky-300">
+                              {variant.hashtags.join(" ")}
+                            </p>
+                            <div className="mt-auto flex flex-wrap gap-2 pt-2">
+                              <button
+                                type="button"
+                                onClick={() => handleCopyText(`${plat}-title`, variant.title)}
+                                className="rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium hover:border-zinc-500"
+                              >
+                                {copiedKey === `${plat}-title` ? "Título copiado" : "Copiar título"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyText(`${plat}-body`, copyBody)}
+                                className="rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium hover:border-zinc-500"
+                              >
+                                {copiedKey === `${plat}-body` ? "Descripción copiada" : "Copiar descripción"}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
                 )}
               </div>
             ) : null}

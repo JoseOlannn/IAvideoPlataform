@@ -2,6 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type {
+  PipelineState,
+  PublishingPackage,
+  QualityControlReport,
+} from "@/types/factory";
+import type {
   ProjectRecord,
   RenderJobRecord,
   ReviewNoteRecord,
@@ -23,7 +28,21 @@ export type ProjectBundle = {
   captions: WordTimestamp[];
   durationMs: number;
   durationInFrames: number;
+  pipelineState: PipelineState | null;
+  qcReport: QualityControlReport | null;
+  publishingPackage: PublishingPackage | null;
 };
+
+function readProjectJsonFile<T>(slug: string, filename: string): T | null {
+  const target = path.resolve(PROJECTS_PUBLIC_ROOT, slug, filename);
+  if (!target.startsWith(PROJECTS_PUBLIC_ROOT + path.sep)) return null;
+  if (!fs.existsSync(target)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(target, "utf8")) as T;
+  } catch {
+    return null;
+  }
+}
 
 export const PROJECTS_PUBLIC_ROOT = path.resolve(
   process.cwd(),
@@ -188,6 +207,19 @@ export async function getProjectBundle(
   const durationMs = Math.max(fileDurationMs, metadataDurationMs);
   const durationInFrames = computeDurationInFrames(durationMs, scenes, 30);
 
+  const pipelineState = readProjectJsonFile<PipelineState>(
+    typedProject.slug,
+    "pipeline_state.json"
+  );
+  const qcReport = readProjectJsonFile<QualityControlReport>(
+    typedProject.slug,
+    "qc_report.json"
+  );
+  const publishingPackage = readProjectJsonFile<PublishingPackage>(
+    typedProject.slug,
+    "publishing_package.json"
+  );
+
   return {
     project: typedProject,
     scenes,
@@ -196,5 +228,8 @@ export async function getProjectBundle(
     captions,
     durationMs,
     durationInFrames,
+    pipelineState,
+    qcReport,
+    publishingPackage,
   };
 }

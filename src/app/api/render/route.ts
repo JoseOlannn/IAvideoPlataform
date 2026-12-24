@@ -1,10 +1,11 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { getProjectBundle, PROJECTS_PUBLIC_ROOT } from "@/lib/projects";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
-import type { MainVideoProps, RenderJobRecord } from "@/types/video";
+import { getFormatSpec } from "@/remotion/formats";
+import type { AspectRatio, MainVideoProps, RenderJobRecord } from "@/types/video";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -81,7 +82,10 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const body = (await req.json()) as { projectId?: string };
+    const body = (await req.json()) as {
+      projectId?: string;
+      aspectRatio?: AspectRatio;
+    };
     const projectId = typeof body.projectId === "string" ? body.projectId : "";
 
     if (!projectId) {
@@ -135,9 +139,22 @@ export async function POST(req: Request) {
     }
     fs.mkdirSync(projectDir, { recursive: true });
 
-    const outputRelPath = `/proyectos/${bundle.project.slug}/final.mp4`;
-    const outputFsPath = path.join(projectDir, "final.mp4");
-    const propsFsPath = path.join(projectDir, "_render_props.json");
+    const requestedRatio: AspectRatio =
+      body.aspectRatio === "16:9" || body.aspectRatio === "1:1" || body.aspectRatio === "9:16"
+        ? body.aspectRatio
+        : bundle.project.aspect_ratio ||
+          (bundle.project.metadata_json?.aspect_ratio as AspectRatio | undefined) ||
+          "9:16";
+    const formatSuffix =
+      requestedRatio === "16:9"
+        ? "_16x9"
+        : requestedRatio === "1:1"
+          ? "_1x1"
+          : "";
+    const outputFileName = `final${formatSuffix}.mp4`;
+    const outputRelPath = `/proyectos/${bundle.project.slug}/${outputFileName}`;
+    const outputFsPath = path.join(projectDir, outputFileName);
+    const propsFsPath = path.join(projectDir, `_render_props${formatSuffix}.json`);
     const remotionCliPath = path.join(
       process.cwd(),
       "node_modules",
@@ -171,12 +188,16 @@ export async function POST(req: Request) {
       );
     }
 
+    const aspectRatio: AspectRatio = requestedRatio;
+    const formatSpec = getFormatSpec(aspectRatio);
+
     const job = insertedJob as RenderJobRecord;
     const renderProps: MainVideoProps = {
       scenes: bundle.scenes,
       audioUrl: bundle.project.audio_path,
       captions: bundle.captions,
       durationInFrames: bundle.durationInFrames,
+      aspectRatio,
     };
     fs.writeFileSync(propsFsPath, JSON.stringify(renderProps), "utf8");
 
@@ -193,7 +214,7 @@ export async function POST(req: Request) {
         remotionCliPath,
         "render",
         "src/remotion/index.ts",
-        "MainVideo",
+        formatSpec.compositionId,
         outputFsPath,
         `--props=${propsFsPath}`,
         "--overwrite",
@@ -257,6 +278,79 @@ export async function POST(req: Request) {
       }
 
       if (code === 0 && fs.existsSync(outputFsPath)) {
+        // Control de calidad obligatorio (ffprobe/ffmpeg) antes de marcar "renderizado"
+        let qcStatus: "passed" | "failed" = "failed";
+        let qcErrorDetail = "";
+        try {
+          const qcRes = spawnSync(
+            "python",
+            [
+              "scripts/qc_video.py",
+              "--slug",
+              bundle.project.slug,
+              "--aspect-ratio",
+              aspectRatio,
+              "--video-path",
+              outputFsPath,
+            ],
+            { cwd: process.cwd(), shell: false, encoding: "utf8", windowsHide: true }
+          );
+          if (qcRes.status === 0) {
+            qcStatus = "passed";
+          } else {
+            qcStatus = "failed";
+            qcErrorDetail = tailText(
+              qcRes.stdout?.trim() || qcRes.stderr?.trim() || "QC falló con ffprobe."
+            );
+          }
+        } catch (err) {
+          qcStatus = "failed";
+          qcErrorDetail = err instanceof Error ? err.message : "Error ejecutando qc_video.py";
+        }
+
+        // Compuerta QC: si falla, NO pasa el proyecto a "renderizado"
+        if (qcStatus !== "passed") {
+          await supabase
+            .from("render_jobs")
+            .update({
+              status: "failed",
+              progress: 95,
+              output_path: outputRelPath,
+              error_log: `Control de calidad (QC) falló:\n${qcErrorDetail}`,
+            })
+            .eq("id", job.id);
+          return;
+        }
+
+        // Generar miniatura thumbnail.png (best-effort)
+        const thumbFsPath = path.join(projectDir, "thumbnail.png");
+        try {
+          const thumbPropsPath = path.join(projectDir, "_thumb_props.json");
+          fs.writeFileSync(thumbPropsPath, JSON.stringify({ ...renderProps, audioUrl: null }), "utf8");
+          spawnSync(
+            process.execPath,
+            [
+              remotionCliPath,
+              "still",
+              "src/remotion/index.ts",
+              formatSpec.compositionId,
+              thumbFsPath,
+              "--frame=30",
+              `--props=${thumbPropsPath}`,
+            ],
+            { cwd: process.cwd(), shell: false, windowsHide: true }
+          );
+          if (fs.existsSync(thumbPropsPath)) fs.unlinkSync(thumbPropsPath);
+        } catch {
+          // best-effort
+        }
+
+        const nextMeta = {
+          ...(bundle.project.metadata_json ?? {}),
+          aspect_ratio: aspectRatio,
+          qc_status: qcStatus,
+        };
+
         await Promise.all([
           supabase
             .from("render_jobs")
@@ -272,6 +366,7 @@ export async function POST(req: Request) {
             .update({
               status: "renderizado",
               video_path: outputRelPath,
+              metadata_json: nextMeta,
             })
             .eq("id", projectId),
         ]);

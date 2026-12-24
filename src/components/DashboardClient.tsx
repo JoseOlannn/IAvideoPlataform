@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import type { ProjectSummary } from "@/lib/projects";
 import type { ProjectStatus } from "@/types/video";
+import { AppNav } from "./AppNav";
 import { STATUS_LIST, STATUS_META } from "./statusConfig";
 
 type DashboardClientProps = {
@@ -117,7 +118,8 @@ export const DashboardClient: React.FC<DashboardClientProps> = ({ projects }) =>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <AppNav />
             <span className="rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1 text-xs font-medium text-zinc-300">
               {projects.length}{" "}
               {projects.length === 1 ? "proyecto" : "proyectos"}

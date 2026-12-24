@@ -1,6 +1,7 @@
 import React from "react";
 import { spring, useVideoConfig } from "remotion";
 import type { SceneCharacter } from "../../types/video";
+import { getLayoutMetrics } from "../formats";
 
 const INK = "#111827";
 const STROKE = 9;
@@ -31,12 +32,13 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
   sceneFrame,
   isSpeaking,
 }) => {
-  const { fps } = useVideoConfig();
+  const { fps, width: canvasW, height: canvasH } = useVideoConfig();
+  const metrics = getLayoutMetrics(canvasW, canvasH);
   const seed = hashSeed(character.id || "char");
 
-  const px = resolveCanvasCoord(character.x, 1080);
-  const py = resolveCanvasCoord(character.y, 1920);
-  const baseScale = character.scale || 1;
+  const px = resolveCanvasCoord(character.x, canvasW);
+  const py = resolveCanvasCoord(character.y, canvasH);
+  const baseScale = (character.scale || 1) * metrics.characterScaleMultiplier;
 
   const entrance = spring({
     frame: sceneFrame,

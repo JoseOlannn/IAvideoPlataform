@@ -10,6 +10,8 @@ import {
 } from "remotion";
 import type { MainVideoProps, SceneRecord, WordTimestamp } from "../types/video";
 import { AnimatedCaptions } from "./components/AnimatedCaptions";
+import { MotionGraphicOverlay } from "./components/MotionGraphicOverlay";
+import { ProceduralEffects } from "./components/ProceduralEffects";
 import { SceneEnvironment } from "./components/SceneEnvironment";
 import { SpeechBubble } from "./components/SpeechBubble";
 import { StickCharacter } from "./components/StickCharacter";
@@ -29,6 +31,7 @@ type SceneLayerProps = {
   scene: SceneRecord;
   isFirst: boolean;
   sceneDurationFrames: number;
+  totalDurationFrames: number;
   captions: WordTimestamp[];
 };
 
@@ -36,18 +39,27 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
   scene,
   isFirst,
   sceneDurationFrames,
+  totalDurationFrames,
   captions,
 }) => {
   const localFrame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width } = useVideoConfig();
   const globalMs = scene.start_ms + (localFrame / fps) * 1000;
 
-  const opacity = isFirst
+  const transition = scene.transition ?? "fade";
+  const t = isFirst
     ? 1
     : interpolate(localFrame, [0, CROSSFADE_FRAMES], [0, 1], {
         extrapolateLeft: "clamp",
         extrapolateRight: "clamp",
       });
+
+  const layerTransform =
+    transition === "slide_left" && !isFirst
+      ? `translateX(${(1 - t) * width * 0.22}px)`
+      : transition === "zoom_in" && !isFirst
+        ? `scale(${1.08 - t * 0.08})`
+        : undefined;
 
   const isAnyWordActive =
     captions.length > 0
@@ -62,13 +74,15 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
     characters.find((c) => c.speaking === true) ?? characters[0];
 
   return (
-    <AbsoluteFill style={{ opacity }}>
+    <AbsoluteFill style={{ opacity: t, transform: layerTransform }}>
       <SceneEnvironment
         backgroundId={scene.background_id}
         cameraMotion={scene.camera_motion}
         sceneFrame={localFrame}
         sceneDurationFrames={sceneDurationFrames}
       >
+        <ProceduralEffects effectId={scene.effect_id} sceneFrame={localFrame} />
+
         {characters.map((character, idx) => {
           const isSpeaking =
             isAnyWordActive &&
@@ -92,6 +106,11 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
       </SceneEnvironment>
 
       <TopBanner text={scene.banner_text} sceneFrame={localFrame} />
+      <MotionGraphicOverlay
+        totalDurationFrames={totalDurationFrames}
+        calloutText={scene.callout_text}
+        sceneFrame={localFrame}
+      />
     </AbsoluteFill>
   );
 };
@@ -176,6 +195,7 @@ export const MainVideo: React.FC<MainVideoProps> = ({
               scene={scene}
               isFirst={index === 0}
               sceneDurationFrames={baseDuration}
+              totalDurationFrames={totalFrames}
               captions={captions}
             />
           </Sequence>

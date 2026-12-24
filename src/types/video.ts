@@ -1,5 +1,7 @@
 export type ProjectFormat = "short" | "long";
 
+export type AspectRatio = "9:16" | "16:9" | "1:1";
+
 export type ProjectStatus =
   | "borrador"
   | "en_revision"
@@ -13,6 +15,15 @@ export type CameraMotion =
   | "zoom_out"
   | "pan_left"
   | "pan_right";
+
+export type SceneTransition = "fade" | "slide_left" | "zoom_in";
+
+export type SceneEffect =
+  | "none"
+  | "floating_particles"
+  | "speed_lines"
+  | "grid_pulse"
+  | "spotlight";
 
 export type CharacterExpression =
   | "neutral"
@@ -44,6 +55,8 @@ export type BackgroundId =
   | "street_night"
   | "office"
   | "classroom"
+  | "space_lab"
+  | "chalk_physics"
   | (string & {});
 
 export type SceneCharacter = {
@@ -71,6 +84,9 @@ export type SceneRecord = {
   speech_bubble: string | null;
   characters_json: SceneCharacter[];
   is_approved: boolean;
+  transition?: SceneTransition;
+  effect_id?: SceneEffect;
+  callout_text?: string | null;
 };
 
 export type ProjectMetadata = {
@@ -79,6 +95,8 @@ export type ProjectMetadata = {
   hashtags?: string[];
   voice?: string;
   duration_ms?: number;
+  aspect_ratio?: AspectRatio;
+  category?: string;
   [key: string]: unknown;
 };
 
@@ -96,6 +114,13 @@ export type ProjectRecord = {
   metadata_json: ProjectMetadata;
   created_at: string;
   updated_at: string;
+  aspect_ratio?: AspectRatio;
+  category?: string;
+  thumbnail_path?: string | null;
+  subtitles_srt_path?: string | null;
+  qc_status?: "passed" | "failed" | "pending" | null;
+  qc_report_json?: Record<string, unknown> | null;
+  publishing_package_json?: Record<string, unknown> | null;
 };
 
 export type ReviewNoteRecord = {
@@ -138,4 +163,5 @@ export type MainVideoProps = {
   audioUrl: string | null;
   captions: WordTimestamp[];
   durationInFrames: number;
+  aspectRatio?: AspectRatio;
 };
