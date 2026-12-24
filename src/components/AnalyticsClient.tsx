@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { AppNav } from "./AppNav";
+import { AppShell } from "./AppShell";
 
 type AnalyticsSummary = {
   videosProduced: number;
@@ -80,24 +80,25 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4 px-6 py-4">
+    <AppShell>
+      <div className="space-y-6">
+        <div className="studio-card flex flex-wrap items-end justify-between gap-4 rounded-3xl p-5">
           <div>
-            <h1 className="text-lg font-bold">Analítica y Monetización</h1>
-            <p className="text-xs text-zinc-400">
+            <span className="inline-block rounded-lg bg-[var(--accent)] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[var(--accent-fg)]">
+              Métricas Reales
+            </span>
+            <h1 className="font-display mt-1.5 text-2xl font-bold">
+              Analítica y monetización
+            </h1>
+            <p className="text-xs text-[var(--text-secondary)]">
               Datos reales verificados · Ingresos reales separados de estimaciones
             </p>
           </div>
-          <AppNav />
         </div>
-      </header>
-
-      <main className="mx-auto max-w-[1500px] space-y-6 px-6 py-6">
         {migrationRequired ? (
-          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200">
+          <div className="rounded-xl border border-[var(--accent)] bg-amber-500/10 p-4 text-xs text-[var(--accent)]">
             Para registrar métricas históricas y costos en Supabase, aplica{" "}
-            <code className="rounded bg-zinc-900 px-1.5 py-0.5">
+            <code className="rounded bg-[var(--bg-card)] px-1.5 py-0.5">
               supabase/migrations/002_content_factory.sql
             </code>
             . Los conteos de proyectos y renders ya se leen de las tablas actuales.
@@ -105,30 +106,30 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
         ) : null}
 
         {notice ? (
-          <div className="rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-xs text-zinc-200">
+          <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-card)] px-4 py-2.5 text-xs text-[var(--text-primary)]">
             {notice}
           </div>
         ) : null}
 
         <section className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-            <p className="text-xs text-zinc-400">Videos producidos</p>
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
+            <p className="text-xs text-[var(--text-secondary)]">Videos producidos</p>
             <p className="mt-1 text-2xl font-bold">{summary.videosProduced}</p>
           </div>
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-            <p className="text-xs text-zinc-400">Renderizados OK</p>
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
+            <p className="text-xs text-[var(--text-secondary)]">Renderizados OK</p>
             <p className="mt-1 text-2xl font-bold">{summary.renderedProjects}</p>
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-[11px] text-[var(--text-muted)]">
               Tasa de éxito: {summary.renderSuccessRate !== null ? `${summary.renderSuccessRate}%` : "Sin renders"}
             </p>
           </div>
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-            <p className="text-xs text-zinc-400">Vistas verificadas</p>
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
+            <p className="text-xs text-[var(--text-secondary)]">Vistas verificadas</p>
             <p className="mt-1 text-2xl font-bold">{summary.totals.views.toLocaleString("es-MX")}</p>
-            <p className="text-[11px] text-zinc-500">{summary.totals.snapshotCount} snapshots</p>
+            <p className="text-[11px] text-[var(--text-muted)]">{summary.totals.snapshotCount} snapshots</p>
           </div>
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-            <p className="text-xs text-zinc-400">Retención promedio</p>
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
+            <p className="text-xs text-[var(--text-secondary)]">Retención promedio</p>
             <p className="mt-1 text-2xl font-bold">
               {summary.totals.avgRetentionPct !== null ? `${summary.totals.avgRetentionPct}%` : "—"}
             </p>
@@ -137,14 +138,14 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
 
         {/* Costo vs Ingresos Reales vs Estimados */}
         <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-            <p className="text-xs text-zinc-400">Costo total de producción</p>
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
+            <p className="text-xs text-[var(--text-secondary)]">Costo total de producción</p>
             <p className="mt-1 text-xl font-bold text-emerald-300">
               ${summary.financials.totalProductionCostUsd.toFixed(2)} USD
             </p>
-            <p className="text-[11px] text-zinc-500">Flujo local edge-tts + Remotion = $0</p>
+            <p className="text-[11px] text-[var(--text-muted)]">Flujo local edge-tts + Remotion = $0</p>
           </div>
-          <div className="rounded-xl border border-emerald-500/25 bg-zinc-900/60 p-4">
+          <div className="rounded-xl border border-emerald-500/25 bg-[var(--bg-card)] p-4">
             <p className="text-xs text-emerald-300">Ingresos REALES confirmados</p>
             <p className="mt-1 text-xl font-bold">
               {summary.financials.actualRevenueUsd !== null
@@ -152,8 +153,8 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
                 : "Sin datos reales"}
             </p>
           </div>
-          <div className="rounded-xl border border-amber-500/25 bg-zinc-900/60 p-4">
-            <p className="text-xs text-amber-300">Ingresos ESTIMADOS (no confirmados)</p>
+          <div className="rounded-xl border border-amber-500/25 bg-[var(--bg-card)] p-4">
+            <p className="text-xs text-[var(--accent)]">Ingresos ESTIMADOS (no confirmados)</p>
             <p className="mt-1 text-xl font-bold">
               {summary.financials.estimatedRevenueUsd !== null
                 ? `$${summary.financials.estimatedRevenueUsd.toFixed(2)} USD`
@@ -164,13 +165,13 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
 
         {/* Comparativa por categoría y formato */}
         <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
             <h2 className="mb-3 text-sm font-semibold">Rendimiento por categoría</h2>
             {summary.byCategory.length === 0 ? (
-              <p className="text-xs text-zinc-500">Sin datos aún.</p>
+              <p className="text-xs text-[var(--text-muted)]">Sin datos aún.</p>
             ) : (
               <table className="w-full text-left text-xs">
-                <thead className="text-zinc-500">
+                <thead className="text-[var(--text-muted)]">
                   <tr>
                     <th className="py-1">Categoría</th>
                     <th className="py-1">Videos</th>
@@ -180,7 +181,7 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
                 </thead>
                 <tbody>
                   {summary.byCategory.map((row) => (
-                    <tr key={row.key} className="border-t border-zinc-800/80">
+                    <tr key={row.key} className="border-t border-[var(--border-subtle)]">
                       <td className="py-1.5">{row.key}</td>
                       <td className="py-1.5">{row.videos}</td>
                       <td className="py-1.5">{row.views}</td>
@@ -192,13 +193,13 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
             )}
           </div>
 
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
             <h2 className="mb-3 text-sm font-semibold">Rendimiento por formato</h2>
             {summary.byFormat.length === 0 ? (
-              <p className="text-xs text-zinc-500">Sin datos aún.</p>
+              <p className="text-xs text-[var(--text-muted)]">Sin datos aún.</p>
             ) : (
               <table className="w-full text-left text-xs">
-                <thead className="text-zinc-500">
+                <thead className="text-[var(--text-muted)]">
                   <tr>
                     <th className="py-1">Formato</th>
                     <th className="py-1">Videos</th>
@@ -208,7 +209,7 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
                 </thead>
                 <tbody>
                   {summary.byFormat.map((row) => (
-                    <tr key={row.key} className="border-t border-zinc-800/80">
+                    <tr key={row.key} className="border-t border-[var(--border-subtle)]">
                       <td className="py-1.5 font-mono">{row.key}</td>
                       <td className="py-1.5">{row.videos}</td>
                       <td className="py-1.5">{row.views}</td>
@@ -222,10 +223,10 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
         </section>
 
         {/* Calendario semanal de contenido */}
-        <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
+        <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
           <h2 className="mb-3 text-sm font-semibold">Calendario semanal de contenido</h2>
           {summary.calendar.length === 0 ? (
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-[var(--text-muted)]">
               Aún no hay publicaciones programadas ni publicadas. Encola entregas en /publicacion para poblar el calendario.
             </p>
           ) : (
@@ -242,18 +243,18 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
                 return (
                   <div
                     key={item.id}
-                    className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3 text-xs"
+                    className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 text-xs"
                   >
-                    <div className="flex items-center justify-between text-[10px] text-zinc-400">
-                      <span className="font-semibold uppercase text-amber-300">
+                    <div className="flex items-center justify-between text-[10px] text-[var(--text-secondary)]">
+                      <span className="font-semibold uppercase text-[var(--accent)]">
                         {item.platform}
                       </span>
                       <span>{weekLabel}</span>
                     </div>
-                    <p className="mt-1 line-clamp-2 font-medium text-zinc-100">
+                    <p className="mt-1 line-clamp-2 font-medium text-[var(--text-primary)]">
                       {item.title}
                     </p>
-                    <span className="mt-1 inline-block text-[10px] text-zinc-500">
+                    <span className="mt-1 inline-block text-[10px] text-[var(--text-muted)]">
                       {item.status}
                     </span>
                   </div>
@@ -266,12 +267,12 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
         {/* Registrar snapshot verificado manualmente */}
         <form
           onSubmit={handleLogSnapshot}
-          className="grid grid-cols-2 gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 md:grid-cols-6"
+          className="grid grid-cols-2 gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 md:grid-cols-6"
         >
           <select
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
-            className="rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-2 text-xs"
+            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-2 text-xs"
           >
             <option value="">Proyecto...</option>
             {projects.map((p) => (
@@ -283,7 +284,7 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
           <select
             value={platform}
             onChange={(e) => setPlatform(e.target.value)}
-            className="rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-2 text-xs"
+            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-2 text-xs"
           >
             <option value="youtube">YouTube</option>
             <option value="tiktok">TikTok</option>
@@ -296,7 +297,7 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
             value={views}
             onChange={(e) => setViews(e.target.value)}
             placeholder="Vistas"
-            className="rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-2 text-xs"
+            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-2 text-xs"
           />
           <input
             type="number"
@@ -304,7 +305,7 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
             value={likes}
             onChange={(e) => setLikes(e.target.value)}
             placeholder="Likes"
-            className="rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-2 text-xs"
+            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-2 text-xs"
           />
           <div className="flex gap-1.5">
             <input
@@ -313,7 +314,7 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
               value={actualRev}
               onChange={(e) => setActualRev(e.target.value)}
               placeholder="Real $"
-              className="w-1/2 rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-2 text-xs"
+              className="w-1/2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-2 text-xs"
             />
             <input
               type="number"
@@ -321,18 +322,18 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
               value={estRev}
               onChange={(e) => setEstRev(e.target.value)}
               placeholder="Est. $"
-              className="w-1/2 rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-2 text-xs"
+              className="w-1/2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-2 text-xs"
             />
           </div>
           <button
             type="submit"
             disabled={!projectId}
-            className="rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-zinc-950 disabled:opacity-50"
+            className="rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-bold text-[var(--accent-fg)] disabled:opacity-50"
           >
             Registrar métrica
           </button>
         </form>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 };

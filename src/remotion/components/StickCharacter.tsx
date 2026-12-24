@@ -1,5 +1,5 @@
 import React from "react";
-import { spring, useVideoConfig } from "remotion";
+import { Easing, interpolate, spring, useVideoConfig } from "remotion";
 import type { SceneCharacter } from "../../types/video";
 import { getLayoutMetrics } from "../formats";
 
@@ -9,6 +9,7 @@ const STROKE = 9;
 type StickCharacterProps = {
   character: SceneCharacter;
   sceneFrame: number;
+  sceneDurationFrames?: number;
   isSpeaking: boolean;
 };
 
@@ -30,53 +31,92 @@ export function resolveCanvasCoord(value: number, totalPx: number): number {
 export const StickCharacter: React.FC<StickCharacterProps> = ({
   character,
   sceneFrame,
+  sceneDurationFrames = 90,
   isSpeaking,
 }) => {
   const { fps, width: canvasW, height: canvasH } = useVideoConfig();
   const metrics = getLayoutMetrics(canvasW, canvasH);
   const seed = hashSeed(character.id || "char");
 
-  const px = resolveCanvasCoord(character.x, canvasW);
-  const py = resolveCanvasCoord(character.y, canvasH);
-  const baseScale = (character.scale || 1) * metrics.characterScaleMultiplier;
+  const startPxX = resolveCanvasCoord(character.x, canvasW);
+  const startPxY = resolveCanvasCoord(character.y, canvasH);
+  const targetPxX =
+    character.move_to_x !== undefined
+      ? resolveCanvasCoord(character.move_to_x, canvasW)
+      : startPxX;
+  const targetPxY =
+    character.move_to_y !== undefined
+      ? resolveCanvasCoord(character.move_to_y, canvasH)
+      : startPxY;
+
+  const moveProgress = interpolate(
+    sceneFrame,
+    [0, Math.max(2, sceneDurationFrames)],
+    [0, 1],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.inOut(Easing.sin) }
+  );
 
   const entrance = spring({
     frame: sceneFrame,
     fps,
-    config: { damping: 14, stiffness: 170, mass: 0.7 },
+    config: { damping: 13, stiffness: 150, mass: 0.75 },
   });
+
+  const enterOffsetX =
+    character.enter_from === "left"
+      ? (1 - entrance) * -canvasW * 0.32
+      : character.enter_from === "right"
+        ? (1 - entrance) * canvasW * 0.32
+        : 0;
+  const enterOffsetY =
+    character.enter_from === "bottom" ? (1 - entrance) * 260 : 0;
+
+  const px = startPxX + (targetPxX - startPxX) * moveProgress + enterOffsetX;
+  const py = startPxY + (targetPxY - startPxY) * moveProgress + enterOffsetY;
+  const baseScale = (character.scale || 1) * metrics.characterScaleMultiplier;
   const enterScale = 0.92 + entrance * 0.08;
 
-  const breathY = Math.sin((sceneFrame + seed * 0.3) * 0.11) * 2.5;
-  const walkPhase = (sceneFrame + seed) * 0.22;
+  const breathY = Math.sin((sceneFrame + seed * 0.3) * 0.12) * 3;
+  const gesture = Math.sin((sceneFrame + seed) * 0.22);
   const isWalking = character.pose === "walking";
-  const walkBounce = isWalking ? Math.abs(Math.sin(walkPhase)) * -10 : 0;
+  const walkPhase = (sceneFrame + seed) * 0.25;
+  const walkBounce = isWalking ? Math.abs(Math.sin(walkPhase)) * -12 : 0;
 
-  // Parpadeo determinista cada ~100 frames (4 frames cerrado)
-  const blinkCycle = (sceneFrame + seed * 7) % 102;
-  const isBlinking = character.expression !== "shocked" && blinkCycle >= 98;
+  // Parpadeo determinista + mirada viva
+  const blinkCycle = (sceneFrame + seed * 7) % 98;
+  const isBlinking = character.expression !== "shocked" && blinkCycle >= 94;
+  const gazeX = Math.sin((sceneFrame + seed) * 0.05) * 2.2;
 
-  // Animación de habla sutil
+  // Habla y micro-movimientos
   const mouthOpen = isSpeaking ? Math.abs(Math.sin(sceneFrame * 0.65)) : 0;
   const headTilt = isSpeaking
-    ? Math.sin(sceneFrame * 0.28 + seed) * 2.4
+    ? Math.sin(sceneFrame * 0.28 + seed) * 3.2
     : character.expression === "thinking"
-      ? -6
-      : 0;
-  const headBob = isSpeaking ? Math.abs(Math.sin(sceneFrame * 0.52)) * -2.5 : 0;
+      ? -7
+      : character.expression === "tired"
+        ? 6
+        : 0;
+  const headBob = isSpeaking ? Math.abs(Math.sin(sceneFrame * 0.52)) * -3 : 0;
 
+  const skinColor = character.skin_tone || "#FFFFFF";
+  const hairColor =
+    character.hair_color ||
+    (character.age_stage === "senior" ? "#CBD5E1" : "#1E293B");
+  const hairStyle =
+    character.hair_style ??
+    (character.age_stage === "senior" ? "bald_sides" : "none");
+
+  const isLying = character.pose === "lying";
   const width = 260;
   const height = 400;
 
   const renderLegs = () => {
-    if (character.pose === "sitting") {
+    if (character.pose === "sitting" || character.pose === "typing") {
       return (
         <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
-          {/* Banquito minimalista */}
           <rect x="86" y="294" width="88" height="14" rx="7" fill="#94A3B8" stroke={INK} strokeWidth="6" />
           <line x1="98" y1="308" x2="90" y2="366" strokeWidth="7" />
           <line x1="162" y1="308" x2="170" y2="366" strokeWidth="7" />
-          {/* Piernas dobladas */}
           <polyline points="116,282 114,306 164,306 168,366" />
           <polyline points="144,282 148,314 190,314 196,366" />
         </g>
@@ -84,9 +124,9 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
     }
 
     if (isWalking) {
-      const stride = Math.sin(walkPhase) * 28;
-      const liftA = Math.max(0, -Math.cos(walkPhase)) * 14;
-      const liftB = Math.max(0, Math.cos(walkPhase)) * 14;
+      const stride = Math.sin(walkPhase) * 32;
+      const liftA = Math.max(0, -Math.cos(walkPhase)) * 16;
+      const liftB = Math.max(0, Math.cos(walkPhase)) * 16;
       return (
         <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
           <polyline points={`116,278 ${120 - stride * 0.5},324 ${118 - stride},${366 - liftA}`} />
@@ -104,23 +144,22 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
   };
 
   const renderArms = () => {
-    const swing = isWalking ? Math.sin(walkPhase) * 24 : 0;
+    const swing = isWalking ? Math.sin(walkPhase) * 28 : 0;
+    const talkSwing = isSpeaking ? gesture * 12 : gesture * 4;
 
     switch (character.pose) {
       case "pointing":
         return (
           <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
-            {/* Brazo izquierdo relajado */}
-            <polyline points="94,186 74,230 82,262" />
-            {/* Brazo derecho señalando */}
-            <polyline points="166,184 202,168 242,158" />
+            <polyline points={`94,186 72,226 ${78 + talkSwing * 0.4},262`} />
+            <polyline points={`166,184 202,${166 + talkSwing * 0.5} 246,${156 + talkSwing * 0.7}`} />
           </g>
         );
       case "hands_up":
         return (
           <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
-            <polyline points="92,182 58,142 64,96" />
-            <polyline points="168,182 202,142 196,96" />
+            <polyline points={`92,182 54,136 ${60 + talkSwing * 0.6},86`} />
+            <polyline points={`168,182 206,136 ${200 - talkSwing * 0.6},86`} />
           </g>
         );
       case "walking":
@@ -133,8 +172,48 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
       case "sitting":
         return (
           <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
-            <polyline points="94,192 80,236 116,256" />
-            <polyline points="166,192 184,232 152,254" />
+            <polyline points={`94,192 80,236 ${116 + talkSwing * 0.4},256`} />
+            <polyline points={`166,192 184,232 ${152 - talkSwing * 0.4},254`} />
+          </g>
+        );
+      case "operating": {
+        const op = Math.sin(sceneFrame * 0.4) * 6;
+        return (
+          <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <polyline points={`94,188 118,224 156,${226 + op}`} />
+            <polyline points={`166,188 192,220 220,${216 - op}`} />
+          </g>
+        );
+      }
+      case "phone_call":
+        return (
+          <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <polyline points="94,186 76,228 84,262" />
+            <polyline points="166,186 204,168 178,120" />
+            <rect x="166" y="102" width="18" height="32" rx="4" fill="#1E293B" stroke={INK} strokeWidth="3" />
+          </g>
+        );
+      case "typing": {
+        const tap = Math.sin(sceneFrame * 0.8) * 5;
+        return (
+          <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <polyline points={`94,192 126,228 164,${234 + tap}`} />
+            <polyline points={`166,192 192,226 218,${232 - tap}`} />
+          </g>
+        );
+      }
+      case "arms_crossed":
+        return (
+          <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <polyline points="94,190 120,224 164,218" />
+            <polyline points="166,190 140,228 96,220" />
+          </g>
+        );
+      case "lying":
+        return (
+          <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <polyline points="94,192 78,236 86,272" />
+            <polyline points="166,192 182,236 174,272" />
           </g>
         );
       case "idle":
@@ -144,12 +223,12 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
             {character.expression === "thinking" ? (
               <>
                 <polyline points="94,186 78,228 96,262" />
-                <polyline points="166,186 190,210 156,144" />
+                <polyline points="166,186 192,208 156,144" />
               </>
             ) : (
               <>
-                <polyline points="94,186 76,228 84,264" />
-                <polyline points="166,186 184,228 176,264" />
+                <polyline points={`94,186 72,${224 + talkSwing * 0.4} ${66 - talkSwing * 0.8},${250 + talkSwing}`} />
+                <polyline points={`166,186 188,${224 - talkSwing * 0.4} ${194 + talkSwing * 0.8},${250 - talkSwing}`} />
               </>
             )}
           </g>
@@ -162,12 +241,9 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
       case "doctor":
         return (
           <g>
-            {/* Bata blanca */}
             <ellipse cx="130" cy="222" rx="42" ry="64" fill="#FFFFFF" stroke={INK} strokeWidth={STROKE} />
-            {/* Cuello V celeste */}
             <polygon points="116,162 144,162 130,204" fill="#0EA5E9" />
             <line x1="130" y1="204" x2="130" y2="284" stroke={INK} strokeWidth="4" />
-            {/* Cruz roja en bolsillo */}
             <rect x="142" y="206" width="16" height="6" rx="2" fill="#EF4444" />
             <rect x="147" y="201" width="6" height="16" rx="2" fill="#EF4444" />
             <ellipse cx="130" cy="222" rx="42" ry="64" fill="none" stroke={INK} strokeWidth={STROKE} />
@@ -176,11 +252,8 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
       case "suit":
         return (
           <g>
-            {/* Saco marino */}
             <ellipse cx="130" cy="222" rx="42" ry="64" fill="#1E293B" stroke={INK} strokeWidth={STROKE} />
-            {/* Camisa blanca */}
             <polygon points="114,161 146,161 130,214" fill="#F8FAFC" />
-            {/* Corbata carmesí */}
             <polygon points="126,164 134,164 137,208 130,224 123,208" fill="#DC2626" />
             <ellipse cx="130" cy="222" rx="42" ry="64" fill="none" stroke={INK} strokeWidth={STROKE} />
           </g>
@@ -188,11 +261,8 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
       case "street":
         return (
           <g>
-            {/* Sudadera urbana */}
             <ellipse cx="130" cy="222" rx="42" ry="64" fill="#334155" stroke={INK} strokeWidth={STROKE} />
-            {/* Franja deportiva */}
             <rect x="90" y="216" width="80" height="16" fill="#FACC15" opacity="0.95" />
-            {/* Cordones de hoodie */}
             <line x1="120" y1="164" x2="117" y2="200" stroke="#F8FAFC" strokeWidth="4" strokeLinecap="round" />
             <line x1="140" y1="164" x2="143" y2="200" stroke="#F8FAFC" strokeWidth="4" strokeLinecap="round" />
             <ellipse cx="130" cy="222" rx="42" ry="64" fill="none" stroke={INK} strokeWidth={STROKE} />
@@ -203,10 +273,30 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
         return (
           <g>
             <ellipse cx="130" cy="222" rx="42" ry="64" fill="#FFFFFF" stroke={INK} strokeWidth={STROKE} />
-            <path d="M98,200 Q130,212 162,200" stroke="#3B82F6" strokeWidth="5" fill="none" strokeLinecap="round" opacity="0.85" />
+            <path d="M98,200 Q130,212 162,200" stroke="#3B82F6" strokeWidth="5" fill="none" strokeLinecap="round" />
           </g>
         );
     }
+  };
+
+  const renderHair = () => {
+    if (hairStyle === "none") return null;
+    if (hairStyle === "short") {
+      return <path d="M84,96 Q90,54 130,54 Q170,54 176,96 Q152,72 130,72 Q108,72 84,96 Z" fill={hairColor} stroke={INK} strokeWidth="5" />;
+    }
+    if (hairStyle === "spiky") {
+      return <path d="M86,92 L96,52 L114,68 L130,42 L148,68 L166,50 L174,92 Q130,70 86,92 Z" fill={hairColor} stroke={INK} strokeWidth="5" strokeLinejoin="round" />;
+    }
+    if (hairStyle === "long") {
+      return <path d="M82,126 Q82,52 130,52 Q178,52 178,126 L168,144 L162,92 Q130,72 98,92 L92,144 Z" fill={hairColor} stroke={INK} strokeWidth="5" strokeLinejoin="round" />;
+    }
+    // bald_sides
+    return (
+      <g fill={hairColor} stroke={INK} strokeWidth="4">
+        <path d="M82,110 Q78,86 96,80 Q92,98 92,112 Z" />
+        <path d="M178,110 Q182,86 164,80 Q168,98 168,112 Z" />
+      </g>
+    );
   };
 
   const renderAccessoryTorso = () => {
@@ -253,20 +343,20 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
   };
 
   const renderFace = () => {
-    const leftEyeX = 113;
-    const rightEyeX = 147;
+    const leftEyeX = 113 + gazeX;
+    const rightEyeX = 147 + gazeX;
     const eyeY = 102;
 
     const renderEyes = () => {
-      if (isBlinking) {
+      if (isBlinking || character.expression === "tired") {
         return (
           <g stroke={INK} strokeWidth="5" strokeLinecap="round">
-            <line x1={leftEyeX - 7} y1={eyeY} x2={leftEyeX + 7} y2={eyeY} />
-            <line x1={rightEyeX - 7} y1={eyeY} x2={rightEyeX + 7} y2={eyeY} />
+            <line x1={leftEyeX - 7} y1={eyeY + 2} x2={leftEyeX + 7} y2={eyeY + 2} />
+            <line x1={rightEyeX - 7} y1={eyeY + 2} x2={rightEyeX + 7} y2={eyeY + 2} />
           </g>
         );
       }
-      if (character.expression === "shocked") {
+      if (character.expression === "shocked" || character.expression === "scared") {
         return (
           <g>
             <circle cx={leftEyeX} cy={eyeY} r="9" fill="#FFFFFF" stroke={INK} strokeWidth="4" />
@@ -276,7 +366,7 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
           </g>
         );
       }
-      if (character.expression === "happy") {
+      if (character.expression === "happy" || character.expression === "proud") {
         return (
           <g stroke={INK} strokeWidth="5" strokeLinecap="round" fill="none">
             <path d={`M${leftEyeX - 7},${eyeY + 2} Q${leftEyeX},${eyeY - 8} ${leftEyeX + 7},${eyeY + 2}`} />
@@ -289,7 +379,6 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
           <g>
             <circle cx={leftEyeX} cy={eyeY + 3} r="5.5" fill={INK} />
             <circle cx={rightEyeX} cy={eyeY + 3} r="5.5" fill={INK} />
-            {/* Lágrima sutil */}
             <path d={`M${rightEyeX + 6},${eyeY + 12} Q${rightEyeX + 10},${eyeY + 20} ${rightEyeX + 6},${eyeY + 24} Q${rightEyeX + 2},${eyeY + 20} ${rightEyeX + 6},${eyeY + 12} Z`} fill="#38BDF8" />
           </g>
         );
@@ -312,13 +401,15 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
             </g>
           );
         case "shocked":
+        case "scared":
           return (
             <g stroke={INK} strokeWidth="4.5" strokeLinecap="round" fill="none">
-              <path d="M103,84 Q113,74 123,84" />
-              <path d="M137,84 Q147,74 157,84" />
+              <path d="M103,82 Q113,72 123,82" />
+              <path d="M137,82 Q147,72 157,82" />
             </g>
           );
         case "sad":
+        case "tired":
           return (
             <g stroke={INK} strokeWidth="4.5" strokeLinecap="round">
               <line x1="102" y1="90" x2="121" y2="83" />
@@ -332,6 +423,13 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
               <line x1="138" y1="85" x2="157" y2="79" />
             </g>
           );
+        case "proud":
+          return (
+            <g stroke={INK} strokeWidth="4.5" strokeLinecap="round" fill="none">
+              <path d="M103,86 Q113,78 123,86" />
+              <path d="M137,86 Q147,78 157,86" />
+            </g>
+          );
         default:
           return null;
       }
@@ -339,43 +437,25 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
 
     const renderMouth = () => {
       if (isSpeaking && mouthOpen > 0.22) {
-        return (
-          <ellipse
-            cx="130"
-            cy="128"
-            rx={11}
-            ry={4 + mouthOpen * 9}
-            fill={INK}
-          />
-        );
+        return <ellipse cx="130" cy="128" rx={11} ry={4 + mouthOpen * 9} fill={INK} />;
       }
-
       switch (character.expression) {
         case "happy":
-          return (
-            <path d="M112,123 Q130,141 148,123" stroke={INK} strokeWidth="5" strokeLinecap="round" fill="none" />
-          );
+        case "proud":
+          return <path d="M112,123 Q130,141 148,123" stroke={INK} strokeWidth="5" strokeLinecap="round" fill="none" />;
         case "angry":
-          return (
-            <path d="M115,134 Q130,122 145,134" stroke={INK} strokeWidth="5" strokeLinecap="round" fill="none" />
-          );
-        case "shocked":
-          return (
-            <ellipse cx="130" cy="130" rx="9" ry="12" fill={INK} />
-          );
         case "sad":
-          return (
-            <path d="M114,135 Q130,123 146,135" stroke={INK} strokeWidth="5" strokeLinecap="round" fill="none" />
-          );
+          return <path d="M115,134 Q130,122 145,134" stroke={INK} strokeWidth="5" strokeLinecap="round" fill="none" />;
+        case "shocked":
+          return <ellipse cx="130" cy="130" rx="9" ry="12" fill={INK} />;
+        case "scared":
+          return <path d="M114,132 Q122,126 130,132 Q138,138 146,132" stroke={INK} strokeWidth="5" strokeLinecap="round" fill="none" />;
         case "thinking":
-          return (
-            <line x1="120" y1="129" x2="142" y2="126" stroke={INK} strokeWidth="5" strokeLinecap="round" />
-          );
-        case "neutral":
+          return <line x1="120" y1="129" x2="142" y2="126" stroke={INK} strokeWidth="5" strokeLinecap="round" />;
+        case "tired":
+          return <ellipse cx="130" cy="131" rx="7" ry="5" fill="none" stroke={INK} strokeWidth="4" />;
         default:
-          return (
-            <line x1="118" y1="128" x2="142" y2="128" stroke={INK} strokeWidth="5" strokeLinecap="round" />
-          );
+          return <line x1="118" y1="128" x2="142" y2="128" stroke={INK} strokeWidth="5" strokeLinecap="round" />;
       }
     };
 
@@ -396,32 +476,22 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
         top: py,
         width,
         height,
-        transform: `translate(-50%, -92%) scale(${baseScale * enterScale}) ${character.flipX ? "scaleX(-1)" : ""}`,
+        transform: `translate(-50%, -92%) scale(${baseScale * enterScale}) ${character.flipX ? "scaleX(-1)" : ""} ${isLying ? "rotate(-90deg)" : ""}`,
         transformOrigin: "50% 92%",
         pointerEvents: "none",
       }}
     >
-      <svg
-        width={width}
-        height={height}
-        viewBox="0 0 260 400"
-        style={{ overflow: "visible" }}
-      >
-        {/* Sombra de contacto en el suelo */}
-        <ellipse cx="130" cy="368" rx="64" ry="14" fill="rgba(15, 23, 42, 0.2)" />
-
+      <svg width={width} height={height} viewBox="0 0 260 400" style={{ overflow: "visible" }}>
+        <ellipse cx="130" cy="368" rx="64" ry="14" fill="rgba(15, 23, 42, 0.24)" />
         <g transform={`translate(0, ${walkBounce})`}>
           {renderLegs()}
-
-          {/* Torso y brazos con respiración */}
           <g transform={`translate(0, ${breathY})`}>
             {renderArms()}
             {renderOutfit()}
             {renderAccessoryTorso()}
-
-            {/* Cabeza */}
             <g transform={`translate(0, ${headBob}) rotate(${headTilt}, 130, 148)`}>
-              <circle cx="130" cy="108" r="48" fill="#FFFFFF" stroke={INK} strokeWidth={STROKE} />
+              <circle cx="130" cy="108" r="48" fill={skinColor} stroke={INK} strokeWidth={STROKE} />
+              {renderHair()}
               {renderFace()}
               {renderAccessoryHead()}
             </g>

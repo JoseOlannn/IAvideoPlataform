@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import type { ProjectSummary } from "@/lib/projects";
 import type { ProjectStatus } from "@/types/video";
-import { AppNav } from "./AppNav";
+import { AppShell } from "./AppShell";
 import { STATUS_LIST, STATUS_META } from "./statusConfig";
 
 type DashboardClientProps = {
@@ -24,62 +24,102 @@ function formatDate(iso: string): string {
   }
 }
 
-const ProjectCard: React.FC<{ project: ProjectSummary }> = ({ project }) => {
+const ProjectCard: React.FC<{
+  project: ProjectSummary;
+  copiedSlug: string | null;
+  onCopyFixCommand: (slug: string) => void;
+}> = ({ project, copiedSlug, onCopyFixCommand }) => {
   const status = STATUS_META[project.status];
+  const isCopied = copiedSlug === project.slug;
 
   return (
-    <Link
-      href={`/proyecto/${project.id}`}
-      className="group flex flex-col gap-3 rounded-xl border border-zinc-800/90 bg-zinc-900/75 p-4 transition-colors hover:border-zinc-600 hover:bg-zinc-900"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${status.badgeClass}`}
-        >
-          <span className={`h-1.5 w-1.5 rounded-full ${status.dotClass}`} />
-          {status.label}
-        </span>
-        <span className="rounded border border-zinc-700/80 bg-zinc-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-300">
-          {project.format}
-        </span>
-      </div>
-
-      <div>
-        <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-zinc-100 group-hover:text-amber-300">
-          {project.title}
-        </h3>
-        <p className="mt-1 truncate font-mono text-[11px] text-zinc-500">
-          {project.slug}
-        </p>
-      </div>
-
-      <p className="line-clamp-2 text-xs leading-relaxed text-zinc-400">
-        {project.topic}
-      </p>
-
-      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-zinc-800/80 pt-3 text-[11px] text-zinc-400">
-        <span>{project.scene_count} escenas</span>
-        {project.pending_notes_count > 0 ? (
-          <span className="rounded-full bg-rose-500/15 px-2 py-0.5 font-medium text-rose-300">
-            {project.pending_notes_count} notas
+    <div className="studio-card studio-card-interactive group flex flex-col overflow-hidden rounded-2xl">
+      <Link
+        href={`/proyecto/${project.id}`}
+        className="flex flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-inset"
+      >
+        <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+          {project.thumbnail_url ? (
+            <img
+              src={project.thumbnail_url}
+              alt={`Miniatura de ${project.title}`}
+              className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-xs font-medium text-[var(--text-muted)]">
+              Sin miniatura
+            </div>
+          )}
+          <span
+            className={`absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold backdrop-blur-sm ${
+              project.status === "renderizado"
+                ? "border-transparent bg-[var(--badge-ok-bg)] text-[var(--badge-ok-fg)]"
+                : project.status === "correccion"
+                  ? "border-transparent bg-[var(--badge-err-bg)] text-[var(--badge-err-fg)]"
+                  : project.status === "en_revision"
+                    ? "border-transparent bg-[var(--badge-warn-bg)] text-[var(--badge-warn-fg)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-card)]/90 text-[var(--text-primary)]"
+            }`}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${status.dotClass}`} />
+            {status.label}
           </span>
-        ) : null}
-        {project.video_path ? (
-          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-medium text-emerald-300">
-            MP4 listo
+          <span className="absolute top-2.5 right-2.5 rounded-md bg-[var(--bg-contrast)] px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-[var(--bg-contrast-fg)]">
+            {project.aspect_ratio ?? "9:16"} · {project.format}
           </span>
-        ) : null}
-        <span className="ml-auto text-[10px] text-zinc-500">
-          {formatDate(project.updated_at)}
-        </span>
-      </div>
-    </Link>
+        </div>
+
+        <div className="flex flex-1 flex-col gap-2.5 p-4">
+          <div>
+            <h3 className="font-display line-clamp-2 text-sm font-bold leading-snug text-[var(--text-primary)] group-hover:underline">
+              {project.title}
+            </h3>
+            <p className="mt-1 truncate font-mono text-[11px] text-[var(--text-muted)]">
+              {project.slug}
+            </p>
+          </div>
+
+          <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-2.5 text-[11px] text-[var(--text-secondary)]">
+            <span className="font-semibold">
+              {project.scene_count} {project.scene_count === 1 ? "escena" : "escenas"}
+            </span>
+            {project.pending_notes_count > 0 ? (
+              <span className="rounded-full bg-[var(--badge-err-bg)] px-2 py-0.5 font-bold text-[var(--badge-err-fg)]">
+                {project.pending_notes_count} notas
+              </span>
+            ) : null}
+            {project.video_path ? (
+              <span className="rounded-full bg-[var(--badge-ok-bg)] px-2 py-0.5 font-bold text-[var(--badge-ok-fg)]">
+                MP4
+              </span>
+            ) : null}
+            <span className="ml-auto text-[10px] text-[var(--text-muted)]">
+              {formatDate(project.updated_at)}
+            </span>
+          </div>
+        </div>
+      </Link>
+
+      {project.status === "correccion" ? (
+        <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2.5">
+          <button
+            type="button"
+            onClick={() => onCopyFixCommand(project.slug)}
+            className="min-h-[36px] w-full rounded-lg bg-[var(--accent)] px-3 py-1.5 text-[11px] font-bold text-[var(--accent-fg)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text-primary)]"
+          >
+            {isCopied ? "Copiado al portapapeles" : `Copiar /corregir-video ${project.slug}`}
+          </button>
+        </div>
+      ) : null}
+    </div>
   );
 };
 
 export const DashboardClient: React.FC<DashboardClientProps> = ({ projects }) => {
   const [viewMode, setViewMode] = useState<"kanban" | "tabs">("kanban");
   const [activeTab, setActiveTab] = useState<ProjectStatus | "all">("all");
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [liveMessage, setLiveMessage] = useState<string>("");
 
   const counts = useMemo(() => {
     const map: Record<ProjectStatus, number> = {
@@ -100,168 +140,205 @@ export const DashboardClient: React.FC<DashboardClientProps> = ({ projects }) =>
     return projects.filter((p) => p.status === activeTab);
   }, [activeTab, projects]);
 
+  const handleCopyFixCommand = async (slug: string) => {
+    const command = `/corregir-video ${slug}`;
+    try {
+      await navigator.clipboard.writeText(command);
+      setCopiedSlug(slug);
+      setLiveMessage(`Comando ${command} copiado.`);
+      window.setTimeout(() => setCopiedSlug(null), 2200);
+    } catch {
+      setLiveMessage(`Copia manualmente: ${command}`);
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-400 text-sm font-black text-zinc-950">
-              IA
-            </div>
-            <div>
-              <h1 className="text-lg font-bold tracking-tight text-zinc-100">
-                IAvideo Studio
-              </h1>
-              <p className="text-xs text-zinc-400">
-                Costo $0 · Next.js + Remotion + Supabase + edge-tts
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <AppNav />
-            <span className="rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1 text-xs font-medium text-zinc-300">
-              {projects.length}{" "}
-              {projects.length === 1 ? "proyecto" : "proyectos"}
-            </span>
-            <div className="inline-flex rounded-lg border border-zinc-800 bg-zinc-900 p-1 text-xs">
-              <button
-                type="button"
-                onClick={() => setViewMode("kanban")}
-                className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
-                  viewMode === "kanban"
-                    ? "bg-zinc-100 text-zinc-950"
-                    : "text-zinc-400 hover:text-zinc-100"
-                }`}
-              >
-                Columnas
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("tabs")}
-                className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
-                  viewMode === "tabs"
-                    ? "bg-zinc-100 text-zinc-950"
-                    : "text-zinc-400 hover:text-zinc-100"
-                }`}
-              >
-                Pestañas
-              </button>
-            </div>
-          </div>
+    <AppShell
+      rightSlot={
+        <div
+          role="group"
+          aria-label="Modo de vista"
+          className="inline-flex rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] p-1 text-xs"
+        >
+          <button
+            type="button"
+            onClick={() => setViewMode("kanban")}
+            className={`min-h-[30px] rounded-lg px-2.5 py-1 font-semibold transition-colors ${
+              viewMode === "kanban"
+                ? "bg-[var(--bg-contrast)] text-[var(--bg-contrast-fg)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            Columnas
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("tabs")}
+            className={`min-h-[30px] rounded-lg px-2.5 py-1 font-semibold transition-colors ${
+              viewMode === "tabs"
+                ? "bg-[var(--bg-contrast)] text-[var(--bg-contrast-fg)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            Pestañas
+          </button>
         </div>
-      </header>
+      }
+    >
+      <div aria-live="polite" className="sr-only">
+        {liveMessage}
+      </div>
 
-      <main className="mx-auto max-w-[1600px] px-6 py-6">
-        {projects.length === 0 ? (
-          <section className="mx-auto my-16 max-w-xl rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 p-10 text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-400/10 text-amber-300 font-bold">
-              0
+      {/* Hero editorial compacto inspirado en las referencias */}
+      <section className="studio-card mb-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl p-5 sm:p-6">
+        <div>
+          <span className="inline-block rounded-lg bg-[var(--accent)] px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-[var(--accent-fg)]">
+            Panel de Producción
+          </span>
+          <h1 className="font-display mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+            Tu fábrica de videos narrativos
+          </h1>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            {projects.length} {projects.length === 1 ? "video" : "videos"} en curso · Render y audio local con costo $0
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+          {[
+            { num: "01", label: "Crea con /crear-video" },
+            { num: "02", label: "Revisa MP4 o editor" },
+            { num: "03", label: "Aplica notas o IA" },
+            { num: "04", label: "Copia tu paquete" },
+          ].map((step) => (
+            <div
+              key={step.num}
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2"
+            >
+              <div className="font-display text-lg font-black leading-none text-[var(--accent)]">
+                {step.num}
+              </div>
+              <div className="mt-1 text-[11px] font-medium text-[var(--text-secondary)]">
+                {step.label}
+              </div>
             </div>
-            <h2 className="text-xl font-semibold text-zinc-100">
-              Aún no hay videos en Supabase
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-              Cuando termines la Fase 4 podrás crear videos completos con{" "}
-              <code className="rounded bg-zinc-800 px-1.5 py-0.5 text-zinc-200">
-                /crear-video &quot;tema&quot; short
-              </code>{" "}
-              o insertar uno de prueba usando{" "}
-              <code className="rounded bg-zinc-800 px-1.5 py-0.5 text-zinc-200">
-                scripts/db_helper.mjs
-              </code>
-              .
-            </p>
-          </section>
-        ) : viewMode === "kanban" ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          ))}
+        </div>
+      </section>
+
+      {projects.length === 0 ? (
+        <section className="studio-card mx-auto my-12 max-w-xl rounded-3xl p-10 text-center">
+          <h2 className="font-display text-xl font-bold">
+            Aún no hay videos creados
+          </h2>
+          <p className="mt-2 text-sm text-[var(--text-secondary)]">
+            Ejecuta{" "}
+            <code className="rounded bg-[var(--bg-subtle)] px-2 py-1 font-mono text-xs text-[var(--text-primary)]">
+              /crear-video &quot;Tu tema&quot; short 9:16
+            </code>{" "}
+            en Antigravity.
+          </p>
+        </section>
+      ) : viewMode === "kanban" ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {STATUS_LIST.map((statusKey) => {
+            const meta = STATUS_META[statusKey];
+            const columnItems = projects.filter((p) => p.status === statusKey);
+
+            return (
+              <section
+                key={statusKey}
+                aria-label={`Columna ${meta.label}`}
+                className="flex min-h-[260px] flex-col gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3"
+              >
+                <div className="flex items-center justify-between px-1.5 py-1">
+                  <div className="flex items-center gap-2">
+                    <span className={`h-2.5 w-2.5 rounded-full ${meta.dotClass}`} />
+                    <h2 className="font-display text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                      {meta.label}
+                    </h2>
+                  </div>
+                  <span className="rounded-full bg-[var(--bg-card)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--text-primary)] border border-[var(--border-subtle)]">
+                    {columnItems.length}
+                  </span>
+                </div>
+
+                <div className="flex flex-1 flex-col gap-3">
+                  {columnItems.length === 0 ? (
+                    <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-[var(--border-subtle)] px-3 py-8 text-center text-xs text-[var(--text-muted)]">
+                      Sin videos
+                    </div>
+                  ) : (
+                    columnItems.map((project) => (
+                      <ProjectCard
+                        key={project.id}
+                        project={project}
+                        copiedSlug={copiedSlug}
+                        onCopyFixCommand={handleCopyFixCommand}
+                      />
+                    ))
+                  )}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-5">
+          <div role="tablist" aria-label="Filtrar por estado" className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "all"}
+              onClick={() => setActiveTab("all")}
+              className={`min-h-[38px] rounded-full border px-4 py-1.5 text-xs font-bold transition-colors ${
+                activeTab === "all"
+                  ? "border-[var(--border-strong)] bg-[var(--accent)] text-[var(--accent-fg)]"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
+              }`}
+            >
+              Todos ({projects.length})
+            </button>
             {STATUS_LIST.map((statusKey) => {
               const meta = STATUS_META[statusKey];
-              const columnItems = projects.filter((p) => p.status === statusKey);
-
+              const isSelected = activeTab === statusKey;
               return (
-                <section
+                <button
                   key={statusKey}
-                  className={`flex min-h-[420px] flex-col gap-3 rounded-2xl border bg-zinc-900/35 p-3 ${meta.columnBorderClass}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => setActiveTab(statusKey)}
+                  className={`inline-flex min-h-[38px] items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-bold transition-colors ${
+                    isSelected
+                      ? "border-[var(--border-strong)] bg-[var(--accent)] text-[var(--accent-fg)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
+                  }`}
                 >
-                  <div className="flex items-center justify-between px-1 py-1">
-                    <div className="flex items-center gap-2">
-                      <span className={`h-2 w-2 rounded-full ${meta.dotClass}`} />
-                      <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-200">
-                        {meta.label}
-                      </h2>
-                    </div>
-                    <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-[11px] font-semibold text-zinc-300">
-                      {columnItems.length}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-1 flex-col gap-3">
-                    {columnItems.length === 0 ? (
-                      <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-zinc-800/80 px-3 py-8 text-center text-xs text-zinc-600">
-                        Sin proyectos
-                      </div>
-                    ) : (
-                      columnItems.map((project) => (
-                        <ProjectCard key={project.id} project={project} />
-                      ))
-                    )}
-                  </div>
-                </section>
+                  <span className={`h-2 w-2 rounded-full ${meta.dotClass}`} />
+                  {meta.label} ({counts[statusKey]})
+                </button>
               );
             })}
           </div>
-        ) : (
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveTab("all")}
-                className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                  activeTab === "all"
-                    ? "border-zinc-100 bg-zinc-100 text-zinc-950"
-                    : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-600"
-                }`}
-              >
-                Todos
-                <span className="opacity-70">{projects.length}</span>
-              </button>
-              {STATUS_LIST.map((statusKey) => {
-                const meta = STATUS_META[statusKey];
-                const isSelected = activeTab === statusKey;
-                return (
-                  <button
-                    key={statusKey}
-                    type="button"
-                    onClick={() => setActiveTab(statusKey)}
-                    className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                      isSelected
-                        ? "border-amber-400 bg-amber-400/15 text-amber-200"
-                        : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-600"
-                    }`}
-                  >
-                    <span className={`h-2 w-2 rounded-full ${meta.dotClass}`} />
-                    {meta.label}
-                    <span className="opacity-70">{counts[statusKey]}</span>
-                  </button>
-                );
-              })}
-            </div>
 
-            {filteredProjects.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-zinc-800 py-14 text-center text-sm text-zinc-500">
-                No hay proyectos en este estado.
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {filteredProjects.map((project) => (
-                  <ProjectCard key={project.id} project={project} />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </main>
-    </div>
+          {filteredProjects.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] py-14 text-center text-sm text-[var(--text-muted)]">
+              No hay videos en este estado.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {filteredProjects.map((project) => (
+                <ProjectCard
+                  key={project.id}
+                  project={project}
+                  copiedSlug={copiedSlug}
+                  onCopyFixCommand={handleCopyFixCommand}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </AppShell>
   );
 };

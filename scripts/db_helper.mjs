@@ -297,6 +297,15 @@ async function cmdReplaceScenes(flags) {
         ? scene.characters_json
         : [],
       is_approved: Boolean(scene.is_approved ?? false),
+      transition: scene.transition ?? "fade",
+      effect_id: scene.effect_id ?? "none",
+      callout_text: scene.callout_text ?? null,
+      banner_style: scene.banner_style ?? "default",
+      props_json: Array.isArray(scene.props_json) ? scene.props_json : [],
+      motion_graphic: scene.motion_graphic ?? null,
+      sfx_cue: scene.sfx_cue ?? null,
+      lighting: scene.lighting ?? "neutral",
+      shot_type: scene.shot_type ?? "wide",
     }))
     .sort((a, b) => a.scene_order - b.scene_order);
 

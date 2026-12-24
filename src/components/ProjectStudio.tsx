@@ -9,12 +9,14 @@ import { getFormatSpec } from "@/remotion/formats";
 import { MainVideo } from "@/remotion/MainVideo";
 import type {
   AspectRatio,
+  BannerStyle,
   CameraMotion,
   CharacterAccessory,
   CharacterExpression,
   CharacterOutfit,
   CharacterPose,
   MainVideoProps,
+  MusicMood,
   ProjectStatus,
   RenderJobRecord,
   ReviewNoteRecord,
@@ -22,16 +24,21 @@ import type {
   SceneEffect,
   SceneRecord,
   SceneTransition,
+  SubtitleStyle,
 } from "@/types/video";
+import { AppShell } from "./AppShell";
 import {
   ACCESSORY_OPTIONS,
   BACKGROUND_OPTIONS,
+  BANNER_STYLE_OPTIONS,
   CAMERA_MOTION_OPTIONS,
   EFFECT_OPTIONS,
   EXPRESSION_OPTIONS,
+  MUSIC_MOOD_OPTIONS,
   OUTFIT_OPTIONS,
   POSE_OPTIONS,
   STATUS_META,
+  SUBTITLE_STYLE_OPTIONS,
   TRANSITION_OPTIONS,
 } from "./statusConfig";
 
@@ -81,11 +88,31 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
       (bundle.project.metadata_json?.aspect_ratio as AspectRatio | undefined) ||
       "9:16"
   );
+  const [subtitleStyle, setSubtitleStyle] = useState<SubtitleStyle>(
+    (bundle.project.metadata_json?.subtitle_style as SubtitleStyle | undefined) ||
+      "viral_yellow"
+  );
+  const [musicMood, setMusicMood] = useState<MusicMood>(
+    (bundle.project.metadata_json?.music_mood as MusicMood | undefined) ||
+      "science_doc"
+  );
+  const [audioMixPath, setAudioMixPath] = useState<string | null>(
+    (bundle.project.metadata_json?.audio_mix_path as string | undefined) ||
+      bundle.audioReport?.outputPath ||
+      null
+  );
+  const [audioReport, setAudioReport] = useState(bundle.audioReport);
+  const [mixingAudio, setMixingAudio] = useState(false);
   const [retryingStage, setRetryingStage] = useState(false);
   const [buildingPackage, setBuildingPackage] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<StudioTab>("scenes");
+  const [viewerMode, setViewerMode] = useState<"mp4" | "live">(
+    bundle.project.video_path ? "mp4" : "live"
+  );
+  const [activeTab, setActiveTab] = useState<StudioTab>(
+    bundle.project.status === "correccion" ? "notes" : "scenes"
+  );
   const [selectedSceneIndex, setSelectedSceneIndex] = useState(0);
   const [scriptDraft, setScriptDraft] = useState(bundle.project.script_text);
 
@@ -104,10 +131,29 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
 
   const selectedScene = scenes[selectedSceneIndex] ?? null;
 
-  const pendingNotesCount = useMemo(
-    () => notes.filter((n) => !n.resolved).length,
+  const pendingNotes = useMemo(
+    () => notes.filter((n) => !n.resolved),
     [notes]
   );
+  const pendingNotesCount = pendingNotes.length;
+
+  const correctionPromptText = useMemo(() => {
+    const lines = [
+      `/corregir-video ${project.slug}`,
+      `Video: ${project.title}`,
+    ];
+    if (pendingNotes.length > 0) {
+      lines.push("Notas pendientes:");
+      for (const note of pendingNotes) {
+        const target =
+          note.scene_order !== null
+            ? `Escena #${note.scene_order + 1}`
+            : "General";
+        lines.push(`- [${target}] ${note.note}`);
+      }
+    }
+    return lines.join("\n");
+  }, [pendingNotes, project.slug, project.title]);
 
   const durationInFrames = useMemo(() => {
     const maxSceneEndMs = scenes.reduce(
@@ -124,12 +170,13 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
   const inputProps = useMemo<MainVideoProps>(
     () => ({
       scenes,
-      audioUrl: project.audio_path,
+      audioUrl: audioMixPath || project.audio_path,
       captions: bundle.captions,
       durationInFrames,
       aspectRatio,
+      subtitleStyle,
     }),
-    [scenes, project.audio_path, bundle.captions, durationInFrames, aspectRatio]
+    [scenes, audioMixPath, project.audio_path, bundle.captions, durationInFrames, aspectRatio, subtitleStyle]
   );
 
   const isRendering =
@@ -196,10 +243,18 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
         throw new Error(data.error ?? "No se pudo actualizar el estado.");
       }
       setProject(data);
-      showNotice(
-        "ok",
-        `Estado actualizado a "${STATUS_META[nextStatus].label}".`
-      );
+      if (nextStatus === "correccion") {
+        setActiveTab("notes");
+        showNotice(
+          "ok",
+          `Video "${project.title}" marcado en Corrección. Agrega tus notas y copia la orden para Antigravity.`
+        );
+      } else {
+        showNotice(
+          "ok",
+          `Estado actualizado a "${STATUS_META[nextStatus].label}".`
+        );
+      }
     } catch (error) {
       showNotice(
         "error",
@@ -259,6 +314,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
 
   const handleSelectScene = (index: number) => {
     setSelectedSceneIndex(index);
+    setViewerMode("live");
     const target = scenes[index];
     if (target && playerRef.current) {
       const targetFrame = Math.max(0, Math.round((target.start_ms / 1000) * 30));
@@ -292,6 +348,10 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
             end_ms: selectedScene.end_ms,
             characters_json: selectedScene.characters_json,
             is_approved: selectedScene.is_approved,
+            transition: selectedScene.transition,
+            effect_id: selectedScene.effect_id,
+            callout_text: selectedScene.callout_text,
+            banner_style: selectedScene.banner_style,
           }),
         }
       );
@@ -375,7 +435,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
       const res = await fetch("/api/render", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId: project.id, aspectRatio }),
+        body: JSON.stringify({ projectId: project.id, aspectRatio, subtitleStyle }),
       });
       const data = await res.json();
       if (!res.ok && res.status !== 409) {
@@ -450,6 +510,33 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
     }
   };
 
+  const handleMixAudio = async () => {
+    setMixingAudio(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/projects/${project.id}/mix-audio`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ musicMood }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo mezclar el audio.");
+      setAudioMixPath(data.audioMixPath);
+      setAudioReport(data.audioReport);
+      showNotice(
+        "ok",
+        `Audio mezclado (${musicMood}): ${data.audioReport?.sfxCount ?? 0} SFX, ducking activo.`
+      );
+    } catch (error) {
+      showNotice(
+        "error",
+        error instanceof Error ? error.message : "Error al mezclar audio."
+      );
+    } finally {
+      setMixingAudio(false);
+    }
+  };
+
   const handleCopyText = async (key: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -466,185 +553,152 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
     : 0;
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      {/* Barra superior de acciones */}
-      <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4 px-5 py-3.5">
-          <div className="flex min-w-0 items-center gap-3">
-            <Link
-              href="/"
-              className="shrink-0 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-zinc-600 hover:text-zinc-100"
-            >
-              ← Dashboard
-            </Link>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate text-base font-bold text-zinc-100">
-                  {project.title}
-                </h1>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${statusMeta.badgeClass}`}
-                >
-                  <span className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`} />
-                  {statusMeta.label}
-                </span>
-                <span className="rounded border border-zinc-700/80 bg-zinc-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-zinc-300">
-                  {project.format}
-                </span>
-              </div>
-              <p className="truncate font-mono text-[11px] text-zinc-500">
-                {project.slug} · {formatMs(durationInFrames * (1000 / 30))} ·{" "}
-                {scenes.length} escenas
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={savingStatus || project.status === "correccion"}
-              onClick={() => handleStatusChange("correccion")}
-              className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-200 transition-colors hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              Enviar a Corrección
-            </button>
-            <button
-              type="button"
-              disabled={savingStatus || project.status === "aprobado"}
-              onClick={() => handleStatusChange("aprobado")}
-              className="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-xs font-semibold text-sky-200 transition-colors hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              Aprobar
-            </button>
-            <button
-              type="button"
-              disabled={startingRender || isRendering || scenes.length === 0}
-              onClick={handleStartRender}
-              className="rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-zinc-950 transition-colors hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isRendering ? `Renderizando (${activeJob?.progress ?? 0}%)...` : "Renderizar MP4"}
-            </button>
-          </div>
+    <AppShell
+      rightSlot={
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={savingStatus || project.status === "correccion"}
+            onClick={() => handleStatusChange("correccion")}
+            className="min-h-[38px] rounded-xl border border-rose-500/40 bg-[var(--badge-err-bg)] px-3 py-1.5 text-xs font-bold text-[var(--badge-err-fg)] transition-opacity hover:opacity-90 disabled:opacity-45"
+          >
+            Corrección
+          </button>
+          <button
+            type="button"
+            disabled={savingStatus || project.status === "aprobado"}
+            onClick={() => handleStatusChange("aprobado")}
+            className="min-h-[38px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] disabled:opacity-45"
+          >
+            Aprobar
+          </button>
+          <button
+            type="button"
+            disabled={startingRender || isRendering || scenes.length === 0}
+            onClick={handleStartRender}
+            className="min-h-[38px] rounded-xl bg-[var(--accent)] px-4 py-1.5 text-xs font-black text-[var(--accent-fg)] transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            {isRendering ? `Render (${activeJob?.progress ?? 0}%)...` : "Renderizar MP4"}
+          </button>
         </div>
-
-        {/* Barra de feedback y progreso de render */}
-        {feedback || isRendering || project.video_path || activeJob?.status === "failed" ? (
-          <div className="border-t border-zinc-800/70 bg-zinc-900/60">
-            <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-3 px-5 py-2 text-xs">
-              <div className="flex min-w-0 flex-1 items-center gap-3">
-                {isRendering ? (
-                  <div className="flex min-w-[220px] flex-1 items-center gap-3">
-                    <span className="shrink-0 font-medium text-amber-300">
-                      Render local Remotion: {activeJob?.progress ?? 0}%
-                    </span>
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800">
-                      <div
-                        className="h-full rounded-full bg-amber-400 transition-all duration-500"
-                        style={{ width: `${activeJob?.progress ?? 5}%` }}
-                      />
-                    </div>
-                  </div>
-                ) : feedback ? (
-                  <span
-                    className={
-                      feedback.kind === "ok"
-                        ? "text-emerald-300"
-                        : "text-rose-300"
-                    }
-                  >
-                    {feedback.text}
-                  </span>
-                ) : activeJob?.status === "failed" ? (
-                  <span className="truncate text-rose-300">
-                    Último render fallido: {activeJob.error_log}
-                  </span>
-                ) : (
-                  <span className="text-zinc-400">
-                    MP4 listo para revisión o descarga.
-                  </span>
-                )}
-              </div>
-
-              {project.video_path ? (
-                <a
-                  href={project.video_path}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="shrink-0 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 font-semibold text-emerald-200 hover:bg-emerald-500/25"
+      }
+      subHeader={
+        <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs sm:px-6 lg:px-8">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <Link href="/" className="inline-flex items-center gap-1 font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
                 >
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
+                <span>Producción</span>
+              </Link>
+              <span className="text-[var(--text-muted)]">/</span>
+              <h1 className="font-display truncate font-bold text-[var(--text-primary)]">{project.title}</h1>
+              <span className="rounded-full bg-[var(--badge-warn-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--badge-warn-fg)]">
+                {statusMeta.label}
+              </span>
+              <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                {project.slug} · {formatMs(durationInFrames * (1000 / 30))} · {scenes.length} escenas
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {qcReport ? (
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${qcReport.passed ? "bg-[var(--badge-ok-bg)] text-[var(--badge-ok-fg)]" : "bg-[var(--badge-err-bg)] text-[var(--badge-err-fg)]"}`}>
+                  QC {qcReport.passed ? "PASS" : "FAIL"}
+                </span>
+              ) : null}
+              {pipelineState && pipelineState.status !== "completed" ? (
+                <button type="button" disabled={retryingStage} onClick={handleRetryStage} className="rounded-md border border-[var(--border-strong)] bg-[var(--bg-card)] px-2.5 py-1 text-[10px] font-bold text-[var(--text-primary)]">
+                  {retryingStage ? "Reintentando..." : "Reintentar etapa"}
+                </button>
+              ) : null}
+              {project.video_path ? (
+                <a href={project.video_path} target="_blank" rel="noreferrer" className="rounded-md bg-[var(--badge-ok-bg)] px-2.5 py-1 text-[10px] font-bold text-[var(--badge-ok-fg)]">
                   Ver / Descargar MP4
                 </a>
               ) : null}
             </div>
           </div>
-        ) : null}
-        {/* Barra compacta de Pipeline y QC */}
-        {pipelineState || qcReport ? (
-          <div className="border-t border-zinc-800/60 bg-zinc-950/70">
-            <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-3 px-5 py-2 text-[11px]">
-              <div className="flex flex-wrap items-center gap-3">
-                {pipelineState ? (
-                  <span className="text-zinc-300">
-                    Pipeline:{" "}
-                    <strong
-                      className={
-                        pipelineState.status === "failed"
-                          ? "text-rose-300"
-                          : pipelineState.status === "completed"
-                            ? "text-emerald-300"
-                            : "text-amber-300"
-                      }
-                    >
-                      {pipelineState.status}
-                    </strong>{" "}
-                    (etapa: <code className="text-zinc-200">{pipelineState.currentStage}</code>)
-                  </span>
-                ) : null}
-                {qcReport ? (
-                  <span
-                    className={`rounded-full px-2 py-0.5 font-semibold ${
-                      qcReport.passed
-                        ? "bg-emerald-500/15 text-emerald-300"
-                        : "bg-rose-500/15 text-rose-300"
-                    }`}
-                  >
-                    QC {qcReport.passed ? "PASS" : "FAIL"}
-                    {qcReport.ffprobe.width
-                      ? ` · ${qcReport.ffprobe.width}×${qcReport.ffprobe.height} @ ${qcReport.ffprobe.fps ?? 30}fps`
-                      : ""}
+          {feedback || isRendering ? (
+            <div aria-live="polite" className="border-t border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2 text-xs sm:px-6 lg:px-8">
+              <div className="w-full">
+                {isRendering ? (
+                  <div className="flex items-center gap-3">
+                    <span className="font-semibold text-[var(--text-primary)]">Renderizando local: {activeJob?.progress ?? 0}%</span>
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                      <div className="h-full rounded-full bg-[var(--accent)] transition-all duration-500" style={{ width: `${activeJob?.progress ?? 5}%` }} />
+                    </div>
+                  </div>
+                ) : feedback ? (
+                  <span className={feedback.kind === "ok" ? "font-medium text-[var(--badge-ok-fg)]" : "font-medium text-[var(--badge-err-fg)]"}>
+                    {feedback.text}
                   </span>
                 ) : null}
               </div>
-
-              {pipelineState && pipelineState.status !== "completed" ? (
-                <button
-                  type="button"
-                  disabled={retryingStage}
-                  onClick={handleRetryStage}
-                  className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
-                >
-                  {retryingStage ? "Reintentando..." : "Reintentar etapa"}
-                </button>
-              ) : null}
             </div>
-          </div>
-        ) : null}
-      </header>
+          ) : null}
+        </div>
+      }
+    >
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[400px_1fr] xl:grid-cols-[430px_1fr]">
+        {/* Columna izquierda: Reproductor MP4 Final / Editor Remotion en vivo */}
+        <section className="flex flex-col items-center gap-3">
+          {/* Selector de reproductor */}
+          {project.video_path ? (
+            <div
+              role="tablist"
+              aria-label="Modo de vista previa"
+              className="flex w-full max-w-[380px] gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1 text-xs"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewerMode === "mp4"}
+                onClick={() => setViewerMode("mp4")}
+                className={`min-h-[36px] flex-1 rounded-lg px-3 py-1.5 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                  viewerMode === "mp4"
+                    ? "bg-[var(--bg-contrast)] text-[var(--bg-contrast-fg)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                MP4 Final (Audio Pro)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewerMode === "live"}
+                onClick={() => setViewerMode("live")}
+                className={`min-h-[36px] flex-1 rounded-lg px-3 py-1.5 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                  viewerMode === "live"
+                    ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                Editor en vivo
+              </button>
+            </div>
+          ) : null}
 
-      {/* Cuerpo principal: Player a la izquierda + Inspector con 3 pestañas a la derecha */}
-      <main className="mx-auto grid max-w-[1500px] grid-cols-1 gap-6 px-5 py-6 lg:grid-cols-[minmax(320px,420px)_1fr]">
-        {/* Columna izquierda: Remotion Player en vivo */}
-        <section className="flex flex-col items-center gap-4">
-          <div className="flex w-full max-w-[380px] items-center justify-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900 p-1 text-xs">
+          <div className="flex w-full max-w-[380px] items-center justify-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1 text-xs">
             {(["9:16", "16:9", "1:1"] as AspectRatio[]).map((ratio) => (
               <button
                 key={ratio}
                 type="button"
                 onClick={() => setSelectedAspectRatio(ratio)}
-                className={`flex-1 rounded-lg px-2 py-1.5 font-semibold transition-colors ${
+                className={`min-h-[34px] flex-1 rounded-lg px-2 py-1 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                   selectedAspectRatio === ratio
-                    ? "bg-amber-400 text-zinc-950"
-                    : "text-zinc-400 hover:text-zinc-100"
+                    ? "bg-[var(--bg-contrast)] text-[var(--bg-contrast-fg)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 {ratio}
@@ -652,89 +706,169 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
             ))}
           </div>
 
-          <div className="w-full max-w-[380px] overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 shadow-2xl shadow-black/50">
-            <Player
-              ref={playerRef}
-              component={MainVideo}
-              inputProps={inputProps}
-              durationInFrames={durationInFrames}
-              compositionWidth={formatSpec.width}
-              compositionHeight={formatSpec.height}
-              fps={formatSpec.fps}
-              controls
-              loop
-              style={{
-                width: "100%",
-                aspectRatio: `${formatSpec.width} / ${formatSpec.height}`,
-              }}
-            />
+          <div className="w-full max-w-[380px] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-2xl shadow-black/50">
+            {viewerMode === "mp4" && project.video_path ? (
+              <video
+                key={project.video_path}
+                controls
+                playsInline
+                preload="metadata"
+                poster={bundle.thumbnailUrl ?? undefined}
+                src={project.video_path}
+                className="block w-full bg-black"
+                style={{
+                  aspectRatio: `${formatSpec.width} / ${formatSpec.height}`,
+                }}
+              />
+            ) : (
+              <Player
+                ref={playerRef}
+                component={MainVideo}
+                inputProps={inputProps}
+                durationInFrames={durationInFrames}
+                compositionWidth={formatSpec.width}
+                compositionHeight={formatSpec.height}
+                fps={formatSpec.fps}
+                controls
+                loop
+                style={{
+                  width: "100%",
+                  aspectRatio: `${formatSpec.width} / ${formatSpec.height}`,
+                }}
+              />
+            )}
           </div>
 
-          <div className="flex w-full max-w-[380px] flex-wrap justify-between gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/50 px-3.5 py-2.5 text-[11px] text-zinc-400">
+          <div className="flex w-full max-w-[380px] flex-wrap justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2.5 text-[11px] text-[var(--text-secondary)]">
             <span>
               Audio:{" "}
-              <strong className={project.audio_path ? "text-emerald-300" : "text-zinc-500"}>
-                {project.audio_path ? "Cargado" : "Sin audio"}
+              <strong className={audioMixPath || project.audio_path ? "text-emerald-300" : "text-[var(--text-muted)]"}>
+                {audioMixPath ? "Mix Pro" : project.audio_path ? "Solo voz" : "Sin audio"}
               </strong>
             </span>
             <span>
               Subtítulos:{" "}
-              <strong className={bundle.captions.length > 0 ? "text-emerald-300" : "text-zinc-500"}>
+              <strong className={bundle.captions.length > 0 ? "text-emerald-300" : "text-[var(--text-muted)]"}>
                 {bundle.captions.length} palabras
               </strong>
             </span>
             <span>{formatSpec.width}×{formatSpec.height} · 30 fps</span>
           </div>
+
+          {/* Controles visuales 2.0 y Mezcla de Audio */}
+          <div className="flex w-full max-w-[380px] flex-col gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 text-xs">
+            <label className="text-[11px] text-[var(--text-secondary)]">
+              Estilo de subtítulos
+              <select
+                value={subtitleStyle}
+                onChange={(e) => setSubtitleStyle(e.target.value as SubtitleStyle)}
+                className="mt-1 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+              >
+                {SUBTITLE_STYLE_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="flex items-end gap-2">
+              <label className="min-w-0 flex-1 text-[11px] text-[var(--text-secondary)]">
+                Música de fondo
+                <select
+                  value={musicMood}
+                  onChange={(e) => setMusicMood(e.target.value as MusicMood)}
+                  className="mt-1 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+                >
+                  {MUSIC_MOOD_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                disabled={mixingAudio || !project.audio_path}
+                onClick={handleMixAudio}
+                className="shrink-0 rounded-lg bg-[var(--bg-contrast)] px-3 py-1.5 text-[11px] font-bold text-[var(--bg-contrast-fg)] hover:opacity-90 disabled:opacity-45"
+              >
+                {mixingAudio ? "Mezclando..." : "Mezclar"}
+              </button>
+            </div>
+
+            {(audioMixPath || project.audio_path) ? (
+              <audio
+                controls
+                src={audioMixPath || project.audio_path || undefined}
+                className="h-8 w-full"
+              />
+            ) : null}
+
+            {audioReport ? (
+              <p className="text-[10px] text-emerald-300">
+                Mix QC {audioReport.passed ? "PASS" : "WARN"} · voz {audioReport.narrationRmsDb} dB · música {audioReport.musicRmsDb} dB · {audioReport.sfxCount} SFX
+              </p>
+            ) : null}
+          </div>
         </section>
 
         {/* Columna derecha: Panel lateral con 3 pestañas */}
-        <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/50">
-          <nav className="flex border-b border-zinc-800 bg-zinc-900/80">
+        <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]">
+          <nav role="tablist" aria-label="Paneles del estudio" className="flex overflow-x-auto border-b border-[var(--border-subtle)] bg-[var(--bg-card)]">
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "script"}
               onClick={() => setActiveTab("script")}
-              className={`flex-1 px-4 py-3 text-xs font-semibold transition-colors ${
+              className={`min-h-[44px] flex-1 whitespace-nowrap px-4 py-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-inset ${
                 activeTab === "script"
-                  ? "border-b-2 border-amber-400 text-amber-300"
-                  : "text-zinc-400 hover:text-zinc-200"
+                  ? "border-b-2 border-[var(--border-strong)] bg-[var(--accent-soft)] font-bold text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
               Guion
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "scenes"}
               onClick={() => setActiveTab("scenes")}
-              className={`flex-1 px-4 py-3 text-xs font-semibold transition-colors ${
+              className={`min-h-[44px] flex-1 whitespace-nowrap px-4 py-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-inset ${
                 activeTab === "scenes"
-                  ? "border-b-2 border-amber-400 text-amber-300"
-                  : "text-zinc-400 hover:text-zinc-200"
+                  ? "border-b-2 border-[var(--border-strong)] bg-[var(--accent-soft)] font-bold text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
               Escenas ({scenes.length})
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "notes"}
               onClick={() => setActiveTab("notes")}
-              className={`flex-1 px-4 py-3 text-xs font-semibold transition-colors ${
+              className={`min-h-[44px] flex-1 whitespace-nowrap px-4 py-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-inset ${
                 activeTab === "notes"
-                  ? "border-b-2 border-amber-400 text-amber-300"
-                  : "text-zinc-400 hover:text-zinc-200"
+                  ? "border-b-2 border-[var(--border-strong)] bg-[var(--accent-soft)] font-bold text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              Notas de Revisión
+              Notas
               {pendingNotesCount > 0 ? (
-                <span className="ml-2 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] text-rose-300">
+                <span className="ml-2 rounded-full bg-[var(--badge-err-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--badge-err-fg)]">
                   {pendingNotesCount}
                 </span>
               ) : null}
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "package"}
               onClick={() => setActiveTab("package")}
-              className={`flex-1 px-4 py-3 text-xs font-semibold transition-colors ${
+              className={`min-h-[44px] flex-1 whitespace-nowrap px-4 py-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-inset ${
                 activeTab === "package"
-                  ? "border-b-2 border-amber-400 text-amber-300"
-                  : "text-zinc-400 hover:text-zinc-200"
+                  ? "border-b-2 border-[var(--border-strong)] bg-[var(--accent-soft)] font-bold text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
               Paquete
@@ -747,10 +881,10 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
               <div className="flex flex-col gap-5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-sm font-semibold text-zinc-100">
+                    <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                       Guion de narración
                     </h2>
-                    <p className="text-xs text-zinc-500">
+                    <p className="text-xs text-[var(--text-muted)]">
                       {scriptWordCount} palabras · Tema: {project.topic}
                     </p>
                   </div>
@@ -758,7 +892,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                     type="button"
                     disabled={savingScript}
                     onClick={handleSaveScript}
-                    className="rounded-lg bg-zinc-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-white disabled:opacity-50"
+                    className="rounded-lg bg-[var(--bg-contrast)] px-3.5 py-1.5 text-xs font-semibold text-[var(--bg-contrast-fg)] hover:opacity-90 disabled:opacity-50"
                   >
                     {savingScript ? "Guardando..." : "Guardar guion"}
                   </button>
@@ -768,42 +902,42 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                   value={scriptDraft}
                   onChange={(e) => setScriptDraft(e.target.value)}
                   rows={12}
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 p-4 text-sm leading-relaxed text-zinc-100 outline-none focus:border-amber-400/60"
+                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 text-sm leading-relaxed text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
                   placeholder="Escribe o edita el guion aquí..."
                 />
 
-                <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/60 p-4">
-                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
+                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                     Metadatos y archivos locales
                   </h3>
                   <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                     <div>
-                      <dt className="text-zinc-500">Título para redes</dt>
-                      <dd className="text-zinc-200">
+                      <dt className="text-[var(--text-muted)]">Título para redes</dt>
+                      <dd className="text-[var(--text-primary)]">
                         {project.metadata_json?.social_title ?? "—"}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-zinc-500">Voz</dt>
-                      <dd className="font-mono text-zinc-200">
+                      <dt className="text-[var(--text-muted)]">Voz</dt>
+                      <dd className="font-mono text-[var(--text-primary)]">
                         {project.metadata_json?.voice ?? "es-MX-JorgeNeural"}
                       </dd>
                     </div>
                     <div className="sm:col-span-2">
-                      <dt className="text-zinc-500">Descripción</dt>
-                      <dd className="text-zinc-300">
+                      <dt className="text-[var(--text-muted)]">Descripción</dt>
+                      <dd className="text-[var(--text-secondary)]">
                         {project.metadata_json?.social_description ?? "—"}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-zinc-500">Audio</dt>
-                      <dd className="truncate font-mono text-zinc-400">
+                      <dt className="text-[var(--text-muted)]">Audio</dt>
+                      <dd className="truncate font-mono text-[var(--text-secondary)]">
                         {project.audio_path ?? "—"}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-zinc-500">Subtítulos</dt>
-                      <dd className="truncate font-mono text-zinc-400">
+                      <dt className="text-[var(--text-muted)]">Subtítulos</dt>
+                      <dd className="truncate font-mono text-[var(--text-secondary)]">
                         {project.captions_path ?? "—"}
                       </dd>
                     </div>
@@ -815,7 +949,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
             {/* TAB: ESCENAS */}
             {activeTab === "scenes" ? (
               scenes.length === 0 || !selectedScene ? (
-                <div className="rounded-xl border border-dashed border-zinc-800 py-14 text-center text-sm text-zinc-500">
+                <div className="rounded-xl border border-dashed border-[var(--border-subtle)] py-14 text-center text-sm text-[var(--text-muted)]">
                   Este proyecto aún no tiene escenas registradas en Supabase.
                 </div>
               ) : (
@@ -831,8 +965,8 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                           onClick={() => handleSelectScene(idx)}
                           className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                             isActive
-                              ? "border-amber-400 bg-amber-400/15 text-amber-200"
-                              : "border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-600"
+                              ? "border-[var(--border-strong)] bg-[var(--accent)] font-bold text-[var(--accent-fg)]"
+                              : "border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-zinc-600"
                           }`}
                         >
                           <span>#{scene.scene_order + 1}</span>
@@ -848,10 +982,10 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                   </div>
 
                   {/* Formulario de escena seleccionada */}
-                  <div className="grid grid-cols-1 gap-4 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 sm:grid-cols-2">
                     <div className="sm:col-span-2">
-                      <label className="mb-1 block text-xs font-medium text-zinc-400">
-                        Banner superior (`banner_text`)
+                      <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                        Banner superior
                       </label>
                       <input
                         type="text"
@@ -861,14 +995,14 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                             banner_text: e.target.value || null,
                           })
                         }
-                        className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-400/60"
+                        className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
                         placeholder="Ej. EL SECRETO QUE NADIE TE DICE"
                       />
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="mb-1 block text-xs font-medium text-zinc-400">
-                        Globo de diálogo (`speech_bubble`)
+                      <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                        Globo de diálogo
                       </label>
                       <input
                         type="text"
@@ -878,14 +1012,14 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                             speech_bubble: e.target.value || null,
                           })
                         }
-                        className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-400/60"
+                        className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
                         placeholder="Opcional"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-zinc-400">
-                        Escenario (`background_id`)
+                      <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                        Escenario
                       </label>
                       <select
                         value={selectedScene.background_id}
@@ -894,7 +1028,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                             background_id: e.target.value,
                           })
                         }
-                        className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-400/60"
+                        className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
                       >
                         {BACKGROUND_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
@@ -905,8 +1039,8 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-zinc-400">
-                        Movimiento de cámara (`camera_motion`)
+                      <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                        Movimiento de cámara
                       </label>
                       <select
                         value={selectedScene.camera_motion}
@@ -915,7 +1049,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                             camera_motion: e.target.value as CameraMotion,
                           })
                         }
-                        className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-400/60"
+                        className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
                       >
                         {CAMERA_MOTION_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
@@ -926,8 +1060,8 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-zinc-400">
-                        Inicio (`start_ms`)
+                      <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                        Inicio (ms)
                       </label>
                       <input
                         type="number"
@@ -939,13 +1073,13 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                             start_ms: Number(e.target.value),
                           })
                         }
-                        className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-400/60"
+                        className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-zinc-400">
-                        Fin (`end_ms`)
+                      <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                        Fin (ms)
                       </label>
                       <input
                         type="number"
@@ -957,13 +1091,13 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                             end_ms: Number(e.target.value),
                           })
                         }
-                        className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-400/60"
+                        className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-zinc-400">
-                        Transición (`transition`)
+                      <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                        Transición
                       </label>
                       <select
                         value={selectedScene.transition ?? "fade"}
@@ -972,7 +1106,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                             transition: e.target.value as SceneTransition,
                           })
                         }
-                        className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-400/60"
+                        className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
                       >
                         {TRANSITION_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
@@ -983,8 +1117,8 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-zinc-400">
-                        Efecto (`effect_id`)
+                      <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                        Efecto visual
                       </label>
                       <select
                         value={selectedScene.effect_id ?? "none"}
@@ -993,7 +1127,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                             effect_id: e.target.value as SceneEffect,
                           })
                         }
-                        className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-400/60"
+                        className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
                       >
                         {EFFECT_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
@@ -1003,9 +1137,30 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                       </select>
                     </div>
 
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                        Estilo de banner
+                      </label>
+                      <select
+                        value={selectedScene.banner_style ?? "default"}
+                        onChange={(e) =>
+                          patchLocalScene(selectedSceneIndex, {
+                            banner_style: e.target.value as BannerStyle,
+                          })
+                        }
+                        className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                      >
+                        {BANNER_STYLE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
                     <div className="sm:col-span-2">
-                      <label className="mb-1 block text-xs font-medium text-zinc-400">
-                        Etiqueta cinética (`callout_text`, opcional)
+                      <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                        Etiqueta destacada (opcional)
                       </label>
                       <input
                         type="text"
@@ -1015,7 +1170,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                             callout_text: e.target.value || null,
                           })
                         }
-                        className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-400/60"
+                        className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
                         placeholder="Ej. 1,670 KM/H"
                       />
                     </div>
@@ -1024,19 +1179,19 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                   {/* Personajes en la escena */}
                   {selectedScene.characters_json.length > 0 ? (
                     <div className="flex flex-col gap-3">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                         Personajes ({selectedScene.characters_json.length})
                       </h3>
                       {selectedScene.characters_json.map((char, charIdx) => (
                         <div
                           key={`${char.id}-${charIdx}`}
-                          className="grid grid-cols-2 gap-3 rounded-xl border border-zinc-800 bg-zinc-950/60 p-3.5 sm:grid-cols-4"
+                          className="grid grid-cols-2 gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5 sm:grid-cols-4"
                         >
                           <div className="col-span-2 flex items-center justify-between sm:col-span-4">
-                            <span className="font-mono text-xs font-semibold text-amber-300">
+                            <span className="font-mono text-xs font-semibold text-[var(--accent)]">
                               {char.id}
                             </span>
-                            <label className="flex items-center gap-1.5 text-xs text-zinc-300">
+                            <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                               <input
                                 type="checkbox"
                                 checked={Boolean(char.speaking)}
@@ -1052,7 +1207,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                             </label>
                           </div>
 
-                          <label className="text-[11px] text-zinc-400">
+                          <label className="text-[11px] text-[var(--text-secondary)]">
                             Emoción
                             <select
                               value={char.expression}
@@ -1061,7 +1216,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                                   expression: e.target.value as CharacterExpression,
                                 })
                               }
-                              className="mt-1 w-full rounded-md border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-xs text-zinc-100"
+                              className="mt-1 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
                             >
                               {EXPRESSION_OPTIONS.map((o) => (
                                 <option key={o.value} value={o.value}>
@@ -1071,7 +1226,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                             </select>
                           </label>
 
-                          <label className="text-[11px] text-zinc-400">
+                          <label className="text-[11px] text-[var(--text-secondary)]">
                             Pose
                             <select
                               value={char.pose}
@@ -1080,7 +1235,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                                   pose: e.target.value as CharacterPose,
                                 })
                               }
-                              className="mt-1 w-full rounded-md border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-xs text-zinc-100"
+                              className="mt-1 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
                             >
                               {POSE_OPTIONS.map((o) => (
                                 <option key={o.value} value={o.value}>
@@ -1090,7 +1245,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                             </select>
                           </label>
 
-                          <label className="text-[11px] text-zinc-400">
+                          <label className="text-[11px] text-[var(--text-secondary)]">
                             Outfit
                             <select
                               value={char.outfit}
@@ -1099,7 +1254,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                                   outfit: e.target.value as CharacterOutfit,
                                 })
                               }
-                              className="mt-1 w-full rounded-md border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-xs text-zinc-100"
+                              className="mt-1 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
                             >
                               {OUTFIT_OPTIONS.map((o) => (
                                 <option key={o.value} value={o.value}>
@@ -1109,7 +1264,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                             </select>
                           </label>
 
-                          <label className="text-[11px] text-zinc-400">
+                          <label className="text-[11px] text-[var(--text-secondary)]">
                             Accesorio
                             <select
                               value={char.accessory}
@@ -1118,7 +1273,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                                   accessory: e.target.value as CharacterAccessory,
                                 })
                               }
-                              className="mt-1 w-full rounded-md border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-xs text-zinc-100"
+                              className="mt-1 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
                             >
                               {ACCESSORY_OPTIONS.map((o) => (
                                 <option key={o.value} value={o.value}>
@@ -1132,8 +1287,8 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                     </div>
                   ) : null}
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 pt-4">
-                    <label className="flex items-center gap-2 text-xs text-zinc-300">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
+                    <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
                       <input
                         type="checkbox"
                         checked={selectedScene.is_approved}
@@ -1150,7 +1305,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                       type="button"
                       disabled={savingScene}
                       onClick={handleSaveScene}
-                      className="rounded-lg bg-zinc-100 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-white disabled:opacity-50"
+                      className="rounded-lg bg-[var(--bg-contrast)] px-4 py-2 text-xs font-bold text-[var(--bg-contrast-fg)] hover:opacity-90 disabled:opacity-50"
                     >
                       {savingScene
                         ? "Guardando..."
@@ -1164,18 +1319,76 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
             {/* TAB: NOTAS DE REVISIÓN */}
             {activeTab === "notes" ? (
               <div className="flex flex-col gap-5">
+                {/* Ticket claro de orden de corrección para Antigravity */}
+                <div className="flex flex-col gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h2 className="text-sm font-bold text-[var(--text-primary)]">
+                        Notas para corregir este video
+                      </h2>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
+                        <span>
+                          Video:{" "}
+                          <strong className="text-[var(--text-primary)]">
+                            {project.title}
+                          </strong>
+                        </span>
+                        <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-card)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-primary)]">
+                          {project.slug}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            pendingNotesCount > 0
+                              ? "bg-[var(--badge-err-bg)] text-[var(--badge-err-fg)]"
+                              : "bg-[var(--badge-ok-bg)] text-[var(--badge-ok-fg)]"
+                          }`}
+                        >
+                          {pendingNotesCount}{" "}
+                          {pendingNotesCount === 1
+                            ? "nota pendiente"
+                            : "notas pendientes"}
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopyText("fix-cmd", correctionPromptText)
+                      }
+                      className="min-h-[38px] shrink-0 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-bold text-[var(--accent-fg)] transition-opacity hover:opacity-90"
+                    >
+                      {copiedKey === "fix-cmd"
+                        ? "Orden copiada · Pégala en Antigravity"
+                        : "Copiar orden de corrección"}
+                    </button>
+                  </div>
+
+                  <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
+                    {correctionPromptText}
+                  </pre>
+
+                  <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                    1) Escribe tus notas abajo (se guardan en Supabase). 2) Pulsa{" "}
+                    <strong className="text-[var(--text-primary)]">
+                      Copiar orden de corrección
+                    </strong>{" "}
+                    y pégala en el chat de Antigravity para que la IA edite este
+                    video.
+                  </p>
+                </div>
+
                 <form
                   onSubmit={handleAddNote}
-                  className="flex flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4"
+                  className="flex flex-col gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-sm font-semibold text-zinc-100">
+                    <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                       Nueva nota para el agente
                     </h2>
                     <select
                       value={newNoteSceneOrder}
                       onChange={(e) => setNewNoteSceneOrder(e.target.value)}
-                      className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100"
+                      className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                     >
                       <option value="general">General (todo el video)</option>
                       {scenes.map((scene) => (
@@ -1194,14 +1407,14 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                     onChange={(e) => setNewNoteText(e.target.value)}
                     rows={3}
                     placeholder="Ej. En la escena 2 cambia el fondo a hospital y pon al personaje sorprendido..."
-                    className="w-full rounded-lg border border-zinc-800 bg-zinc-900 p-3 text-sm text-zinc-100 outline-none focus:border-amber-400/60"
+                    className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
                   />
 
                   <div className="flex justify-end">
                     <button
                       type="submit"
                       disabled={addingNote || !newNoteText.trim()}
-                      className="rounded-lg bg-amber-400 px-4 py-1.5 text-xs font-bold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
+                      className="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-xs font-bold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-50"
                     >
                       {addingNote ? "Agregando..." : "Agregar nota"}
                     </button>
@@ -1209,7 +1422,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                 </form>
 
                 {notes.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-zinc-800 py-10 text-center text-xs text-zinc-500">
+                  <div className="rounded-xl border border-dashed border-[var(--border-subtle)] py-10 text-center text-xs text-[var(--text-muted)]">
                     Sin notas de revisión todavía.
                   </div>
                 ) : (
@@ -1219,37 +1432,37 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                         key={note.id}
                         className={`flex items-start justify-between gap-3 rounded-xl border p-3.5 ${
                           note.resolved
-                            ? "border-zinc-800/70 bg-zinc-950/30 opacity-65"
-                            : "border-rose-500/25 bg-zinc-950/75"
+                            ? "border-[var(--border-subtle)] bg-[var(--bg-subtle)] opacity-65"
+                            : "border-rose-500/25 bg-[var(--bg-subtle)]"
                         }`}
                       >
                         <div className="min-w-0 flex-1">
                           <div className="mb-1 flex flex-wrap items-center gap-2">
-                            <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] font-semibold text-zinc-300">
+                            <span className="rounded bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
                               {note.scene_order !== null
                                 ? `Escena #${note.scene_order + 1}`
                                 : "General"}
                             </span>
                             {note.resolved ? (
-                              <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                              <span className="rounded bg-[var(--badge-ok-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--badge-ok-fg)]">
                                 Resuelta
                               </span>
                             ) : (
-                              <span className="rounded bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-300">
+                              <span className="rounded bg-[var(--badge-err-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--badge-err-fg)]">
                                 Pendiente
                               </span>
                             )}
-                            <span className="text-[10px] text-zinc-500">
+                            <span className="text-[10px] text-[var(--text-muted)]">
                               {formatDate(note.created_at)}
                             </span>
                           </div>
-                          <p className="text-sm text-zinc-200">{note.note}</p>
+                          <p className="text-sm text-[var(--text-primary)]">{note.note}</p>
                         </div>
 
                         <button
                           type="button"
                           onClick={() => handleToggleNoteResolved(note)}
-                          className="shrink-0 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-300 hover:border-zinc-500"
+                          className="shrink-0 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-card)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-zinc-500"
                         >
                           {note.resolved ? "Reabrir" : "Resolver"}
                         </button>
@@ -1265,10 +1478,10 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
               <div className="flex flex-col gap-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-sm font-semibold text-zinc-100">
+                    <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                       Paquete de publicación manual asistida
                     </h2>
-                    <p className="text-xs text-zinc-500">
+                    <p className="text-xs text-[var(--text-muted)]">
                       Copia título, descripción y hashtags por plataforma. No sube nada sin tu autorización.
                     </p>
                   </div>
@@ -1276,24 +1489,24 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                     type="button"
                     disabled={buildingPackage}
                     onClick={handleBuildPackage}
-                    className="rounded-lg bg-amber-400 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
+                    className="rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-bold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-50"
                   >
                     {buildingPackage ? "Generando..." : "Generar / Actualizar Paquete"}
                   </button>
                 </div>
 
                 {!publishingPackage ? (
-                  <div className="rounded-xl border border-dashed border-zinc-800 py-12 text-center text-xs text-zinc-500">
-                    Aún no se ha generado `publishing_package.json`. Haz clic en el botón superior para crearlo junto con `thumbnail.png`.
+                  <div className="rounded-xl border border-dashed border-[var(--border-subtle)] py-12 text-center text-xs text-[var(--text-muted)]">
+                    Aún no se ha generado el paquete de publicación ni la miniatura. Haz clic en el botón superior para crearlos.
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-wrap items-center gap-4 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
+                    <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
                       {publishingPackage.thumbnailPath ? (
                         <img
                           src={publishingPackage.thumbnailPath}
                           alt="Miniatura del video"
-                          className="h-28 w-auto rounded-lg border border-zinc-700 object-cover"
+                          className="h-28 w-auto rounded-lg border border-[var(--border-strong)] object-cover"
                         />
                       ) : null}
                       <div className="flex flex-wrap gap-2 text-xs">
@@ -1301,7 +1514,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                           href={publishingPackage.videoPath}
                           target="_blank"
                           rel="noreferrer"
-                          className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 font-medium hover:border-zinc-500"
+                          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 py-1.5 font-medium hover:border-zinc-500"
                         >
                           MP4 ({publishingPackage.videoPath})
                         </a>
@@ -1310,13 +1523,26 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                             href={publishingPackage.subtitlesSrtPath}
                             target="_blank"
                             rel="noreferrer"
-                            className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 font-medium hover:border-zinc-500"
+                            className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 py-1.5 font-medium hover:border-zinc-500"
                           >
                             Subtítulos .SRT
                           </a>
                         ) : null}
                       </div>
                     </div>
+
+                    {bundle.contactSheetPath ? (
+                      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
+                        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                          Hoja de contacto QC (9 fotogramas reales)
+                        </h3>
+                        <img
+                          src={bundle.contactSheetPath}
+                          alt="Hoja de contacto QC"
+                          className="w-full max-w-xl rounded-lg border border-[var(--border-subtle)]"
+                        />
+                      </div>
+                    ) : null}
 
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       {(["tiktok", "youtube", "instagram", "facebook"] as const).map((plat) => {
@@ -1326,18 +1552,18 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                         return (
                           <div
                             key={plat}
-                            className="flex flex-col gap-2.5 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4"
+                            className="flex flex-col gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4"
                           >
                             <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                              <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
                                 {plat}
                               </span>
-                              <span className="text-[10px] text-zinc-500">
+                              <span className="text-[10px] text-[var(--text-muted)]">
                                 Formato sugerido: {variant.recommendedFormat}
                               </span>
                             </div>
-                            <p className="text-xs font-semibold text-zinc-100">{variant.title}</p>
-                            <p className="whitespace-pre-line text-xs text-zinc-400">
+                            <p className="text-xs font-semibold text-[var(--text-primary)]">{variant.title}</p>
+                            <p className="whitespace-pre-line text-xs text-[var(--text-secondary)]">
                               {variant.description}
                             </p>
                             <p className="text-[11px] text-sky-300">
@@ -1347,14 +1573,14 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                               <button
                                 type="button"
                                 onClick={() => handleCopyText(`${plat}-title`, variant.title)}
-                                className="rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium hover:border-zinc-500"
+                                className="rounded-md border border-[var(--border-strong)] bg-[var(--bg-card)] px-2.5 py-1 text-[11px] font-medium hover:border-zinc-500"
                               >
                                 {copiedKey === `${plat}-title` ? "Título copiado" : "Copiar título"}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleCopyText(`${plat}-body`, copyBody)}
-                                className="rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium hover:border-zinc-500"
+                                className="rounded-md border border-[var(--border-strong)] bg-[var(--bg-card)] px-2.5 py-1 text-[11px] font-medium hover:border-zinc-500"
                               >
                                 {copiedKey === `${plat}-body` ? "Descripción copiada" : "Copiar descripción"}
                               </button>
@@ -1369,7 +1595,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
             ) : null}
           </div>
         </section>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 };

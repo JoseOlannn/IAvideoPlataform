@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Control de calidad audiovisual real (QC) con ffprobe/ffmpeg sobre un MP4 renderizado."""
+"""Control de calidad audiovisual real (QC) + hoja de contacto 3x3 con ffprobe/ffmpeg/PIL."""
 
 from __future__ import annotations
 
@@ -18,6 +18,9 @@ import wave
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
+
+import numpy as np
+from PIL import Image, ImageDraw
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -50,7 +53,6 @@ def parse_fps(raw_fps: str | None) -> float | None:
 
 
 def measure_audio_levels(ffmpeg_bin: str, video_path: Path) -> tuple[float | None, float | None]:
-    # 1. Intentar filtro volumedetect (si el ffmpeg instalado lo incluye)
     cmd = [ffmpeg_bin, "-i", str(video_path), "-af", "volumedetect", "-f", "null", "-"]
     proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False, timeout=90)
     output = proc.stderr.decode("utf-8", errors="replace")
@@ -59,38 +61,17 @@ def measure_audio_levels(ffmpeg_bin: str, video_path: Path) -> tuple[float | Non
     if mean_match and max_match:
         return float(mean_match.group(1)), float(max_match.group(1))
 
-    # 2. Fallback exacto vía WAV mono 16-bit (ffmpeg reducido de Remotion incluye muxer wav)
     tmp_wav_path = ""
     try:
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
             tmp_wav_path = tmp.name
-
         wav_cmd = [
-            ffmpeg_bin,
-            "-y",
-            "-v",
-            "error",
-            "-i",
-            str(video_path),
-            "-vn",
-            "-ac",
-            "1",
-            "-ar",
-            "16000",
-            "-c:a",
-            "pcm_s16le",
-            tmp_wav_path,
+            ffmpeg_bin, "-y", "-v", "error", "-i", str(video_path),
+            "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", tmp_wav_path,
         ]
-        wav_proc = subprocess.run(
-            wav_cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            check=False,
-            timeout=90,
-        )
+        wav_proc = subprocess.run(wav_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False, timeout=90)
         if wav_proc.returncode != 0 or not os.path.exists(tmp_wav_path):
             return None, None
-
         with wave.open(tmp_wav_path, "rb") as wf:
             raw = wf.readframes(wf.getnframes())
     except Exception:
@@ -109,22 +90,85 @@ def measure_audio_levels(ffmpeg_bin: str, video_path: Path) -> tuple[float | Non
     samples.frombytes(raw[:usable])
     if len(samples) == 0:
         return None, None
-
-    peak = 0
-    sum_sq = 0.0
-    for s in samples:
-        abs_s = -s if s < 0 else s
-        if abs_s > peak:
-            peak = abs_s
-        sum_sq += float(s) * float(s)
-    rms = math.sqrt(sum_sq / len(samples))
+    arr = np.frombuffer(samples, dtype=np.int16).astype(np.float64)
+    peak = float(np.max(np.abs(arr)))
+    rms = float(np.sqrt(np.mean(arr * arr)))
     max_db = round(20.0 * math.log10(peak / 32768.0), 1) if peak > 0 else -96.0
     mean_db = round(20.0 * math.log10(rms / 32768.0), 1) if rms > 0 else -96.0
     return mean_db, max_db
 
 
+def sample_frames_and_build_contact_sheet(
+    ffmpeg_bin: str,
+    video_path: Path,
+    duration_sec: float,
+    contact_sheet_path: Path,
+) -> tuple[bool, bool, float, float]:
+    """Extrae 9 frames reales, verifica ausencia de frames negros y variación visual, y arma contact_sheet.png."""
+    frames: list[tuple[float, Image.Image]] = []
+    tmp_dir = tempfile.mkdtemp(prefix="iavideo_qc_")
+    try:
+        count = 9
+        for i in range(count):
+            frac = (i + 0.5) / count
+            ts = max(0.05, min(max(0.1, duration_sec - 0.1), duration_sec * frac))
+            out_png = Path(tmp_dir) / f"f_{i}.png"
+            cmd = [
+                ffmpeg_bin, "-y", "-v", "error", "-ss", f"{ts:.3f}",
+                "-i", str(video_path), "-frames:v", "1", str(out_png),
+            ]
+            subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False, timeout=30)
+            if out_png.is_file() and out_png.stat().st_size > 0:
+                img = Image.open(out_png).convert("RGB")
+                frames.append((ts, img))
+
+        if len(frames) < 3:
+            return False, False, 0.0, 0.0
+
+        min_luma = 255.0
+        diffs: list[float] = []
+        prev_arr: np.ndarray | None = None
+        for _, img in frames:
+            small = img.resize((180, 320))
+            arr = np.asarray(small, dtype=np.float32)
+            luma = float(np.mean(arr))
+            min_luma = min(min_luma, luma)
+            if prev_arr is not None:
+                diffs.append(float(np.mean(np.abs(arr - prev_arr))))
+            prev_arr = arr
+
+        avg_diff = float(np.mean(diffs)) if diffs else 0.0
+        no_black = min_luma >= 8.0
+        has_variation = avg_diff >= 4.0
+
+        # Armar hoja de contacto 3x3
+        first_w, first_h = frames[0][1].size
+        tile_w = 320
+        tile_h = max(180, round(tile_w * (first_h / max(1, first_w))))
+        cols, rows = 3, 3
+        sheet = Image.new("RGB", (cols * tile_w, rows * tile_h), (15, 23, 42))
+        draw = ImageDraw.Draw(sheet)
+
+        for idx, (ts, img) in enumerate(frames[:9]):
+            r = idx // cols
+            c = idx % cols
+            thumb = img.resize((tile_w, tile_h))
+            x0, y0 = c * tile_w, r * tile_h
+            sheet.paste(thumb, (x0, y0))
+            mm = int(ts // 60)
+            ss = int(ts % 60)
+            label = f"{mm:02d}:{ss:02d}"
+            draw.rectangle([x0 + 8, y0 + 8, x0 + 78, y0 + 34], fill=(15, 23, 42))
+            draw.text((x0 + 16, y0 + 14), label, fill=(250, 204, 21))
+
+        sheet.save(contact_sheet_path)
+        return no_black, has_variation, round(min_luma, 1), round(avg_diff, 1)
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Ejecuta QC real con ffprobe y ffmpeg.")
+    parser = argparse.ArgumentParser(description="Ejecuta QC audiovisual real con ffprobe/ffmpeg/PIL.")
     parser.add_argument("--slug", required=True, help="Slug del proyecto.")
     parser.add_argument(
         "--aspect-ratio",
@@ -142,6 +186,8 @@ def main() -> int:
     video_path = Path(args.video_path).resolve() if args.video_path else (project_dir / "final.mp4")
     timestamps_path = project_dir / "timestamps.json"
     audio_source_path = project_dir / "audio.mp3"
+    audio_report_path = project_dir / "audio_report.json"
+    contact_sheet_path = project_dir / "contact_sheet.png"
     report_path = project_dir / "qc_report.json"
 
     checks: list[dict[str, Any]] = []
@@ -166,6 +212,11 @@ def main() -> int:
         "meanVolumeDb": None,
         "maxVolumeDb": None,
     }
+    visual_meta: dict[str, Any] = {
+        "contactSheetPath": None,
+        "minFrameLuma": None,
+        "avgFrameDiff": None,
+    }
 
     if exists_ok:
         ffprobe_bin = find_remotion_binary("ffprobe")
@@ -174,14 +225,8 @@ def main() -> int:
             checks.append({"name": "ffprobe_available", "passed": False, "detail": "ffprobe no encontrado"})
         else:
             probe_cmd = [
-                ffprobe_bin,
-                "-v",
-                "quiet",
-                "-print_format",
-                "json",
-                "-show_format",
-                "-show_streams",
-                str(video_path),
+                ffprobe_bin, "-v", "quiet", "-print_format", "json",
+                "-show_format", "-show_streams", str(video_path),
             ]
             proc = subprocess.run(probe_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False, timeout=60)
             if proc.returncode != 0:
@@ -208,44 +253,21 @@ def main() -> int:
                     height = int(v_stream.get("height", 0))
                     fps = parse_fps(v_stream.get("r_frame_rate") or v_stream.get("avg_frame_rate"))
                     ffprobe_meta.update(
-                        {
-                            "codec": codec,
-                            "width": width,
-                            "height": height,
-                            "fps": round(fps, 2) if fps is not None else None,
-                        }
+                        {"codec": codec, "width": width, "height": height, "fps": round(fps, 2) if fps is not None else None}
+                    )
+                    checks.append({"name": "video_stream_present", "passed": codec in ("h264", "avc1"), "detail": f"codec={codec}"})
+                    checks.append(
+                        {"name": "dimensions_match", "passed": width == expected_w and height == expected_h, "detail": f"{width}x{height} (esperado {expected_w}x{expected_h})"}
                     )
                     checks.append(
-                        {
-                            "name": "video_stream_present",
-                            "passed": codec in ("h264", "avc1"),
-                            "detail": f"codec={codec}",
-                        }
-                    )
-                    checks.append(
-                        {
-                            "name": "dimensions_match",
-                            "passed": width == expected_w and height == expected_h,
-                            "detail": f"{width}x{height} (esperado {expected_w}x{expected_h})",
-                        }
-                    )
-                    checks.append(
-                        {
-                            "name": "fps_match",
-                            "passed": fps is not None and abs(fps - 30.0) <= 0.15,
-                            "detail": f"{ffprobe_meta['fps']} fps (esperado 30)",
-                        }
+                        {"name": "fps_match", "passed": fps is not None and abs(fps - 30.0) <= 0.15, "detail": f"{ffprobe_meta['fps']} fps (esperado 30)"}
                     )
                 else:
                     checks.append({"name": "video_stream_present", "passed": False, "detail": "Sin stream de video"})
 
                 if audio_source_path.is_file():
                     checks.append(
-                        {
-                            "name": "audio_stream_present",
-                            "passed": a_stream is not None,
-                            "detail": f"codec={a_stream.get('codec_name')}" if a_stream else "Falta stream de audio",
-                        }
+                        {"name": "audio_stream_present", "passed": a_stream is not None, "detail": f"codec={a_stream.get('codec_name')}" if a_stream else "Falta stream de audio"}
                     )
                 if a_stream:
                     ffprobe_meta["audioCodec"] = a_stream.get("codec_name")
@@ -254,18 +276,30 @@ def main() -> int:
                         ffprobe_meta["meanVolumeDb"] = mean_db
                         ffprobe_meta["maxVolumeDb"] = max_db
                         levels_ok = (
-                            mean_db is not None
-                            and max_db is not None
-                            and mean_db > -60.0
-                            and max_db <= 0.5
+                            mean_db is not None and max_db is not None and mean_db > -60.0 and max_db <= 0.5
                         )
-                        checks.append(
-                            {
-                                "name": "audio_levels_healthy",
-                                "passed": levels_ok,
-                                "detail": f"mean={mean_db} dB, max={max_db} dB",
-                            }
-                        )
+                        checks.append({"name": "audio_levels_healthy", "passed": levels_ok, "detail": f"mean={mean_db} dB, max={max_db} dB"})
+
+                if audio_report_path.is_file():
+                    a_rep = json.loads(audio_report_path.read_text(encoding="utf-8"))
+                    checks.append(
+                        {
+                            "name": "audio_mix_verified",
+                            "passed": bool(a_rep.get("passed")),
+                            "detail": f"mood={a_rep.get('musicMood')}, music={a_rep.get('musicRmsDb')} dB, sfx={a_rep.get('sfxCount')}",
+                        }
+                    )
+
+                if ffmpeg_bin and duration_sec and duration_sec > 0.5:
+                    no_black, has_var, min_luma, avg_diff = sample_frames_and_build_contact_sheet(
+                        ffmpeg_bin, video_path, duration_sec, contact_sheet_path
+                    )
+                    visual_meta["minFrameLuma"] = min_luma
+                    visual_meta["avgFrameDiff"] = avg_diff
+                    if contact_sheet_path.is_file():
+                        visual_meta["contactSheetPath"] = f"/proyectos/{args.slug}/contact_sheet.png"
+                    checks.append({"name": "no_black_frames", "passed": no_black, "detail": f"min_luma={min_luma}"})
+                    checks.append({"name": "visual_variation", "passed": has_var, "detail": f"avg_frame_diff={avg_diff}"})
 
                 if timestamps_path.is_file():
                     ts_data = json.loads(timestamps_path.read_text(encoding="utf-8"))
@@ -273,13 +307,8 @@ def main() -> int:
                     if duration_sec is not None and expected_sec > 0:
                         diff = abs(duration_sec - expected_sec)
                         checks.append(
-                            {
-                                "name": "duration_aligned",
-                                "passed": diff <= 2.5,
-                                "detail": f"video={duration_sec:.2f}s, audio={expected_sec:.2f}s (diff={diff:.2f}s)",
-                            }
+                            {"name": "duration_aligned", "passed": diff <= 2.5, "detail": f"video={duration_sec:.2f}s, audio={expected_sec:.2f}s (diff={diff:.2f}s)"}
                         )
-
                     words = ts_data.get("words", [])
                     monotonic = True
                     prev_start = -1
@@ -290,13 +319,7 @@ def main() -> int:
                             monotonic = False
                             break
                         prev_start = s
-                    checks.append(
-                        {
-                            "name": "subtitles_monotonic",
-                            "passed": monotonic and len(words) > 0,
-                            "detail": f"{len(words)} palabras validadas",
-                        }
-                    )
+                    checks.append({"name": "subtitles_monotonic", "passed": monotonic and len(words) > 0, "detail": f"{len(words)} palabras validadas"})
 
     passed = len(checks) > 0 and all(c["passed"] for c in checks)
     report = {
@@ -306,6 +329,7 @@ def main() -> int:
         "checkedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "passed": passed,
         "ffprobe": ffprobe_meta,
+        "visual": visual_meta,
         "checks": checks,
     }
 

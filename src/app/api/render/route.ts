@@ -5,7 +5,12 @@ import { NextResponse } from "next/server";
 import { getProjectBundle, PROJECTS_PUBLIC_ROOT } from "@/lib/projects";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { getFormatSpec } from "@/remotion/formats";
-import type { AspectRatio, MainVideoProps, RenderJobRecord } from "@/types/video";
+import type {
+  AspectRatio,
+  MainVideoProps,
+  RenderJobRecord,
+  SubtitleStyle,
+} from "@/types/video";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -85,6 +90,7 @@ export async function POST(req: Request) {
     const body = (await req.json()) as {
       projectId?: string;
       aspectRatio?: AspectRatio;
+      subtitleStyle?: SubtitleStyle;
     };
     const projectId = typeof body.projectId === "string" ? body.projectId : "";
 
@@ -190,14 +196,23 @@ export async function POST(req: Request) {
 
     const aspectRatio: AspectRatio = requestedRatio;
     const formatSpec = getFormatSpec(aspectRatio);
+    const subtitleStyle: SubtitleStyle =
+      body.subtitleStyle ||
+      bundle.project.metadata_json?.subtitle_style ||
+      "viral_yellow";
+    const mixFsPath = path.join(projectDir, "audio_mix.mp3");
+    const chosenAudioUrl = fs.existsSync(mixFsPath)
+      ? `/proyectos/${bundle.project.slug}/audio_mix.mp3`
+      : bundle.project.audio_path;
 
     const job = insertedJob as RenderJobRecord;
     const renderProps: MainVideoProps = {
       scenes: bundle.scenes,
-      audioUrl: bundle.project.audio_path,
+      audioUrl: chosenAudioUrl,
       captions: bundle.captions,
       durationInFrames: bundle.durationInFrames,
       aspectRatio,
+      subtitleStyle,
     };
     fs.writeFileSync(propsFsPath, JSON.stringify(renderProps), "utf8");
 

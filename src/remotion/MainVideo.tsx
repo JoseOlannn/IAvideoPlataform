@@ -11,7 +11,9 @@ import {
 import type { MainVideoProps, SceneRecord, WordTimestamp } from "../types/video";
 import { AnimatedCaptions } from "./components/AnimatedCaptions";
 import { MotionGraphicOverlay } from "./components/MotionGraphicOverlay";
+import { MotionGraphics } from "./components/MotionGraphics";
 import { ProceduralEffects } from "./components/ProceduralEffects";
+import { PropsLibrary } from "./components/PropsLibrary";
 import { SceneEnvironment } from "./components/SceneEnvironment";
 import { SpeechBubble } from "./components/SpeechBubble";
 import { StickCharacter } from "./components/StickCharacter";
@@ -47,18 +49,28 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
   const globalMs = scene.start_ms + (localFrame / fps) * 1000;
 
   const transition = scene.transition ?? "fade";
-  const t = isFirst
+  const isHardCut = transition === "hard_cut" || isFirst;
+  const isFlashWhite = transition === "flash_white" && !isFirst;
+
+  const t = isHardCut
     ? 1
     : interpolate(localFrame, [0, CROSSFADE_FRAMES], [0, 1], {
         extrapolateLeft: "clamp",
         extrapolateRight: "clamp",
       });
 
+  const flashOpacity = isFlashWhite
+    ? interpolate(localFrame, [0, 2, 7], [0.95, 0.72, 0], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      })
+    : 0;
+
   const layerTransform =
     transition === "slide_left" && !isFirst
-      ? `translateX(${(1 - t) * width * 0.22}px)`
+      ? `translateX(${(1 - t) * width * 0.25}px)`
       : transition === "zoom_in" && !isFirst
-        ? `scale(${1.08 - t * 0.08})`
+        ? `scale(${1.1 - t * 0.1})`
         : undefined;
 
   const isAnyWordActive =
@@ -74,14 +86,36 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
     characters.find((c) => c.speaking === true) ?? characters[0];
 
   return (
-    <AbsoluteFill style={{ opacity: t, transform: layerTransform }}>
+    <AbsoluteFill style={{ opacity: isFlashWhite ? 1 : t, transform: layerTransform }}>
       <SceneEnvironment
         backgroundId={scene.background_id}
         cameraMotion={scene.camera_motion}
         sceneFrame={localFrame}
         sceneDurationFrames={sceneDurationFrames}
+        shotType={scene.shot_type}
+        lighting={scene.lighting}
+        backLayer={
+          <PropsLibrary
+            propsList={scene.props_json}
+            layer="back"
+            sceneFrame={localFrame}
+          />
+        }
+        frontLayer={
+          <PropsLibrary
+            propsList={scene.props_json}
+            layer="front"
+            sceneFrame={localFrame}
+          />
+        }
       >
         <ProceduralEffects effectId={scene.effect_id} sceneFrame={localFrame} />
+
+        <PropsLibrary
+          propsList={scene.props_json}
+          layer="mid"
+          sceneFrame={localFrame}
+        />
 
         {characters.map((character, idx) => {
           const isSpeaking =
@@ -92,6 +126,7 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
               key={`${scene.scene_order}-${character.id}-${idx}`}
               character={character}
               sceneFrame={localFrame}
+              sceneDurationFrames={sceneDurationFrames}
               isSpeaking={isSpeaking}
             />
           );
@@ -105,12 +140,34 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
         />
       </SceneEnvironment>
 
-      <TopBanner text={scene.banner_text} sceneFrame={localFrame} />
+      <MotionGraphics
+        spec={scene.motion_graphic}
+        sceneFrame={localFrame}
+        sceneDurationFrames={sceneDurationFrames}
+      />
+
+      <TopBanner
+        text={scene.banner_text}
+        sceneFrame={localFrame}
+        sceneDurationFrames={sceneDurationFrames}
+        bannerStyle={scene.banner_style}
+      />
+
       <MotionGraphicOverlay
         totalDurationFrames={totalDurationFrames}
         calloutText={scene.callout_text}
         sceneFrame={localFrame}
       />
+
+      {flashOpacity > 0 ? (
+        <AbsoluteFill
+          style={{
+            backgroundColor: "#FFFFFF",
+            opacity: flashOpacity,
+            pointerEvents: "none",
+          }}
+        />
+      ) : null}
     </AbsoluteFill>
   );
 };
@@ -120,6 +177,7 @@ export const MainVideo: React.FC<MainVideoProps> = ({
   audioUrl,
   captions,
   durationInFrames,
+  subtitleStyle = "viral_yellow",
 }) => {
   const { fps } = useVideoConfig();
   const sortedScenes = [...scenes].sort((a, b) => a.scene_order - b.scene_order);
@@ -151,7 +209,7 @@ export const MainVideo: React.FC<MainVideoProps> = ({
             marginBottom: 28,
           }}
         >
-          IAVIDEO STUDIO
+          IAVIDEO STUDIO 2.0
         </div>
         <div style={{ fontSize: 54, fontWeight: 900, marginBottom: 18 }}>
           Sin escenas todavía
@@ -202,7 +260,7 @@ export const MainVideo: React.FC<MainVideoProps> = ({
         );
       })}
 
-      <AnimatedCaptions captions={captions} />
+      <AnimatedCaptions captions={captions} subtitleStyle={subtitleStyle} />
     </AbsoluteFill>
   );
 };

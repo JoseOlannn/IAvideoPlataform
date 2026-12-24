@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import type { PlatformAccountRecord, PlatformReadiness, PublishingRecord } from "@/types/factory";
-import { AppNav } from "./AppNav";
+import { AppShell } from "./AppShell";
 
 type PublishingClientProps = {
   platforms: PlatformReadiness[];
@@ -123,24 +123,25 @@ export const PublishingClient: React.FC<PublishingClientProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4 px-6 py-4">
+    <AppShell>
+      <div className="space-y-6">
+        <div className="studio-card flex flex-wrap items-end justify-between gap-4 rounded-3xl p-5">
           <div>
-            <h1 className="text-lg font-bold">Publicación Oficial</h1>
-            <p className="text-xs text-zinc-400">
-              Solo APIs y OAuth oficiales · Autorización explícita obligatoria · Cero publicaciones simuladas
+            <span className="inline-block rounded-lg bg-[var(--accent)] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[var(--accent-fg)]">
+              Distribución Oficial
+            </span>
+            <h1 className="font-display mt-1.5 text-2xl font-bold">
+              Publicación multi-plataforma
+            </h1>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Solo APIs y OAuth oficiales · Autorización explícita obligatoria · Cero simulaciones
             </p>
           </div>
-          <AppNav />
         </div>
-      </header>
-
-      <main className="mx-auto max-w-[1500px] space-y-6 px-6 py-6">
         {migrationRequired ? (
-          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200">
+          <div className="rounded-xl border border-[var(--accent)] bg-amber-500/10 p-4 text-xs text-[var(--accent)]">
             Para guardar cola de publicación y cuentas OAuth, ejecuta{" "}
-            <code className="rounded bg-zinc-900 px-1.5 py-0.5">
+            <code className="rounded bg-[var(--bg-card)] px-1.5 py-0.5">
               supabase/migrations/002_content_factory.sql
             </code>{" "}
             en Supabase SQL Editor.
@@ -168,7 +169,7 @@ export const PublishingClient: React.FC<PublishingClientProps> = ({
             return (
               <div
                 key={p.platform}
-                className="flex flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4"
+                className="flex flex-col gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4"
               >
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-semibold">{p.label}</h2>
@@ -178,7 +179,7 @@ export const PublishingClient: React.FC<PublishingClientProps> = ({
                         ? "bg-emerald-500/15 text-emerald-300"
                         : p.configured
                           ? "bg-sky-500/15 text-sky-300"
-                          : "bg-zinc-800 text-zinc-400"
+                          : "bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
                     }`}
                   >
                     {connected
@@ -188,10 +189,10 @@ export const PublishingClient: React.FC<PublishingClientProps> = ({
                         : "Requiere config"}
                   </span>
                 </div>
-                <p className="text-[11px] text-zinc-400">{p.apiName}</p>
-                <p className="text-[11px] leading-relaxed text-zinc-500">{p.notes}</p>
+                <p className="text-[11px] text-[var(--text-secondary)]">{p.apiName}</p>
+                <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">{p.notes}</p>
                 {p.missingEnvVars.length > 0 ? (
-                  <p className="font-mono text-[10px] text-amber-300/90">
+                  <p className="font-mono text-[10px] text-[var(--accent)]/90">
                     Faltan: {p.missingEnvVars.join(", ")}
                   </p>
                 ) : null}
@@ -200,14 +201,14 @@ export const PublishingClient: React.FC<PublishingClientProps> = ({
                     href={p.developerPortalUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[11px] text-zinc-400 underline hover:text-zinc-200"
+                    className="text-[11px] text-[var(--text-secondary)] underline hover:text-[var(--text-primary)]"
                   >
                     Portal oficial
                   </a>
                   <button
                     type="button"
                     onClick={() => handleConnectOAuth(p.platform)}
-                    className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1 text-[11px] font-medium hover:border-zinc-500"
+                    className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3 py-1 text-[11px] font-medium hover:border-zinc-500"
                   >
                     Conectar OAuth
                   </button>
@@ -220,12 +221,12 @@ export const PublishingClient: React.FC<PublishingClientProps> = ({
         {/* Cola de publicación */}
         <form
           onSubmit={handleCreateRecord}
-          className="grid grid-cols-1 gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 md:grid-cols-4"
+          className="grid grid-cols-1 gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 md:grid-cols-4"
         >
           <select
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
-            className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs"
+            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs"
           >
             <option value="">Selecciona proyecto...</option>
             {projects.map((p) => (
@@ -237,7 +238,7 @@ export const PublishingClient: React.FC<PublishingClientProps> = ({
           <select
             value={platform}
             onChange={(e) => setPlatform(e.target.value as typeof platform)}
-            className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs"
+            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs"
           >
             <option value="youtube">YouTube</option>
             <option value="tiktok">TikTok</option>
@@ -248,19 +249,19 @@ export const PublishingClient: React.FC<PublishingClientProps> = ({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Título para la plataforma"
-            className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs"
+            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs"
           />
           <div className="flex gap-2">
             <input
               type="datetime-local"
               value={scheduledFor}
               onChange={(e) => setScheduledFor(e.target.value)}
-              className="min-w-0 flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-2 text-xs"
+              className="min-w-0 flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-2 text-xs"
             />
             <button
               type="submit"
               disabled={!projectId || !title.trim()}
-              className="shrink-0 rounded-lg bg-amber-400 px-3.5 py-2 text-xs font-bold text-zinc-950 disabled:opacity-50"
+              className="shrink-0 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-bold text-[var(--accent-fg)] disabled:opacity-50"
             >
               Encolar
             </button>
@@ -268,7 +269,7 @@ export const PublishingClient: React.FC<PublishingClientProps> = ({
         </form>
 
         {records.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-zinc-800 py-12 text-center text-sm text-zinc-500">
+          <div className="rounded-xl border border-dashed border-[var(--border-subtle)] py-12 text-center text-sm text-[var(--text-muted)]">
             No hay registros de publicación en cola.
           </div>
         ) : (
@@ -276,24 +277,24 @@ export const PublishingClient: React.FC<PublishingClientProps> = ({
             {records.map((rec) => (
               <div
                 key={rec.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4"
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] font-semibold uppercase text-zinc-300">
+                    <span className="rounded bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-semibold uppercase text-[var(--text-secondary)]">
                       {rec.platform}
                     </span>
-                    <span className="text-xs font-semibold text-zinc-100">{rec.title}</span>
-                    <span className="text-[10px] text-zinc-500">{rec.status}</span>
+                    <span className="text-xs font-semibold text-[var(--text-primary)]">{rec.title}</span>
+                    <span className="text-[10px] text-[var(--text-muted)]">{rec.status}</span>
                   </div>
                   {rec.scheduled_for ? (
-                    <p className="mt-1 text-[11px] text-zinc-400">
+                    <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
                       Programado: {new Date(rec.scheduled_for).toLocaleString("es-MX")}
                     </p>
                   ) : null}
                 </div>
                 <div className="flex items-center gap-3">
-                  <label className="flex items-center gap-1.5 text-xs text-zinc-300">
+                  <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                     <input
                       type="checkbox"
                       checked={rec.user_authorized}
@@ -304,7 +305,7 @@ export const PublishingClient: React.FC<PublishingClientProps> = ({
                   <button
                     type="button"
                     onClick={() => handleAttemptPublish(rec)}
-                    className="rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-white"
+                    className="rounded-lg bg-[var(--bg-contrast)] px-3 py-1.5 text-xs font-semibold text-[var(--bg-contrast-fg)] hover:opacity-90"
                   >
                     Publicar ahora
                   </button>
@@ -313,7 +314,7 @@ export const PublishingClient: React.FC<PublishingClientProps> = ({
             ))}
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 };

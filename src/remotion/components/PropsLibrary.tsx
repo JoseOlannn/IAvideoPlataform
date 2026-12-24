@@ -1,0 +1,293 @@
+import React from "react";
+import { interpolate, spring, useVideoConfig } from "remotion";
+import type { SceneProp } from "../../types/video";
+import { resolveCanvasCoord } from "./StickCharacter";
+
+type PropsLibraryProps = {
+  propsList?: SceneProp[];
+  layer: "back" | "mid" | "front";
+  sceneFrame: number;
+};
+
+const INK = "#0F172A";
+
+function renderPropSvg(prop: SceneProp, sceneFrame: number): React.ReactNode {
+  const pulse = 0.5 + 0.5 * Math.sin(sceneFrame * 0.2);
+
+  switch (prop.id) {
+    case "camilla":
+      return (
+        <svg viewBox="0 0 240 120" width={240} height={120}>
+          <rect x="20" y="54" width="200" height="22" rx="8" fill="#E2E8F0" stroke={INK} strokeWidth="6" />
+          <rect x="24" y="42" width="160" height="16" rx="8" fill="#FFFFFF" stroke={INK} strokeWidth="5" />
+          <rect x="28" y="28" width="46" height="18" rx="8" fill="#BAE6FD" stroke={INK} strokeWidth="4" />
+          <line x1="48" y1="76" x2="36" y2="108" stroke={INK} strokeWidth="7" strokeLinecap="round" />
+          <line x1="192" y1="76" x2="204" y2="108" stroke={INK} strokeWidth="7" strokeLinecap="round" />
+          <circle cx="36" cy="110" r="9" fill="#334155" stroke={INK} strokeWidth="4" />
+          <circle cx="204" cy="110" r="9" fill="#334155" stroke={INK} strokeWidth="4" />
+        </svg>
+      );
+    case "monitor_ecg": {
+      const shift = (sceneFrame * 5) % 90;
+      return (
+        <svg viewBox="0 0 180 140" width={180} height={140}>
+          <rect x="12" y="10" width="156" height="106" rx="14" fill="#1E293B" stroke={INK} strokeWidth="6" />
+          <rect x="24" y="22" width="132" height="82" rx="8" fill="#052E16" />
+          <g clipPath="inset(0 round 8px)">
+            <polyline
+              transform={`translate(${24 - shift * 0.5}, 66)`}
+              points="0,0 24,0 34,-20 42,22 50,-32 60,12 68,0 98,0 108,-20 116,22 124,-32 134,12 142,0 180,0"
+              fill="none"
+              stroke="#34D399"
+              strokeWidth="4.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
+          <circle cx="144" cy="34" r="5" fill="#EF4444" opacity={0.4 + pulse * 0.6} />
+          <rect x="78" y="116" width="24" height="18" fill="#475569" stroke={INK} strokeWidth="4" />
+        </svg>
+      );
+    }
+    case "reloj": {
+      const secAngle = (sceneFrame * 6) % 360;
+      const minAngle = (sceneFrame * 0.4) % 360;
+      return (
+        <svg viewBox="0 0 120 120" width={120} height={120}>
+          <circle cx="60" cy="60" r="50" fill="#FFFFFF" stroke={INK} strokeWidth="7" />
+          <circle cx="60" cy="60" r="42" fill="none" stroke="#CBD5E1" strokeWidth="2" />
+          <line x1="60" y1="60" x2="60" y2="28" stroke={INK} strokeWidth="5" strokeLinecap="round" transform={`rotate(${minAngle}, 60, 60)`} />
+          <line x1="60" y1="60" x2="60" y2="20" stroke="#EF4444" strokeWidth="3.5" strokeLinecap="round" transform={`rotate(${secAngle}, 60, 60)`} />
+          <circle cx="60" cy="60" r="5" fill={INK} />
+        </svg>
+      );
+    }
+    case "calendario":
+      return (
+        <svg viewBox="0 0 130 130" width={130} height={130}>
+          <rect x="12" y="20" width="106" height="96" rx="12" fill="#FFFFFF" stroke={INK} strokeWidth="6" />
+          <rect x="12" y="20" width="106" height="30" rx="10" fill="#EF4444" stroke={INK} strokeWidth="5" />
+          <circle cx="38" cy="20" r="7" fill="#334155" />
+          <circle cx="92" cy="20" r="7" fill="#334155" />
+          <text x="65" y="92" textAnchor="middle" fontSize="42" fontWeight="900" fill={INK} fontFamily="sans-serif">
+            {prop.label || "24"}
+          </text>
+        </svg>
+      );
+    case "telefono": {
+      const vib = Math.sin(sceneFrame * 0.9) * 2.5;
+      return (
+        <svg viewBox="0 0 80 120" width={80} height={120} style={{ transform: `rotate(${vib}deg)` }}>
+          <rect x="14" y="10" width="52" height="100" rx="12" fill="#1E293B" stroke={INK} strokeWidth="5" />
+          <rect x="20" y="20" width="40" height="72" rx="6" fill="#38BDF8" opacity={0.85} />
+          <circle cx="40" cy="100" r="4" fill="#94A3B8" />
+        </svg>
+      );
+    }
+    case "laptop":
+      return (
+        <svg viewBox="0 0 180 120" width={180} height={120}>
+          <rect x="24" y="18" width="132" height="76" rx="8" fill="#1E293B" stroke={INK} strokeWidth="6" />
+          <rect x="34" y="28" width="112" height="56" rx="4" fill="#0EA5E9" opacity={0.75 + pulse * 0.2} />
+          <line x1="44" y1="44" x2="108" y2="44" stroke="#E0F2FE" strokeWidth="4" strokeLinecap="round" />
+          <line x1="44" y1="58" x2="128" y2="58" stroke="#BAE6FD" strokeWidth="4" strokeLinecap="round" />
+          <polygon points="8,94 172,94 162,108 18,108" fill="#64748B" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        </svg>
+      );
+    case "escritorio":
+      return (
+        <svg viewBox="0 0 260 130" width={260} height={130}>
+          <rect x="10" y="24" width="240" height="22" rx="6" fill="#92400E" stroke={INK} strokeWidth="6" />
+          <rect x="26" y="46" width="20" height="76" fill="#78350F" stroke={INK} strokeWidth="5" />
+          <rect x="214" y="46" width="20" height="76" fill="#78350F" stroke={INK} strokeWidth="5" />
+          <rect x="150" y="46" width="60" height="44" fill="#B45309" stroke={INK} strokeWidth="5" />
+          <circle cx="180" cy="68" r="4" fill="#FDE047" />
+        </svg>
+      );
+    case "lampara":
+      return (
+        <svg viewBox="0 0 140 260" width={140} height={260}>
+          <defs>
+            <linearGradient id="propLampBeam" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FEF08A" stopOpacity="0.48" />
+              <stop offset="100%" stopColor="#FEF08A" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <polygon points="36,68 104,68 136,245 4,245" fill="url(#propLampBeam)" />
+          <polygon points="36,68 104,68 90,22 50,22" fill="#FEF3C7" stroke={INK} strokeWidth="6" />
+          <line x1="70" y1="68" x2="70" y2="236" stroke={INK} strokeWidth="8" />
+          <ellipse cx="70" cy="240" rx="34" ry="9" fill="#334155" stroke={INK} strokeWidth="4" />
+        </svg>
+      );
+    case "puerta":
+      return (
+        <svg viewBox="0 0 140 260" width={140} height={260}>
+          <rect x="14" y="14" width="112" height="236" rx="8" fill="#78350F" stroke={INK} strokeWidth="7" />
+          <rect x="28" y="34" width="84" height="84" rx="6" fill="#92400E" stroke={INK} strokeWidth="4" />
+          <rect x="28" y="138" width="84" height="88" rx="6" fill="#92400E" stroke={INK} strokeWidth="4" />
+          <circle cx="104" cy="140" r="8" fill="#FACC15" stroke={INK} strokeWidth="4" />
+        </svg>
+      );
+    case "ventana_barrotes":
+      return (
+        <svg viewBox="0 0 180 180" width={180} height={180}>
+          <rect x="12" y="12" width="156" height="156" rx="10" fill="#1E3A5F" stroke={INK} strokeWidth="8" />
+          <line x1="52" y1="12" x2="52" y2="168" stroke="#334155" strokeWidth="8" />
+          <line x1="90" y1="12" x2="90" y2="168" stroke="#334155" strokeWidth="8" />
+          <line x1="128" y1="12" x2="128" y2="168" stroke="#334155" strokeWidth="8" />
+          <line x1="12" y1="90" x2="168" y2="90" stroke="#334155" strokeWidth="8" />
+        </svg>
+      );
+    case "camioneta":
+      return (
+        <svg viewBox="0 0 280 140" width={280} height={140}>
+          <defs>
+            <linearGradient id="truckBeam" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#FEF08A" stopOpacity="0.6" />
+              <stop offset="100%" stopColor="#FEF08A" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <polygon points="244,78 280,58 280,108 244,96" fill="url(#truckBeam)" />
+          <path d="M22,68 L138,68 L158,34 L218,34 L244,68 L254,72 L254,102 L22,102 Z" fill="#DC2626" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+          <polygon points="154,66 168,42 212,42 228,66" fill="#BAE6FD" stroke={INK} strokeWidth="4" />
+          <circle cx="72" cy="106" r="22" fill="#1E293B" stroke={INK} strokeWidth="6" />
+          <circle cx="72" cy="106" r="8" fill="#CBD5E1" />
+          <circle cx="206" cy="106" r="22" fill="#1E293B" stroke={INK} strokeWidth="6" />
+          <circle cx="206" cy="106" r="8" fill="#CBD5E1" />
+          <rect x="244" y="76" width="12" height="14" rx="4" fill="#FEF08A" />
+        </svg>
+      );
+    case "helicoptero": {
+      const bladeW = 90 + Math.abs(Math.sin(sceneFrame * 0.9)) * 120;
+      const hoverY = Math.sin(sceneFrame * 0.14) * 6;
+      return (
+        <svg viewBox="0 0 280 140" width={280} height={140} style={{ transform: `translateY(${hoverY}px)` }}>
+          <line x1={140 - bladeW / 2} y1="22" x2={140 + bladeW / 2} y2="22" stroke="#E2E8F0" strokeWidth="8" strokeLinecap="round" />
+          <line x1="140" y1="22" x2="140" y2="48" stroke={INK} strokeWidth="6" />
+          <path d="M24,62 L92,68 L118,46 L186,46 Q224,48 228,78 Q226,98 188,100 L118,100 L86,82 L24,78 Z" fill="#F8FAFC" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+          <path d="M168,52 L192,52 Q216,56 218,76 L168,76 Z" fill="#38BDF8" stroke={INK} strokeWidth="4" />
+          <rect x="136" y="70" width="24" height="8" rx="2" fill="#EF4444" />
+          <rect x="144" y="62" width="8" height="24" rx="2" fill="#EF4444" />
+          <line x1="118" y1="100" x2="112" y2="118" stroke={INK} strokeWidth="5" />
+          <line x1="184" y1="100" x2="190" y2="118" stroke={INK} strokeWidth="5" />
+          <line x1="94" y1="118" x2="210" y2="118" stroke={INK} strokeWidth="6" strokeLinecap="round" />
+        </svg>
+      );
+    }
+    case "mesa":
+      return (
+        <svg viewBox="0 0 220 120" width={220} height={120}>
+          <rect x="10" y="28" width="200" height="20" rx="6" fill="#B45309" stroke={INK} strokeWidth="6" />
+          <line x1="34" y1="48" x2="34" y2="110" stroke={INK} strokeWidth="9" strokeLinecap="round" />
+          <line x1="186" y1="48" x2="186" y2="110" stroke={INK} strokeWidth="9" strokeLinecap="round" />
+        </svg>
+      );
+    case "cama":
+      return (
+        <svg viewBox="0 0 250 130" width={250} height={130}>
+          <rect x="14" y="28" width="22" height="90" rx="6" fill="#78350F" stroke={INK} strokeWidth="6" />
+          <rect x="30" y="62" width="206" height="38" rx="8" fill="#E2E8F0" stroke={INK} strokeWidth="6" />
+          <rect x="36" y="46" width="54" height="20" rx="8" fill="#FFFFFF" stroke={INK} strokeWidth="4" />
+          <rect x="92" y="56" width="142" height="34" rx="8" fill="#3B82F6" stroke={INK} strokeWidth="5" />
+          <line x1="226" y1="100" x2="226" y2="118" stroke={INK} strokeWidth="8" />
+        </svg>
+      );
+    case "titulo_enmarcado":
+      return (
+        <svg viewBox="0 0 180 120" width={180} height={120}>
+          <rect x="12" y="12" width="156" height="96" rx="6" fill="#FEF9C3" stroke="#92400E" strokeWidth="10" />
+          <line x1="34" y1="42" x2="146" y2="42" stroke="#78350F" strokeWidth="6" strokeLinecap="round" />
+          <line x1="46" y1="62" x2="134" y2="62" stroke="#78350F" strokeWidth="4" strokeLinecap="round" />
+          <circle cx="90" cy="84" r="10" fill="#DC2626" />
+        </svg>
+      );
+    case "frascos_rx":
+      return (
+        <svg viewBox="0 0 120 110" width={120} height={110}>
+          <rect x="16" y="34" width="38" height="64" rx="8" fill="#F59E0B" stroke={INK} strokeWidth="5" />
+          <rect x="12" y="22" width="46" height="14" rx="4" fill="#FFFFFF" stroke={INK} strokeWidth="4" />
+          <rect x="20" y="54" width="30" height="24" fill="#FFFFFF" />
+          <rect x="66" y="46" width="38" height="52" rx="8" fill="#D97706" stroke={INK} strokeWidth="5" />
+          <rect x="62" y="34" width="46" height="14" rx="4" fill="#FFFFFF" stroke={INK} strokeWidth="4" />
+        </svg>
+      );
+    case "jeringa":
+      return (
+        <svg viewBox="0 0 180 70" width={180} height={70}>
+          <line x1="12" y1="35" x2="46" y2="35" stroke={INK} strokeWidth="6" strokeLinecap="round" />
+          <line x1="12" y1="18" x2="12" y2="52" stroke={INK} strokeWidth="6" strokeLinecap="round" />
+          <rect x="46" y="20" width="84" height="30" rx="6" fill="#E0F2FE" stroke={INK} strokeWidth="5" />
+          <rect x="60" y="24" width="44" height="22" fill="#38BDF8" />
+          <line x1="130" y1="35" x2="170" y2="35" stroke="#94A3B8" strokeWidth="4" strokeLinecap="round" />
+        </svg>
+      );
+    case "letrero_hospital":
+      return (
+        <svg viewBox="0 0 220 90" width={220} height={90}>
+          <rect x="10" y="12" width="200" height="66" rx="12" fill="#FFFFFF" stroke="#0284C7" strokeWidth="7" />
+          <rect x="26" y="28" width="34" height="14" rx="3" fill="#EF4444" />
+          <rect x="36" y="18" width="14" height="34" rx="3" fill="#EF4444" />
+          <text x="130" y="54" textAnchor="middle" fontSize="24" fontWeight="900" fill="#0F172A" fontFamily="sans-serif">
+            {prop.label || "URGENCIAS"}
+          </text>
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
+
+export const PropsLibrary: React.FC<PropsLibraryProps> = ({
+  propsList = [],
+  layer,
+  sceneFrame,
+}) => {
+  const { fps, width, height } = useVideoConfig();
+  const filtered = propsList.filter((p) => (p.layer ?? "mid") === layer);
+  if (filtered.length === 0) return null;
+
+  return (
+    <>
+      {filtered.map((prop, idx) => {
+        const px = resolveCanvasCoord(prop.x, width);
+        const py = resolveCanvasCoord(prop.y, height);
+        const scale = prop.scale ?? 1;
+
+        let offsetX = 0;
+        let offsetY = 0;
+        let opacity = 1;
+        let extraScale = 1;
+
+        if (prop.animate === "float") {
+          offsetY = Math.sin(sceneFrame * 0.08 + idx) * 10;
+        } else if (prop.animate === "blink") {
+          opacity = 0.45 + 0.55 * Math.abs(Math.sin(sceneFrame * 0.16 + idx));
+        } else if (prop.animate === "pulse") {
+          extraScale = 1 + Math.sin(sceneFrame * 0.18 + idx) * 0.05;
+        } else if (prop.animate === "enter_left") {
+          const p = spring({ frame: sceneFrame, fps, config: { damping: 14, stiffness: 120 } });
+          offsetX = interpolate(p, [0, 1], [-width * 0.35, 0]);
+        } else if (prop.animate === "enter_right") {
+          const p = spring({ frame: sceneFrame, fps, config: { damping: 14, stiffness: 120 } });
+          offsetX = interpolate(p, [0, 1], [width * 0.35, 0]);
+        }
+
+        return (
+          <div
+            key={`${prop.id}-${idx}`}
+            style={{
+              position: "absolute",
+              left: px,
+              top: py,
+              transform: `translate(-50%, -50%) translate(${offsetX}px, ${offsetY}px) scale(${scale * extraScale})`,
+              opacity,
+              pointerEvents: "none",
+            }}
+          >
+            {renderPropSvg(prop, sceneFrame)}
+          </div>
+        );
+      })}
+    </>
+  );
+};

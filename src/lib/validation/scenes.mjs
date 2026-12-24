@@ -1,15 +1,30 @@
 /**
- * Validación determinista del JSON de escenas contra STYLE.md y continuidad temporal.
+ * Validación determinista del JSON de escenas contra STYLE.md 2.0 y continuidad temporal.
  */
 
 export const VALID_BACKGROUNDS = new Set([
   "room",
   "hospital",
-  "street_night",
+  "hospital_exterior_noche",
+  "urgencias",
+  "quirofano",
+  "casa_cocina",
+  "recamara",
+  "clinica_rural",
   "office",
+  "oficina",
+  "street_night",
+  "calle_noche",
+  "rancho_exterior",
+  "sala_juntas",
   "classroom",
   "space_lab",
   "chalk_physics",
+  "earth_space_spin",
+  "earth_sudden_brake",
+  "earth_oceans_poles",
+  "earth_day_night_split",
+  "city_inertia_storm",
 ]);
 
 export const VALID_CAMERA_MOTIONS = new Set([
@@ -18,9 +33,19 @@ export const VALID_CAMERA_MOTIONS = new Set([
   "zoom_out",
   "pan_left",
   "pan_right",
+  "push_in_lento",
+  "shake_suave",
+  "orbit_drift",
 ]);
 
-export const VALID_TRANSITIONS = new Set(["fade", "slide_left", "zoom_in"]);
+export const VALID_TRANSITIONS = new Set([
+  "fade",
+  "cross_dissolve",
+  "slide_left",
+  "zoom_in",
+  "hard_cut",
+  "flash_white",
+]);
 
 export const VALID_EFFECTS = new Set([
   "none",
@@ -37,6 +62,9 @@ export const VALID_EXPRESSIONS = new Set([
   "shocked",
   "sad",
   "thinking",
+  "tired",
+  "scared",
+  "proud",
 ]);
 
 export const VALID_POSES = new Set([
@@ -45,6 +73,11 @@ export const VALID_POSES = new Set([
   "walking",
   "hands_up",
   "sitting",
+  "lying",
+  "operating",
+  "phone_call",
+  "typing",
+  "arms_crossed",
 ]);
 
 export const VALID_OUTFITS = new Set(["casual", "doctor", "suit", "street"]);

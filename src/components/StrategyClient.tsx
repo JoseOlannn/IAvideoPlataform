@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { CONTENT_CATEGORIES, type ContentCategory, type ContentIdeaRecord } from "@/types/factory";
 import type { AspectRatio, ProjectFormat } from "@/types/video";
-import { AppNav } from "./AppNav";
+import { AppShell } from "./AppShell";
 
 type StrategyClientProps = {
   initialIdeas: ContentIdeaRecord[];
@@ -101,24 +101,25 @@ export const StrategyClient: React.FC<StrategyClientProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4 px-6 py-4">
+    <AppShell>
+      <div className="space-y-6">
+        <div className="studio-card flex flex-wrap items-end justify-between gap-4 rounded-3xl p-5">
           <div>
-            <h1 className="text-lg font-bold">Estrategia de Contenido</h1>
-            <p className="text-xs text-zinc-400">
+            <span className="inline-block rounded-lg bg-[var(--accent)] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[var(--accent-fg)]">
+              Estrategia
+            </span>
+            <h1 className="font-display mt-1.5 text-2xl font-bold">
+              Banco de ideas y originalidad
+            </h1>
+            <p className="text-xs text-[var(--text-secondary)]">
               8 categorías · Puntuación de originalidad y viabilidad (sin métricas inventadas)
             </p>
           </div>
-          <AppNav />
         </div>
-      </header>
-
-      <main className="mx-auto max-w-[1500px] space-y-6 px-6 py-6">
         {migrationRequired ? (
-          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200">
+          <div className="rounded-xl border border-[var(--accent)] bg-amber-500/10 p-4 text-xs text-[var(--accent)]">
             Para persistir ideas en Supabase, ejecuta{" "}
-            <code className="rounded bg-zinc-900 px-1.5 py-0.5">
+            <code className="rounded bg-[var(--bg-card)] px-1.5 py-0.5">
               supabase/migrations/002_content_factory.sql
             </code>{" "}
             en el SQL Editor de tu proyecto.
@@ -139,41 +140,41 @@ export const StrategyClient: React.FC<StrategyClientProps> = ({
 
         <form
           onSubmit={handleCreate}
-          className="grid grid-cols-1 gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5 md:grid-cols-2 lg:grid-cols-4"
+          className="grid grid-cols-1 gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 md:grid-cols-2 lg:grid-cols-4"
         >
           <div className="lg:col-span-2">
-            <label className="mb-1 block text-xs text-zinc-400">Título</label>
+            <label className="mb-1 block text-xs text-[var(--text-secondary)]">Título</label>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ej. ¿Qué pasaría si la Tierra dejara de girar?"
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-amber-400/60"
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
             />
           </div>
           <div className="lg:col-span-2">
-            <label className="mb-1 block text-xs text-zinc-400">Tema central</label>
+            <label className="mb-1 block text-xs text-[var(--text-secondary)]">Tema central</label>
             <input
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
               placeholder="Física de rotación terrestre, inercia y océanos"
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-amber-400/60"
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
             />
           </div>
           <div className="lg:col-span-2">
-            <label className="mb-1 block text-xs text-zinc-400">Gancho (primeros 5s)</label>
+            <label className="mb-1 block text-xs text-[var(--text-secondary)]">Gancho (primeros 5s)</label>
             <input
               value={hook}
               onChange={(e) => setHook(e.target.value)}
               placeholder="Si la Tierra frena un segundo, todo saldría volando hacia el este."
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-amber-400/60"
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-zinc-400">Categoría</label>
+            <label className="mb-1 block text-xs text-[var(--text-secondary)]">Categoría</label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as ContentCategory)}
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-sm"
             >
               {CONTENT_CATEGORIES.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -183,23 +184,23 @@ export const StrategyClient: React.FC<StrategyClientProps> = ({
             </select>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <label className="text-xs text-zinc-400">
+            <label className="text-xs text-[var(--text-secondary)]">
               Formato
               <select
                 value={format}
                 onChange={(e) => setFormat(e.target.value as ProjectFormat)}
-                className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-2 text-sm text-zinc-100"
+                className="mt-1 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-2 text-sm text-[var(--text-primary)]"
               >
                 <option value="short">Short</option>
                 <option value="long">Long</option>
               </select>
             </label>
-            <label className="text-xs text-zinc-400">
+            <label className="text-xs text-[var(--text-secondary)]">
               Aspecto
               <select
                 value={aspectRatio}
                 onChange={(e) => setAspectRatio(e.target.value as AspectRatio)}
-                className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-2 text-sm text-zinc-100"
+                className="mt-1 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-2 text-sm text-[var(--text-primary)]"
               >
                 <option value="9:16">9:16</option>
                 <option value="16:9">16:9</option>
@@ -208,7 +209,7 @@ export const StrategyClient: React.FC<StrategyClientProps> = ({
             </label>
           </div>
           <div className="lg:col-span-3">
-            <label className="mb-1 block text-xs text-zinc-400">
+            <label className="mb-1 block text-xs text-[var(--text-secondary)]">
               Interés estimado de audiencia (manual): {audienceInterest}/100
             </label>
             <input
@@ -224,7 +225,7 @@ export const StrategyClient: React.FC<StrategyClientProps> = ({
             <button
               type="submit"
               disabled={submitting || !title.trim() || !topic.trim()}
-              className="w-full rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
+              className="w-full rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               {submitting ? "Evaluando..." : "Evaluar y guardar idea"}
             </button>
@@ -237,8 +238,8 @@ export const StrategyClient: React.FC<StrategyClientProps> = ({
             onClick={() => setCategoryFilter("all")}
             className={`rounded-full border px-3 py-1 text-xs ${
               categoryFilter === "all"
-                ? "border-zinc-100 bg-zinc-100 text-zinc-950"
-                : "border-zinc-800 bg-zinc-900 text-zinc-300"
+                ? "border-[var(--border-strong)] bg-[var(--bg-contrast)] text-[var(--bg-contrast-fg)]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
             }`}
           >
             Todas ({ideas.length})
@@ -250,8 +251,8 @@ export const StrategyClient: React.FC<StrategyClientProps> = ({
               onClick={() => setCategoryFilter(c.id)}
               className={`rounded-full border px-3 py-1 text-xs ${
                 categoryFilter === c.id
-                  ? "border-amber-400 bg-amber-400/15 text-amber-200"
-                  : "border-zinc-800 bg-zinc-900 text-zinc-400"
+                  ? "border-[var(--border-strong)] bg-[var(--accent)] font-semibold text-[var(--accent-fg)]"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
               }`}
             >
               {c.label}
@@ -260,7 +261,7 @@ export const StrategyClient: React.FC<StrategyClientProps> = ({
         </div>
 
         {visibleIdeas.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-zinc-800 py-14 text-center text-sm text-zinc-500">
+          <div className="rounded-xl border border-dashed border-[var(--border-subtle)] py-14 text-center text-sm text-[var(--text-muted)]">
             Sin ideas en esta categoría todavía.
           </div>
         ) : (
@@ -268,26 +269,26 @@ export const StrategyClient: React.FC<StrategyClientProps> = ({
             {visibleIdeas.map((idea) => (
               <article
                 key={idea.id}
-                className="flex flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4"
+                className="flex flex-col gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="rounded-full bg-amber-400/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
+                  <span className="rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--accent-fg)]">
                     Prioridad {idea.priority_score}
                   </span>
-                  <span className="rounded border border-zinc-700 bg-zinc-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-zinc-300">
+                  <span className="rounded border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[var(--text-secondary)]">
                     {idea.format} · {idea.aspect_ratio}
                   </span>
                 </div>
-                <h2 className="text-sm font-semibold text-zinc-100">{idea.title}</h2>
-                <p className="text-xs text-zinc-400">{idea.topic}</p>
-                <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-zinc-950/70 p-2.5 text-[11px] text-zinc-400">
-                  <span>Originalidad: <strong className="text-zinc-200">{idea.originality_score}</strong></span>
-                  <span>Viabilidad: <strong className="text-zinc-200">{idea.production_feasibility}</strong></span>
-                  <span>Retención: <strong className="text-zinc-200">{idea.retention_potential}</strong></span>
-                  <span>Interés: <strong className="text-zinc-200">{idea.audience_interest}</strong></span>
+                <h2 className="text-sm font-semibold text-[var(--text-primary)]">{idea.title}</h2>
+                <p className="text-xs text-[var(--text-secondary)]">{idea.topic}</p>
+                <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-[var(--bg-subtle)] p-2.5 text-[11px] text-[var(--text-secondary)]">
+                  <span>Originalidad: <strong className="text-[var(--text-primary)]">{idea.originality_score}</strong></span>
+                  <span>Viabilidad: <strong className="text-[var(--text-primary)]">{idea.production_feasibility}</strong></span>
+                  <span>Retención: <strong className="text-[var(--text-primary)]">{idea.retention_potential}</strong></span>
+                  <span>Interés: <strong className="text-[var(--text-primary)]">{idea.audience_interest}</strong></span>
                 </div>
                 <div className="mt-auto flex items-center justify-between pt-2">
-                  <span className="text-[11px] text-zinc-500">{idea.status}</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">{idea.status}</span>
                   {idea.promoted_project_id ? (
                     <Link
                       href={`/proyecto/${idea.promoted_project_id}`}
@@ -299,7 +300,7 @@ export const StrategyClient: React.FC<StrategyClientProps> = ({
                     <button
                       type="button"
                       onClick={() => handlePromote(idea)}
-                      className="rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-white"
+                      className="rounded-lg bg-[var(--bg-contrast)] px-3 py-1.5 text-xs font-semibold text-[var(--bg-contrast-fg)] hover:opacity-90"
                     >
                       Promover a Producción
                     </button>
@@ -309,7 +310,7 @@ export const StrategyClient: React.FC<StrategyClientProps> = ({
             ))}
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 };

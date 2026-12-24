@@ -1,10 +1,11 @@
 import React, { useMemo } from "react";
 import { useCurrentFrame, useVideoConfig } from "remotion";
-import type { WordTimestamp } from "../../types/video";
+import type { SubtitleStyle, WordTimestamp } from "../../types/video";
 import { getLayoutMetrics } from "../formats";
 
 type AnimatedCaptionsProps = {
   captions: WordTimestamp[];
+  subtitleStyle?: SubtitleStyle;
 };
 
 type CaptionPage = {
@@ -13,9 +14,9 @@ type CaptionPage = {
   words: WordTimestamp[];
 };
 
-const MAX_WORDS_PER_PAGE = 4;
-const MAX_CHARS_PER_PAGE = 26;
-const MAX_PAUSE_GAP_MS = 550;
+const MAX_WORDS_PER_PAGE = 3;
+const MAX_CHARS_PER_PAGE = 20;
+const MAX_PAUSE_GAP_MS = 480;
 
 function groupIntoPages(captions: WordTimestamp[]): CaptionPage[] {
   const pages: CaptionPage[] = [];
@@ -58,25 +59,85 @@ function groupIntoPages(captions: WordTimestamp[]): CaptionPage[] {
   return pages;
 }
 
-export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({ captions }) => {
+export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({
+  captions,
+  subtitleStyle = "viral_yellow",
+}) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const currentMs = (frame / fps) * 1000;
   const metrics = getLayoutMetrics(width, height);
 
   const pages = useMemo(() => groupIntoPages(captions), [captions]);
-
-  if (pages.length === 0) {
-    return null;
-  }
+  if (pages.length === 0) return null;
 
   const activePage = pages.find(
-    (page) => currentMs >= page.startMs - 80 && currentMs <= page.endMs + 260
+    (page) => currentMs >= page.startMs - 80 && currentMs <= page.endMs + 220
   );
+  if (!activePage) return null;
 
-  if (!activePage) {
-    return null;
-  }
+  const getWordStyle = (isActive: boolean, isEmphasis: boolean): React.CSSProperties => {
+    const base: React.CSSProperties = {
+      display: "inline-block",
+      fontFamily: '"Inter", "Segoe UI", system-ui, sans-serif',
+      fontWeight: 900,
+      fontSize: isEmphasis ? metrics.captionFontSize + 6 : metrics.captionFontSize,
+      lineHeight: 1.06,
+      textTransform: "uppercase",
+      letterSpacing: "-0.02em",
+    };
+
+    if (subtitleStyle === "cinematic_glow") {
+      return {
+        ...base,
+        padding: "4px 10px",
+        color: isActive ? "#FDE047" : "#FFFFFF",
+        textShadow: isActive
+          ? "0 0 28px rgba(250,204,21,0.9), -4px -4px 0 #020617, 4px 4px 0 #020617"
+          : "-3px -3px 0 #020617, 3px -3px 0 #020617, -3px 3px 0 #020617, 3px 3px 0 #020617, 0 8px 18px rgba(0,0,0,0.8)",
+      };
+    }
+
+    if (subtitleStyle === "neon_cyan") {
+      return {
+        ...base,
+        padding: isActive ? "6px 18px" : "6px 6px",
+        borderRadius: 16,
+        backgroundColor: isActive ? "#06B6D4" : "transparent",
+        color: isActive ? "#020617" : "#E0F2FE",
+        border: isActive ? "4px solid #FFFFFF" : "4px solid transparent",
+        textShadow: isActive
+          ? "none"
+          : "0 0 18px rgba(34,211,238,0.65), -3px -3px 0 #020617, 3px 3px 0 #020617",
+        boxShadow: isActive ? "0 0 26px rgba(34,211,238,0.75)" : "none",
+      };
+    }
+
+    if (subtitleStyle === "editorial_clean") {
+      return {
+        ...base,
+        fontWeight: 800,
+        padding: isActive ? "4px 14px" : "4px 8px",
+        borderRadius: 10,
+        backgroundColor: isActive ? "rgba(250,204,21,0.95)" : "rgba(15,23,42,0.72)",
+        color: isActive ? "#0F172A" : "#F8FAFC",
+      };
+    }
+
+    // viral_yellow (default)
+    return {
+      ...base,
+      padding: isActive ? "6px 20px" : "6px 5px",
+      borderRadius: 18,
+      backgroundColor: isActive ? "#FACC15" : "transparent",
+      color: isActive ? "#111827" : "#FFFFFF",
+      border: isActive ? "4px solid #111827" : "4px solid transparent",
+      textShadow: isActive
+        ? "none"
+        : "-5px -5px 0 #0F172A, 5px -5px 0 #0F172A, -5px 5px 0 #0F172A, 5px 5px 0 #0F172A, 0 8px 18px rgba(0,0,0,0.65)",
+      boxShadow: isActive ? "0 6px 0 #111827" : "none",
+    };
+  };
 
   return (
     <div
@@ -87,8 +148,8 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({ captions }) 
         right: 0,
         display: "flex",
         justifyContent: "center",
-        paddingLeft: 48,
-        paddingRight: 48,
+        paddingLeft: 44,
+        paddingRight: 44,
         pointerEvents: "none",
       }}
     >
@@ -98,39 +159,25 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({ captions }) 
           flexWrap: "wrap",
           justifyContent: "center",
           alignItems: "center",
-          gap: "10px 16px",
+          gap: "10px 14px",
           maxWidth: metrics.captionMaxWidth,
         }}
       >
         {activePage.words.map((item, idx) => {
           const isActive =
             currentMs >= item.startMs - 30 && currentMs <= item.endMs + 60;
+          const isEmphasis = /[\d!?¡¿]/.test(item.word) || item.word.length >= 10;
           const elapsed = Math.max(0, currentMs - item.startMs);
           const popScale = isActive
-            ? 1.0 + Math.min(0.12, (elapsed / 120) * 0.12)
+            ? 1.0 + Math.min(0.14, (elapsed / 100) * 0.14)
             : 1;
 
           return (
             <span
               key={`${item.startMs}-${idx}`}
               style={{
-                display: "inline-block",
-                fontFamily: '"Inter", "Segoe UI", system-ui, sans-serif',
-                fontWeight: 900,
-                fontSize: metrics.captionFontSize,
-                lineHeight: 1.08,
-                textTransform: "uppercase",
-                letterSpacing: "-0.02em",
-                padding: isActive ? "6px 18px" : "6px 4px",
-                borderRadius: 18,
-                backgroundColor: isActive ? "#FACC15" : "transparent",
-                color: isActive ? "#111827" : "#FFFFFF",
-                border: isActive ? "4px solid #111827" : "4px solid transparent",
+                ...getWordStyle(isActive, isEmphasis),
                 transform: `scale(${popScale})`,
-                textShadow: isActive
-                  ? "none"
-                  : "-4px -4px 0 #0F172A, 4px -4px 0 #0F172A, -4px 4px 0 #0F172A, 4px 4px 0 #0F172A, 0 6px 14px rgba(0,0,0,0.55)",
-                boxShadow: isActive ? "0 6px 0 #111827" : "none",
               }}
             >
               {item.word}

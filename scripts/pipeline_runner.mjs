@@ -291,15 +291,40 @@ function cmdResume(flags) {
       }
       const scenes = JSON.parse(fs.readFileSync(scenesPath, "utf8"));
       const ts = fs.existsSync(tsPath) ? JSON.parse(fs.readFileSync(tsPath, "utf8")) : { words: [], durationMs: 3000 };
+      const mixPath = path.join(dir, "audio_mix.mp3");
+      const metaFile = path.join(dir, "_project.json");
+      let subtitleStyle = "viral_yellow";
+      let musicMood = "science_doc";
+      if (fs.existsSync(metaFile)) {
+        const metaObj = JSON.parse(fs.readFileSync(metaFile, "utf8"));
+        subtitleStyle = metaObj.metadata_json?.subtitle_style || subtitleStyle;
+        musicMood = metaObj.metadata_json?.music_mood || musicMood;
+      }
+      // Mezclar música de fondo + SFX + ducking automáticamente si aún no existe audio_mix.mp3
+      if (!fs.existsSync(mixPath) && fs.existsSync(path.join(dir, "audio.mp3"))) {
+        runSubprocess("python", [
+          "scripts/audio_engine.py",
+          "--slug",
+          slug,
+          "--music-mood",
+          musicMood,
+          "--scenes-file",
+          scenesPath,
+        ]);
+      }
+      const chosenAudio = fs.existsSync(mixPath)
+        ? `/proyectos/${slug}/audio_mix.mp3`
+        : `/proyectos/${slug}/audio.mp3`;
       const propsPath = path.join(dir, "_render_props.json");
       fs.writeFileSync(
         propsPath,
         JSON.stringify({
           scenes,
-          audioUrl: `/proyectos/${slug}/audio.mp3`,
+          audioUrl: chosenAudio,
           captions: ts.words ?? [],
           durationInFrames: Math.max(30, Math.ceil(((Number(ts.durationMs) || 3000) / 1000) * 30)),
           aspectRatio: state.aspectRatio,
+          subtitleStyle,
         }),
         "utf8"
       );

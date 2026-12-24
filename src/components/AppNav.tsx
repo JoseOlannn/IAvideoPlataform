@@ -15,7 +15,10 @@ export const AppNav: React.FC = () => {
   const pathname = usePathname();
 
   return (
-    <nav className="flex flex-wrap items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900/90 p-1 text-xs">
+    <nav
+      aria-label="Navegación principal"
+      className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] p-1 text-xs"
+    >
       {NAV_ITEMS.map((item) => {
         const isActive =
           item.href === "/"
@@ -26,10 +29,10 @@ export const AppNav: React.FC = () => {
           <Link
             key={item.href}
             href={item.href}
-            className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
+            className={`min-h-[34px] inline-flex items-center rounded-lg px-3.5 py-1.5 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
               isActive
-                ? "bg-amber-400 text-zinc-950"
-                : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                : "text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]"
             }`}
           >
             {item.label}

@@ -1,0 +1,403 @@
+#!/usr/bin/env python3
+"""
+Motor de Audio Profesional ($0, 100% local) para IAvideo Studio 2.0.
+- Decodifica narración (audio.mp3) con ffmpeg.
+- Sintetiza música estéreo musical (acordes pad cálidos + sub-bass + pulso) según mood.
+- Sintetiza SFX estéreo (whoosh, impact, riser, heartbeat, ecg_beep, door, ui_pop, wind_gust).
+- Aplica sidechain ducking real guiado por la envolvente de voz.
+- Aplica fade-in/fade-out, limitador suave y normalización loudnorm (-16 LUFS).
+- Genera public/proyectos/<slug>/audio_mix.mp3 y audio_report.json.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import math
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import wave
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+SAMPLE_RATE = 44100
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+def find_ffmpeg_binary() -> str | None:
+    remotion_dir = PROJECT_ROOT / "node_modules" / "@remotion"
+    if remotion_dir.is_dir():
+        for candidate in remotion_dir.glob("compositor-*/ffmpeg*"):
+            if candidate.is_file() and candidate.name.lower() in ("ffmpeg", "ffmpeg.exe"):
+                return str(candidate)
+    return shutil.which("ffmpeg")
+
+
+def decode_to_stereo_float(ffmpeg_bin: str, input_path: Path) -> np.ndarray:
+    tmp_wav = ""
+    try:
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+            tmp_wav = tmp.name
+        cmd = [
+            ffmpeg_bin, "-y", "-v", "error", "-i", str(input_path),
+            "-ac", "2", "-ar", str(SAMPLE_RATE), "-c:a", "pcm_s16le", tmp_wav,
+        ]
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False, timeout=120)
+        if res.returncode != 0:
+            raise RuntimeError(f"ffmpeg decode falló: {res.stderr.decode('utf-8', errors='replace')}")
+        with wave.open(tmp_wav, "rb") as wf:
+            raw = wf.readframes(wf.getnframes())
+        data = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+        return data.reshape((-1, 2))
+    finally:
+        if tmp_wav and os.path.exists(tmp_wav):
+            try:
+                os.unlink(tmp_wav)
+            except OSError:
+                pass
+
+
+def encode_stereo_mp3(ffmpeg_bin: str, stereo: np.ndarray, output_path: Path) -> None:
+    clipped = np.clip(stereo, -0.99, 0.99)
+    pcm = (clipped * 32767.0).astype(np.int16)
+    tmp_wav = ""
+    try:
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+            tmp_wav = tmp.name
+        with wave.open(tmp_wav, "wb") as wf:
+            wf.setnchannels(2)
+            wf.setsampwidth(2)
+            wf.setframerate(SAMPLE_RATE)
+            wf.writeframes(pcm.tobytes())
+        cmd = [
+            ffmpeg_bin, "-y", "-v", "error", "-i", tmp_wav,
+            "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+            "-ar", str(SAMPLE_RATE), "-b:a", "192k", str(output_path),
+        ]
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False, timeout=180)
+        if res.returncode != 0:
+            raise RuntimeError(f"ffmpeg encode falló: {res.stderr.decode('utf-8', errors='replace')}")
+    finally:
+        if tmp_wav and os.path.exists(tmp_wav):
+            try:
+                os.unlink(tmp_wav)
+            except OSError:
+                pass
+
+
+def rms_db(signal: np.ndarray) -> float:
+    rms = float(np.sqrt(np.mean(signal.astype(np.float64) ** 2))) if signal.size else 0.0
+    return round(20.0 * math.log10(rms), 1) if rms > 1e-6 else -96.0
+
+
+def peak_db(signal: np.ndarray) -> float:
+    pk = float(np.max(np.abs(signal))) if signal.size else 0.0
+    return round(20.0 * math.log10(pk), 1) if pk > 1e-6 else -96.0
+
+
+def smooth_moving_avg(x: np.ndarray, window: int) -> np.ndarray:
+    if window <= 1:
+        return x
+    kernel = np.ones(window, dtype=np.float32) / float(window)
+    return np.convolve(x, kernel, mode="same")
+
+
+def synth_music_bed(n_samples: int, mood: str) -> np.ndarray:
+    if mood == "none" or n_samples <= 0:
+        return np.zeros((n_samples, 2), dtype=np.float32)
+
+    t = np.arange(n_samples, dtype=np.float32) / float(SAMPLE_RATE)
+
+    progressions: dict[str, list[tuple[float, ...]]] = {
+        "science_doc": [(110.0, 164.81, 220.0, 261.63), (87.31, 130.81, 174.61, 220.0), (130.81, 196.0, 246.94, 329.63), (98.0, 146.83, 196.0, 246.94)],
+        "cinematic": [(98.0, 146.83, 196.0, 293.66), (73.42, 110.0, 146.83, 220.0), (82.41, 123.47, 164.81, 246.94), (110.0, 164.81, 220.0, 329.63)],
+        "suspense": [(65.41, 98.0, 155.56, 196.0), (61.74, 92.5, 146.83, 185.0), (65.41, 103.83, 155.56, 207.65), (58.27, 87.31, 138.59, 174.61)],
+        "emotional": [(130.81, 164.81, 196.0, 246.94), (110.0, 130.81, 164.81, 220.0), (87.31, 130.81, 174.61, 220.0), (98.0, 146.83, 196.0, 246.94)],
+        "energetic": [(146.83, 220.0, 261.63, 329.63), (116.54, 174.61, 220.0, 293.66), (130.81, 196.0, 246.94, 329.63), (110.0, 164.81, 220.0, 261.63)],
+        "ambient": [(110.0, 164.81, 246.94), (98.0, 146.83, 220.0), (87.31, 130.81, 196.0), (98.0, 146.83, 246.94)],
+    }
+    chords = progressions.get(mood, progressions["science_doc"])
+    bar_sec = 4.0 if mood != "energetic" else 2.5
+    pulse_hz = 2.0 if mood == "energetic" else (1.0 if mood == "science_doc" else 0.5)
+    arp_hz = 4.0 if mood == "energetic" else (2.0 if mood in ("science_doc", "cinematic") else 1.0)
+
+    left = np.zeros(n_samples, dtype=np.float32)
+    right = np.zeros(n_samples, dtype=np.float32)
+
+    bar_samples = int(bar_sec * SAMPLE_RATE)
+    num_bars = math.ceil(n_samples / float(bar_samples))
+
+    for bar_idx in range(num_bars):
+        start = bar_idx * bar_samples
+        end = min(n_samples, start + bar_samples)
+        length = end - start
+        if length <= 0:
+            continue
+        bt = np.arange(length, dtype=np.float32) / float(SAMPLE_RATE)
+        # Envolvente suave entre compases (crossfade natural)
+        env = np.sin(np.pi * np.clip(bt / max(0.01, bar_sec), 0.0, 1.0)) ** 0.35
+        chord = chords[bar_idx % len(chords)]
+
+        pad_l = np.zeros(length, dtype=np.float32)
+        pad_r = np.zeros(length, dtype=np.float32)
+        for idx, freq in enumerate(chord):
+            # Llevar pads al rango medio claramente audible en bocinas de laptop/celular (220–660 Hz)
+            mid_f = freq * 2.0 if freq < 180.0 else freq
+            detune = 0.45 + idx * 0.2
+            pad_l += np.sin(2.0 * np.pi * (mid_f - detune) * bt) * (0.28 / len(chord))
+            pad_r += np.sin(2.0 * np.pi * (mid_f + detune) * bt) * (0.28 / len(chord))
+            # 2º y 3º armónico suaves para cuerpo cálido audible
+            pad_l += np.sin(2.0 * np.pi * mid_f * 2.0 * bt) * (0.12 / len(chord))
+            pad_r += np.sin(2.0 * np.pi * mid_f * 2.0 * bt) * (0.12 / len(chord))
+
+        # Arpegio melódico limpio (motivo musical real por compás)
+        arp_freqs = [f * 2.0 if f < 200.0 else f for f in chord]
+        step_idx = (bt * arp_hz).astype(np.int32)
+        step_phase = (bt * arp_hz) % 1.0
+        step_env = np.exp(-step_phase * (5.2 if mood == "energetic" else 3.8)) * (1.0 - np.exp(-step_phase * 45.0))
+        arp_wave = np.zeros(length, dtype=np.float32)
+        for note_i, af in enumerate(arp_freqs):
+            mask = (step_idx % len(arp_freqs)) == note_i
+            arp_wave = np.where(mask, np.sin(2.0 * np.pi * af * bt) + 0.25 * np.sin(2.0 * np.pi * af * 2.0 * bt), arp_wave)
+        arp_gain = 0.24 if mood in ("science_doc", "cinematic", "energetic") else 0.14
+        arp = arp_wave * step_env * arp_gain
+
+        # Bajo cálido
+        sub = (np.sin(2.0 * np.pi * chord[0] * bt) * 0.22 + np.sin(2.0 * np.pi * chord[0] * 2.0 * bt) * 0.08)
+        left[start:end] += (pad_l + sub) * env + arp * 0.9
+        right[start:end] += (pad_r + sub) * env + np.roll(arp, 260) * 0.9
+
+    # Pulso rítmico sutil (documental / cinemático)
+    if mood in ("science_doc", "cinematic", "energetic", "suspense"):
+        phase = (t * pulse_hz) % 1.0
+        pulse_env = np.exp(-phase * (7.5 if mood == "energetic" else 5.2))
+        pulse_tone = np.sin(2.0 * np.pi * 82.0 * t) * pulse_env * (0.28 if mood == "energetic" else 0.18)
+        left += pulse_tone
+        right += pulse_tone
+
+    stereo = np.stack([left, right], axis=1)
+    max_abs = float(np.max(np.abs(stereo))) or 1.0
+    return (stereo / max_abs) * 0.85
+
+
+def synth_sfx(kind: str) -> np.ndarray:
+    rng = np.random.default_rng(42)
+
+    if kind == "whoosh":
+        dur = 0.42
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        noise = rng.normal(0.0, 1.0, n).astype(np.float32)
+        env = np.sin(np.pi * (t / dur)) ** 1.4
+        filtered = smooth_moving_avg(noise, 18) * env * 0.55
+        pan = np.linspace(0.2, 1.0, n, dtype=np.float32)
+        return np.stack([filtered * (1.2 - pan), filtered * pan], axis=1)
+
+    if kind == "impact":
+        dur = 0.65
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        freq = 120.0 * np.exp(-t * 6.0) + 32.0
+        phase = np.cumsum(2.0 * np.pi * freq / SAMPLE_RATE)
+        boom = np.sin(phase) * np.exp(-t * 5.2)
+        crack = smooth_moving_avg(rng.normal(0, 1, n).astype(np.float32), 6) * np.exp(-t * 20.0) * 0.4
+        mono = (boom * 0.85 + crack) * 0.8
+        return np.stack([mono, mono], axis=1)
+
+    if kind == "riser":
+        dur = 1.2
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        freq = 140.0 + (t / dur) ** 2 * 520.0
+        phase = np.cumsum(2.0 * np.pi * freq / SAMPLE_RATE)
+        env = (t / dur) ** 1.8 * np.exp(-np.maximum(0.0, t - dur + 0.08) * 35.0)
+        mono = np.sin(phase) * env * 0.42
+        return np.stack([mono, mono], axis=1)
+
+    if kind == "heartbeat":
+        dur = 0.55
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        b1 = np.sin(2.0 * np.pi * 55.0 * t) * np.exp(-t * 16.0)
+        t2 = np.maximum(0.0, t - 0.18)
+        b2 = np.where(t >= 0.18, np.sin(2.0 * np.pi * 50.0 * t2) * np.exp(-t2 * 18.0) * 0.72, 0.0)
+        mono = (b1 + b2) * 0.75
+        return np.stack([mono, mono], axis=1)
+
+    if kind == "ecg_beep":
+        dur = 0.16
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        env = np.sin(np.pi * (t / dur)) ** 0.5
+        mono = np.sin(2.0 * np.pi * 980.0 * t) * env * 0.25
+        return np.stack([mono, mono], axis=1)
+
+    if kind == "door":
+        dur = 0.35
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        thud = np.sin(2.0 * np.pi * 90.0 * t) * np.exp(-t * 18.0)
+        knock = smooth_moving_avg(rng.normal(0, 1, n).astype(np.float32), 10) * np.exp(-t * 24.0)
+        mono = (thud * 0.65 + knock * 0.45) * 0.75
+        return np.stack([mono, mono], axis=1)
+
+    if kind == "wind_gust":
+        dur = 1.6
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        noise = rng.normal(0, 1, n).astype(np.float32)
+        env = np.sin(np.pi * (t / dur)) ** 1.1
+        bed = smooth_moving_avg(noise, 34) * env * 0.65
+        return np.stack([bed, np.roll(bed, 120)], axis=1)
+
+    # ui_pop
+    dur = 0.14
+    n = int(dur * SAMPLE_RATE)
+    t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+    freq = 520.0 + 380.0 * (t / dur)
+    phase = np.cumsum(2.0 * np.pi * freq / SAMPLE_RATE)
+    env = np.exp(-t * 24.0)
+    mono = np.sin(phase) * env * 0.32
+    return np.stack([mono, mono], axis=1)
+
+
+def mix_sfx(target: np.ndarray, sfx: np.ndarray, start_ms: int, gain: float) -> None:
+    start_idx = max(0, int((start_ms / 1000.0) * SAMPLE_RATE))
+    if start_idx >= target.shape[0]:
+        return
+    end_idx = min(target.shape[0], start_idx + sfx.shape[0])
+    length = end_idx - start_idx
+    if length > 0:
+        target[start_idx:end_idx] += sfx[:length] * gain
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Mezclador de audio profesional local ($0).")
+    parser.add_argument("--slug", required=True)
+    parser.add_argument(
+        "--music-mood",
+        default="science_doc",
+        choices=["none", "cinematic", "suspense", "science_doc", "emotional", "energetic", "ambient"],
+    )
+    parser.add_argument("--music-db", type=float, default=-12.0)
+    parser.add_argument("--sfx-db", type=float, default=-8.0)
+    parser.add_argument("--scenes-file", help="JSON de escenas con cues sfx_cue y transiciones.")
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    project_dir = PROJECT_ROOT / "public" / "proyectos" / args.slug
+    narration_path = project_dir / "audio.mp3"
+    mix_path = project_dir / "audio_mix.mp3"
+    report_path = project_dir / "audio_report.json"
+
+    if not narration_path.is_file():
+        print(f"Error: No existe {narration_path}", file=sys.stderr)
+        return 1
+
+    ffmpeg_bin = find_ffmpeg_binary()
+    if not ffmpeg_bin:
+        print("Error: No se encontró ffmpeg.", file=sys.stderr)
+        return 1
+
+    narration = decode_to_stereo_float(ffmpeg_bin, narration_path)
+    n_samples = narration.shape[0]
+    narration_rms_val = rms_db(narration)
+
+    # 1. Música de fondo estéreo
+    music = synth_music_bed(n_samples, args.music_mood)
+    music_gain = 10.0 ** (args.music_db / 20.0)
+    music *= music_gain
+
+    # 2. Sidechain ducking real guiado por envolvente de narración
+    narr_env = np.mean(np.abs(narration), axis=1)
+    env_smooth = smooth_moving_avg(narr_env, int(0.18 * SAMPLE_RATE))
+    speech_active = np.clip((env_smooth - 0.015) / 0.06, 0.0, 1.0)
+    duck_curve = 1.0 - 0.45 * speech_active  # ~ -5.2 dB bajo voz, música siempre presente
+    music_ducked = music * duck_curve[:, None]
+
+    # Fade-in / fade-out musical
+    fade_in_n = min(n_samples, int(1.2 * SAMPLE_RATE))
+    fade_out_n = min(n_samples, int(1.5 * SAMPLE_RATE))
+    if fade_in_n > 0:
+        music_ducked[:fade_in_n] *= np.linspace(0.0, 1.0, fade_in_n, dtype=np.float32)[:, None]
+    if fade_out_n > 0:
+        music_ducked[-fade_out_n:] *= np.linspace(1.0, 0.0, fade_out_n, dtype=np.float32)[:, None]
+
+    music_rms_val = rms_db(music_ducked)
+
+    # 3. SFX sincronizados con eventos reales de las escenas
+    sfx_bus = np.zeros_like(narration)
+    sfx_gain = 10.0 ** (args.sfx_db / 20.0)
+    sfx_events: list[dict[str, Any]] = []
+
+    scenes_data: list[dict[str, Any]] = []
+    if args.scenes_file and Path(args.scenes_file).is_file():
+        scenes_data = json.loads(Path(args.scenes_file).read_text(encoding="utf-8"))
+    elif (project_dir / "_scenes.json").is_file():
+        scenes_data = json.loads((project_dir / "_scenes.json").read_text(encoding="utf-8"))
+
+    for idx, scene in enumerate(scenes_data):
+        start_ms = int(scene.get("start_ms", 0))
+        explicit_sfx = scene.get("sfx_cue")
+        if explicit_sfx:
+            mix_sfx(sfx_bus, synth_sfx(str(explicit_sfx)), start_ms + 40, sfx_gain)
+            sfx_events.append({"sfx": str(explicit_sfx), "atMs": start_ms + 40})
+        elif idx > 0:
+            tr = scene.get("transition")
+            auto_kind = "impact" if tr in ("flash_white", "hard_cut") else "whoosh"
+            mix_sfx(sfx_bus, synth_sfx(auto_kind), max(0, start_ms - 80), sfx_gain * 0.65)
+            sfx_events.append({"sfx": auto_kind, "atMs": max(0, start_ms - 80)})
+
+        if scene.get("motion_graphic"):
+            mix_sfx(sfx_bus, synth_sfx("ui_pop"), start_ms + 220, sfx_gain * 0.5)
+            sfx_events.append({"sfx": "ui_pop", "atMs": start_ms + 220})
+
+    # 4. Mezcla final + limitador soft-knee
+    mixed = narration * 1.0 + music_ducked + sfx_bus
+    mixed = np.tanh(mixed * 1.08) / math.tanh(1.08)
+
+    encode_stereo_mp3(ffmpeg_bin, mixed, mix_path)
+
+    final_decoded = decode_to_stereo_float(ffmpeg_bin, mix_path)
+    final_rms = rms_db(final_decoded)
+    final_peak = peak_db(final_decoded)
+
+    music_present = args.music_mood == "none" or (music_rms_val > -55.0)
+    passed = (
+        mix_path.is_file()
+        and mix_path.stat().st_size > 0
+        and narration_rms_val > -45.0
+        and music_present
+        and final_rms > -40.0
+        and final_peak <= 0.5
+    )
+
+    report = {
+        "slug": args.slug,
+        "checkedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "musicMood": args.music_mood,
+        "outputPath": f"/proyectos/{args.slug}/audio_mix.mp3",
+        "narrationRmsDb": narration_rms_val,
+        "musicRmsDb": music_rms_val,
+        "sfxCount": len(sfx_events),
+        "sfxEvents": sfx_events,
+        "duckingApplied": args.music_mood != "none",
+        "finalMixRmsDb": final_rms,
+        "finalMixPeakDb": final_peak,
+        "passed": passed,
+    }
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0 if passed else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

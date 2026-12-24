@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" role="img" aria-label="IAvideo Studio">
+  <defs>
+    <linearGradient id="iav-bg" x1="4" y1="2" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2D6BFF" />
+      <stop offset="55%" stop-color="#1E5BFF" />
+      <stop offset="100%" stop-color="#0D1538" />
+    </linearGradient>
+    <linearGradient id="iav-prism" x1="17" y1="13" x2="33" y2="35" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#DCE8FF" />
+    </linearGradient>
+    <linearGradient id="iav-spark" x1="30" y1="7" x2="40" y2="17" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B9FF66" />
+      <stop offset="100%" stop-color="#7EE787" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer squircle frame -->
+  <rect x="2" y="2" width="44" height="44" rx="12.5" fill="url(#iav-bg)" />
+  <rect x="2.75" y="2.75" width="42.5" height="42.5" rx="11.75" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1.5" />
+
+  <!-- Subtle inner specular rim -->
+  <rect x="6" y="6" width="36" height="36" rx="9" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1" />
+
+  <!-- Cinematic aperture arc -->
+  <path
+    d="M27.8 11.4 A13.2 13.2 0 1 0 36.6 27.6"
+    stroke="#FFFFFF"
+    stroke-opacity="0.32"
+    stroke-width="1.75"
+    stroke-linecap="round"
+  />
+  <circle cx="12.2" cy="18.2" r="1.35" fill="#B9FF66" fill-opacity="0.85" />
+
+  <!-- Layered 2.5D play prism (back facet for parallax depth) -->
+  <path
+    d="M16.5 16.4 C16.5 14.9 18.1 14 19.4 14.7 L31.1 21.3 C32.4 22 32.4 23.9 31.1 24.6 L19.4 31.2 C18.1 31.9 16.5 31 16.5 29.5 Z"
+    transform="translate(-1.5 2.4)"
+    fill="#FFFFFF"
+    fill-opacity="0.28"
+  />
+
+  <!-- Primary play prism -->
+  <path
+    d="M18.5 15.6 C18.5 14.2 20.1 13.3 21.3 14.1 L32.6 21.2 C33.7 21.9 33.7 23.6 32.6 24.3 L21.3 31.4 C20.1 32.2 18.5 31.3 18.5 29.9 Z"
+    fill="url(#iav-prism)"
+  />
+
+  <!-- Subtle prism cut line -->
+  <path
+    d="M20.2 16.2 L30.7 22.75"
+    stroke="#1E5BFF"
+    stroke-opacity="0.22"
+    stroke-width="1.1"
+    stroke-linecap="round"
+  />
+
+  <!-- 4-point AI spark -->
+  <path
+    d="M35.5 6.8 L36.85 10.65 L40.7 12 L36.85 13.35 L35.5 17.2 L34.15 13.35 L30.3 12 L34.15 10.65 Z"
+    fill="url(#iav-spark)"
+  />
+  <circle cx="40.2" cy="7.6" r="1.1" fill="#FFFFFF" fill-opacity="0.9" />
+</svg>

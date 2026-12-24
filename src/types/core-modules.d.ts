@@ -66,6 +66,19 @@ declare module "@/lib/analytics/core.mjs" {
   };
 }
 
+declare module "@/lib/notes/interpreter.mjs" {
+  export function interpretReviewNote(
+    noteRecord: { note?: string | null },
+    scene?: Record<string, unknown> | null
+  ): {
+    applied: boolean;
+    requiresAgent: boolean;
+    scenePatch: Record<string, unknown> | null;
+    projectMetaPatch: Record<string, unknown> | null;
+    summary: string;
+  };
+}
+
 declare module "./core.mjs" {
   export const PLATFORM_SPECS: Record<string, Record<string, unknown>>;
   export function evaluatePlatformReadiness(platform: string, env?: NodeJS.ProcessEnv): Record<string, unknown>;

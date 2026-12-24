@@ -1,13 +1,16 @@
 import type {
   AspectRatio,
+  BannerStyle,
   CameraMotion,
   CharacterAccessory,
   CharacterExpression,
   CharacterOutfit,
   CharacterPose,
+  MusicMood,
   ProjectStatus,
   SceneEffect,
   SceneTransition,
+  SubtitleStyle,
 } from "@/types/video";
 
 export type StatusMeta = {
@@ -65,13 +68,26 @@ export const STATUS_META: Record<ProjectStatus, StatusMeta> = {
 };
 
 export const BACKGROUND_OPTIONS: { value: string; label: string }[] = [
-  { value: "room", label: "Habitación (room)" },
-  { value: "hospital", label: "Hospital (hospital)" },
-  { value: "street_night", label: "Calle nocturna (street_night)" },
-  { value: "office", label: "Oficina (office)" },
-  { value: "classroom", label: "Salón (classroom)" },
-  { value: "space_lab", label: "Laboratorio espacial (space_lab)" },
-  { value: "chalk_physics", label: "Pizarrón física (chalk_physics)" },
+  { value: "earth_space_spin", label: "Tierra girando (espacio)" },
+  { value: "earth_sudden_brake", label: "Tierra frenando (shockwave)" },
+  { value: "earth_oceans_poles", label: "Océanos migrando a los polos" },
+  { value: "earth_day_night_split", label: "Tierra partida (sol/noche)" },
+  { value: "city_inertia_storm", label: "Ciudad tormenta por inercia" },
+  { value: "space_lab", label: "Laboratorio espacial" },
+  { value: "chalk_physics", label: "Pizarrón física animada" },
+  { value: "hospital_exterior_noche", label: "Hospital exterior noche" },
+  { value: "urgencias", label: "Urgencias" },
+  { value: "quirofano", label: "Quirófano" },
+  { value: "clinica_rural", label: "Clínica rural" },
+  { value: "casa_cocina", label: "Casa / Cocina" },
+  { value: "recamara", label: "Recámara" },
+  { value: "rancho_exterior", label: "Rancho exterior" },
+  { value: "sala_juntas", label: "Sala de juntas" },
+  { value: "room", label: "Habitación" },
+  { value: "hospital", label: "Hospital clásico" },
+  { value: "street_night", label: "Calle nocturna" },
+  { value: "office", label: "Oficina" },
+  { value: "classroom", label: "Salón de clases" },
 ];
 
 export const ASPECT_RATIO_OPTIONS: { value: AspectRatio; label: string }[] = [
@@ -80,10 +96,49 @@ export const ASPECT_RATIO_OPTIONS: { value: AspectRatio; label: string }[] = [
   { value: "1:1", label: "1:1 Cuadrado (Feed)" },
 ];
 
+export const CAMERA_MOTION_OPTIONS: { value: CameraMotion; label: string }[] = [
+  { value: "static", label: "Estática" },
+  { value: "zoom_in", label: "Zoom In" },
+  { value: "zoom_out", label: "Zoom Out" },
+  { value: "pan_left", label: "Pan Izquierda" },
+  { value: "pan_right", label: "Pan Derecha" },
+  { value: "push_in_lento", label: "Push-in lento" },
+  { value: "shake_suave", label: "Shake suave (tensión)" },
+  { value: "orbit_drift", label: "Órbita flotante" },
+];
+
 export const TRANSITION_OPTIONS: { value: SceneTransition; label: string }[] = [
   { value: "fade", label: "Fundido (fade)" },
+  { value: "cross_dissolve", label: "Cross-dissolve" },
   { value: "slide_left", label: "Deslizar izquierda" },
   { value: "zoom_in", label: "Zoom entrada" },
+  { value: "hard_cut", label: "Corte seco (giro)" },
+  { value: "flash_white", label: "Flash blanco (impacto)" },
+];
+
+export const BANNER_STYLE_OPTIONS: { value: BannerStyle; label: string }[] = [
+  { value: "default", label: "Estándar (blanco/amarillo)" },
+  { value: "info", label: "Info (azul)" },
+  { value: "alert", label: "Alerta (rojo)" },
+  { value: "money", label: "Dinero (verde)" },
+  { value: "time", label: "Tiempo / Hora (amarillo)" },
+];
+
+export const SUBTITLE_STYLE_OPTIONS: { value: SubtitleStyle; label: string }[] = [
+  { value: "viral_yellow", label: "Viral amarillo (píldora)" },
+  { value: "cinematic_glow", label: "Cinemático glow" },
+  { value: "neon_cyan", label: "Neón cian (ciencia)" },
+  { value: "editorial_clean", label: "Editorial limpio" },
+];
+
+export const MUSIC_MOOD_OPTIONS: { value: MusicMood; label: string }[] = [
+  { value: "science_doc", label: "Documental ciencia" },
+  { value: "cinematic", label: "Cinemático épico" },
+  { value: "suspense", label: "Suspenso / misterio" },
+  { value: "emotional", label: "Emocional" },
+  { value: "energetic", label: "Energético" },
+  { value: "ambient", label: "Ambiental suave" },
+  { value: "none", label: "Sin música" },
 ];
 
 export const EFFECT_OPTIONS: { value: SceneEffect; label: string }[] = [
@@ -94,14 +149,6 @@ export const EFFECT_OPTIONS: { value: SceneEffect; label: string }[] = [
   { value: "spotlight", label: "Foco dramático" },
 ];
 
-export const CAMERA_MOTION_OPTIONS: { value: CameraMotion; label: string }[] = [
-  { value: "static", label: "Estática" },
-  { value: "zoom_in", label: "Zoom In" },
-  { value: "zoom_out", label: "Zoom Out" },
-  { value: "pan_left", label: "Pan Izquierda" },
-  { value: "pan_right", label: "Pan Derecha" },
-];
-
 export const EXPRESSION_OPTIONS: { value: CharacterExpression; label: string }[] = [
   { value: "neutral", label: "Neutral" },
   { value: "happy", label: "Feliz" },
@@ -109,14 +156,22 @@ export const EXPRESSION_OPTIONS: { value: CharacterExpression; label: string }[]
   { value: "shocked", label: "Sorprendido" },
   { value: "sad", label: "Triste" },
   { value: "thinking", label: "Pensando" },
+  { value: "tired", label: "Cansado" },
+  { value: "scared", label: "Asustado" },
+  { value: "proud", label: "Orgulloso" },
 ];
 
 export const POSE_OPTIONS: { value: CharacterPose; label: string }[] = [
-  { value: "idle", label: "Quieto" },
+  { value: "idle", label: "Conversando (idle)" },
   { value: "pointing", label: "Señalando" },
   { value: "walking", label: "Caminando" },
   { value: "hands_up", label: "Manos arriba" },
   { value: "sitting", label: "Sentado" },
+  { value: "lying", label: "Acostado" },
+  { value: "operating", label: "Operando" },
+  { value: "phone_call", label: "En llamada" },
+  { value: "typing", label: "Escribiendo" },
+  { value: "arms_crossed", label: "Brazos cruzados" },
 ];
 
 export const OUTFIT_OPTIONS: { value: CharacterOutfit; label: string }[] = [

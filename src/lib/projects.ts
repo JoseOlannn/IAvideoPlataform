@@ -18,11 +18,26 @@ import type {
 export type ProjectSummary = ProjectRecord & {
   scene_count: number;
   pending_notes_count: number;
+  thumbnail_url: string | null;
+};
+
+export type AudioReport = {
+  slug: string;
+  musicMood: string;
+  outputPath: string;
+  narrationRmsDb: number;
+  musicRmsDb: number;
+  sfxCount: number;
+  duckingApplied: boolean;
+  finalMixRmsDb: number;
+  finalMixPeakDb: number;
+  passed: boolean;
 };
 
 export type ProjectBundle = {
   project: ProjectRecord;
   scenes: SceneRecord[];
+  scenesFromLocalFallback: boolean;
   review_notes: ReviewNoteRecord[];
   render_jobs: RenderJobRecord[];
   captions: WordTimestamp[];
@@ -31,6 +46,9 @@ export type ProjectBundle = {
   pipelineState: PipelineState | null;
   qcReport: QualityControlReport | null;
   publishingPackage: PublishingPackage | null;
+  audioReport: AudioReport | null;
+  contactSheetPath: string | null;
+  thumbnailUrl: string | null;
 };
 
 function readProjectJsonFile<T>(slug: string, filename: string): T | null {
@@ -140,11 +158,23 @@ export async function listProjects(): Promise<ProjectSummary[]> {
     pendingNoteCounts.set(pid, (pendingNoteCounts.get(pid) ?? 0) + 1);
   }
 
-  return ((projectsRes.data ?? []) as ProjectRecord[]).map((project) => ({
-    ...project,
-    scene_count: sceneCounts.get(project.id) ?? 0,
-    pending_notes_count: pendingNoteCounts.get(project.id) ?? 0,
-  }));
+  return ((projectsRes.data ?? []) as ProjectRecord[]).map((project) => {
+    const dbSceneCount = sceneCounts.get(project.id) ?? 0;
+    const localScenes =
+      dbSceneCount === 0
+        ? readProjectJsonFile<SceneRecord[]>(project.slug, "scenes.json")
+        : null;
+    const thumbFs = path.resolve(PROJECTS_PUBLIC_ROOT, project.slug, "thumbnail.png");
+    const hasThumb =
+      thumbFs.startsWith(PROJECTS_PUBLIC_ROOT + path.sep) && fs.existsSync(thumbFs);
+
+    return {
+      ...project,
+      scene_count: dbSceneCount > 0 ? dbSceneCount : (localScenes?.length ?? 0),
+      pending_notes_count: pendingNoteCounts.get(project.id) ?? 0,
+      thumbnail_url: hasThumb ? `/proyectos/${project.slug}/thumbnail.png` : null,
+    };
+  });
 }
 
 export async function getProjectBundle(
@@ -195,9 +225,44 @@ export async function getProjectBundle(
   }
 
   const typedProject = project as ProjectRecord;
-  const scenes = (scenesRes.data ?? []) as SceneRecord[];
+  const dbScenes = (scenesRes.data ?? []) as SceneRecord[];
+  let scenes = dbScenes;
+  let scenesFromLocalFallback = false;
+  if (dbScenes.length === 0) {
+    const localScenes = readProjectJsonFile<SceneRecord[]>(
+      typedProject.slug,
+      "scenes.json"
+    );
+    if (Array.isArray(localScenes) && localScenes.length > 0) {
+      scenes = localScenes;
+      scenesFromLocalFallback = true;
+    }
+  }
   const review_notes = (notesRes.data ?? []) as ReviewNoteRecord[];
   const render_jobs = (jobsRes.data ?? []) as RenderJobRecord[];
+
+  const localVideoFs = path.resolve(
+    PROJECTS_PUBLIC_ROOT,
+    typedProject.slug,
+    "final.mp4"
+  );
+  if (
+    !typedProject.video_path &&
+    localVideoFs.startsWith(PROJECTS_PUBLIC_ROOT + path.sep) &&
+    fs.existsSync(localVideoFs)
+  ) {
+    typedProject.video_path = `/proyectos/${typedProject.slug}/final.mp4`;
+  }
+
+  const thumbFs = path.resolve(
+    PROJECTS_PUBLIC_ROOT,
+    typedProject.slug,
+    "thumbnail.png"
+  );
+  const thumbnailUrl =
+    thumbFs.startsWith(PROJECTS_PUBLIC_ROOT + path.sep) && fs.existsSync(thumbFs)
+      ? `/proyectos/${typedProject.slug}/thumbnail.png`
+      : null;
 
   const { captions, durationMs: fileDurationMs } = loadLocalCaptions(
     typedProject.captions_path,
@@ -219,10 +284,23 @@ export async function getProjectBundle(
     typedProject.slug,
     "publishing_package.json"
   );
+  const audioReport = readProjectJsonFile<AudioReport>(
+    typedProject.slug,
+    "audio_report.json"
+  );
+  const contactSheetFs = path.resolve(
+    PROJECTS_PUBLIC_ROOT,
+    typedProject.slug,
+    "contact_sheet.png"
+  );
+  const contactSheetPath = fs.existsSync(contactSheetFs)
+    ? `/proyectos/${typedProject.slug}/contact_sheet.png`
+    : null;
 
   return {
     project: typedProject,
     scenes,
+    scenesFromLocalFallback,
     review_notes,
     render_jobs,
     captions,
@@ -231,5 +309,8 @@ export async function getProjectBundle(
     pipelineState,
     qcReport,
     publishingPackage,
+    audioReport,
+    contactSheetPath,
+    thumbnailUrl,
   };
 }

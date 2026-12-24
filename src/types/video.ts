@@ -14,9 +14,18 @@ export type CameraMotion =
   | "zoom_in"
   | "zoom_out"
   | "pan_left"
-  | "pan_right";
+  | "pan_right"
+  | "push_in_lento"
+  | "shake_suave"
+  | "orbit_drift";
 
-export type SceneTransition = "fade" | "slide_left" | "zoom_in";
+export type SceneTransition =
+  | "fade"
+  | "cross_dissolve"
+  | "slide_left"
+  | "zoom_in"
+  | "hard_cut"
+  | "flash_white";
 
 export type SceneEffect =
   | "none"
@@ -25,20 +34,68 @@ export type SceneEffect =
   | "grid_pulse"
   | "spotlight";
 
+export type BannerStyle = "default" | "info" | "alert" | "money" | "time";
+
+export type SubtitleStyle =
+  | "viral_yellow"
+  | "cinematic_glow"
+  | "neon_cyan"
+  | "editorial_clean";
+
+export type MusicMood =
+  | "none"
+  | "cinematic"
+  | "suspense"
+  | "science_doc"
+  | "emotional"
+  | "energetic"
+  | "ambient";
+
+export type SfxType =
+  | "whoosh"
+  | "impact"
+  | "riser"
+  | "heartbeat"
+  | "ecg_beep"
+  | "door"
+  | "ui_pop"
+  | "wind_gust";
+
+export type ShotType =
+  | "establishing"
+  | "wide"
+  | "medium"
+  | "closeup"
+  | "extreme_closeup";
+
+export type LightingMood = "neutral" | "warm" | "cold" | "dramatic" | "alert";
+
 export type CharacterExpression =
   | "neutral"
   | "happy"
   | "angry"
   | "shocked"
   | "sad"
-  | "thinking";
+  | "thinking"
+  | "tired"
+  | "scared"
+  | "proud";
 
 export type CharacterPose =
   | "idle"
   | "pointing"
   | "walking"
   | "hands_up"
-  | "sitting";
+  | "sitting"
+  | "lying"
+  | "operating"
+  | "phone_call"
+  | "typing"
+  | "arms_crossed";
+
+export type AgeStage = "young" | "adult" | "senior";
+
+export type HairStyle = "none" | "short" | "spiky" | "long" | "bald_sides";
 
 export type CharacterOutfit = "casual" | "doctor" | "suit" | "street";
 
@@ -52,12 +109,105 @@ export type CharacterAccessory =
 export type BackgroundId =
   | "room"
   | "hospital"
-  | "street_night"
+  | "hospital_exterior_noche"
+  | "urgencias"
+  | "quirofano"
+  | "casa_cocina"
+  | "recamara"
+  | "clinica_rural"
   | "office"
+  | "oficina"
+  | "street_night"
+  | "calle_noche"
+  | "rancho_exterior"
+  | "sala_juntas"
   | "classroom"
   | "space_lab"
   | "chalk_physics"
+  | "earth_space_spin"
+  | "earth_sudden_brake"
+  | "earth_oceans_poles"
+  | "earth_day_night_split"
+  | "city_inertia_storm"
   | (string & {});
+
+export type PropType =
+  | "camilla"
+  | "monitor_ecg"
+  | "reloj"
+  | "calendario"
+  | "telefono"
+  | "laptop"
+  | "escritorio"
+  | "lampara"
+  | "puerta"
+  | "ventana_barrotes"
+  | "camioneta"
+  | "helicoptero"
+  | "mesa"
+  | "cama"
+  | "titulo_enmarcado"
+  | "frascos_rx"
+  | "jeringa"
+  | "letrero_hospital";
+
+export type SceneProp = {
+  id: PropType;
+  x: number;
+  y: number;
+  scale?: number;
+  layer?: "back" | "mid" | "front";
+  animate?: "none" | "float" | "blink" | "enter_left" | "enter_right" | "pulse";
+  label?: string;
+};
+
+export type MotionGraphicSpec =
+  | {
+      type: "counter";
+      title: string;
+      from: number;
+      to: number;
+      unit?: string;
+      subtitle?: string;
+      color?: string;
+      y?: number;
+    }
+  | {
+      type: "comparison";
+      title?: string;
+      leftLabel: string;
+      leftValue: string;
+      leftColor?: string;
+      rightLabel: string;
+      rightValue: string;
+      rightColor?: string;
+      y?: number;
+    }
+  | {
+      type: "bar_chart";
+      title: string;
+      items: { label: string; value: number; unit?: string; color?: string }[];
+      y?: number;
+    }
+  | {
+      type: "timeline";
+      title?: string;
+      steps: { time: string; label: string }[];
+      y?: number;
+    }
+  | {
+      type: "formula";
+      expression: string;
+      caption?: string;
+      y?: number;
+    }
+  | {
+      type: "arrow_callout";
+      label: string;
+      x?: number;
+      y?: number;
+      angleDeg?: number;
+    };
 
 export type SceneCharacter = {
   id: string;
@@ -70,6 +220,13 @@ export type SceneCharacter = {
   accessory: CharacterAccessory;
   flipX?: boolean;
   speaking?: boolean;
+  age_stage?: AgeStage;
+  hair_style?: HairStyle;
+  hair_color?: string;
+  skin_tone?: string;
+  move_to_x?: number;
+  move_to_y?: number;
+  enter_from?: "left" | "right" | "bottom";
 };
 
 export type SceneRecord = {
@@ -87,6 +244,12 @@ export type SceneRecord = {
   transition?: SceneTransition;
   effect_id?: SceneEffect;
   callout_text?: string | null;
+  banner_style?: BannerStyle;
+  props_json?: SceneProp[];
+  motion_graphic?: MotionGraphicSpec | null;
+  sfx_cue?: SfxType | null;
+  lighting?: LightingMood;
+  shot_type?: ShotType;
 };
 
 export type ProjectMetadata = {
@@ -97,6 +260,9 @@ export type ProjectMetadata = {
   duration_ms?: number;
   aspect_ratio?: AspectRatio;
   category?: string;
+  subtitle_style?: SubtitleStyle;
+  music_mood?: MusicMood;
+  audio_mix_path?: string;
   [key: string]: unknown;
 };
 
@@ -164,4 +330,5 @@ export type MainVideoProps = {
   captions: WordTimestamp[];
   durationInFrames: number;
   aspectRatio?: AspectRatio;
+  subtitleStyle?: SubtitleStyle;
 };
