@@ -124,6 +124,57 @@ export function loadLocalCaptions(
   return { captions: [], durationMs: 0 };
 }
 
+export async function loadCaptions(
+  captionsPath: string | null,
+  slug: string
+): Promise<{ captions: WordTimestamp[]; durationMs: number }> {
+  const local = loadLocalCaptions(captionsPath, slug);
+  if (local.captions.length > 0) {
+    return local;
+  }
+
+  if (
+    captionsPath &&
+    (captionsPath.startsWith("http://") || captionsPath.startsWith("https://"))
+  ) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      const res = await fetch(captionsPath, {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      clearTimeout(timeout);
+      if (res.ok) {
+        const parsed = (await res.json()) as
+          | Partial<TimestampsFile>
+          | WordTimestamp[];
+        if (Array.isArray(parsed)) {
+          const lastEnd = parsed.length > 0 ? parsed[parsed.length - 1].endMs : 0;
+          return { captions: parsed, durationMs: Number(lastEnd) || 0 };
+        }
+        const words = Array.isArray(parsed.words) ? parsed.words : [];
+        const fallbackEnd = words.length > 0 ? words[words.length - 1].endMs : 0;
+        return {
+          captions: words,
+          durationMs: Number(parsed.durationMs) || Number(fallbackEnd) || 0,
+        };
+      }
+    } catch {
+      return local;
+    }
+  }
+
+  return local;
+}
+
+function isRemoteUrl(val: unknown): val is string {
+  return (
+    typeof val === "string" &&
+    (val.startsWith("http://") || val.startsWith("https://"))
+  );
+}
+
 export async function listProjects(): Promise<ProjectSummary[]> {
   const supabase = getSupabaseServerClient();
 
@@ -167,12 +218,19 @@ export async function listProjects(): Promise<ProjectSummary[]> {
     const thumbFs = path.resolve(PROJECTS_PUBLIC_ROOT, project.slug, "thumbnail.png");
     const hasThumb =
       thumbFs.startsWith(PROJECTS_PUBLIC_ROOT + path.sep) && fs.existsSync(thumbFs);
+    const remoteThumb = isRemoteUrl(project.thumbnail_path)
+      ? project.thumbnail_path
+      : isRemoteUrl(project.metadata_json?.thumbnail_url)
+        ? project.metadata_json.thumbnail_url
+        : null;
 
     return {
       ...project,
       scene_count: dbSceneCount > 0 ? dbSceneCount : (localScenes?.length ?? 0),
       pending_notes_count: pendingNoteCounts.get(project.id) ?? 0,
-      thumbnail_url: hasThumb ? `/proyectos/${project.slug}/thumbnail.png` : null,
+      thumbnail_url: hasThumb
+        ? `/proyectos/${project.slug}/thumbnail.png`
+        : remoteThumb,
     };
   });
 }
@@ -259,12 +317,17 @@ export async function getProjectBundle(
     typedProject.slug,
     "thumbnail.png"
   );
+  const remoteThumb = isRemoteUrl(typedProject.thumbnail_path)
+    ? typedProject.thumbnail_path
+    : isRemoteUrl(typedProject.metadata_json?.thumbnail_url)
+      ? typedProject.metadata_json.thumbnail_url
+      : null;
   const thumbnailUrl =
     thumbFs.startsWith(PROJECTS_PUBLIC_ROOT + path.sep) && fs.existsSync(thumbFs)
       ? `/proyectos/${typedProject.slug}/thumbnail.png`
-      : null;
+      : remoteThumb;
 
-  const { captions, durationMs: fileDurationMs } = loadLocalCaptions(
+  const { captions, durationMs: fileDurationMs } = await loadCaptions(
     typedProject.captions_path,
     typedProject.slug
   );
@@ -276,18 +339,22 @@ export async function getProjectBundle(
     typedProject.slug,
     "pipeline_state.json"
   );
-  const qcReport = readProjectJsonFile<QualityControlReport>(
-    typedProject.slug,
-    "qc_report.json"
-  );
-  const publishingPackage = readProjectJsonFile<PublishingPackage>(
-    typedProject.slug,
-    "publishing_package.json"
-  );
-  const audioReport = readProjectJsonFile<AudioReport>(
-    typedProject.slug,
-    "audio_report.json"
-  );
+  const qcReport =
+    readProjectJsonFile<QualityControlReport>(
+      typedProject.slug,
+      "qc_report.json"
+    ) ??
+    ((typedProject.qc_report_json as QualityControlReport | null) ?? null);
+  const publishingPackage =
+    readProjectJsonFile<PublishingPackage>(
+      typedProject.slug,
+      "publishing_package.json"
+    ) ??
+    ((typedProject.publishing_package_json as PublishingPackage | null) ?? null);
+  const audioReport =
+    readProjectJsonFile<AudioReport>(typedProject.slug, "audio_report.json") ??
+    ((typedProject.metadata_json?.audio_report as AudioReport | undefined) ??
+      null);
   const contactSheetFs = path.resolve(
     PROJECTS_PUBLIC_ROOT,
     typedProject.slug,
@@ -295,7 +362,9 @@ export async function getProjectBundle(
   );
   const contactSheetPath = fs.existsSync(contactSheetFs)
     ? `/proyectos/${typedProject.slug}/contact_sheet.png`
-    : null;
+    : isRemoteUrl(typedProject.metadata_json?.contact_sheet_url)
+      ? typedProject.metadata_json.contact_sheet_url
+      : null;
 
   return {
     project: typedProject,
