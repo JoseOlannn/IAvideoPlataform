@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Player, type PlayerRef } from "@remotion/player";
 import type { ProjectBundle } from "@/lib/projects";
 import type { PipelineState, PublishingPackage, QualityControlReport } from "@/types/factory";
@@ -77,6 +78,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
   const [pipelineState, setPipelineState] = useState<PipelineState | null>(
     bundle.pipelineState
   );
+  const router = useRouter();
   const [qcReport, setQcReport] = useState<QualityControlReport | null>(
     bundle.qcReport
   );
@@ -124,10 +126,73 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
   const [savingScene, setSavingScene] = useState(false);
   const [addingNote, setAddingNote] = useState(false);
   const [startingRender, setStartingRender] = useState(false);
+  const [deletingProject, setDeletingProject] = useState(false);
+  const [freeingCloud, setFreeingCloud] = useState(false);
   const [feedback, setFeedback] = useState<{
     kind: "ok" | "error";
     text: string;
   } | null>(null);
+
+  const cloudBytes = Number(project.metadata_json?.web_size_bytes) || 0;
+  const cloudSizeMb = cloudBytes > 0 ? (cloudBytes / 1048576).toFixed(1) : null;
+  const hasCloudMedia =
+    Boolean(project.video_path && /^https?:\/\//i.test(project.video_path)) ||
+    cloudBytes > 0;
+
+  const handleFreeCloud = async () => {
+    const ok = window.confirm(
+      `¿Liberar archivos en Supabase Storage de "${project.title}"? Se borrará el MP4/audio de la nube para ahorrar espacio, pero el guion y las escenas se conservan.`
+    );
+    if (!ok) return;
+    setFreeingCloud(true);
+    try {
+      const res = await fetch(`/api/projects/${project.id}?mode=storage`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo liberar espacio.");
+      if (data.project) {
+        setProject(data.project);
+      }
+      setAudioMixPath(null);
+      setViewerMode("live");
+      showNotice(
+        "ok",
+        `Espacio liberado: ${data.removedStorageFiles ?? 0} archivo(s) borrados de Supabase Storage.`
+      );
+      router.refresh();
+    } catch (error) {
+      showNotice(
+        "error",
+        error instanceof Error ? error.message : "Error al liberar espacio."
+      );
+    } finally {
+      setFreeingCloud(false);
+    }
+  };
+
+  const handleDeleteProject = async () => {
+    const ok = window.confirm(
+      `¿Eliminar definitivamente "${project.title}"? Se borrarán el proyecto, sus escenas, sus notas y sus archivos en Supabase Storage.`
+    );
+    if (!ok) return;
+    setDeletingProject(true);
+    try {
+      const res = await fetch(`/api/projects/${project.id}?mode=all`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo eliminar.");
+      router.push("/");
+      router.refresh();
+    } catch (error) {
+      showNotice(
+        "error",
+        error instanceof Error ? error.message : "Error al eliminar proyecto."
+      );
+      setDeletingProject(false);
+    }
+  };
 
   const selectedScene = scenes[selectedSceneIndex] ?? null;
 
@@ -627,6 +692,31 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                   Ver / Descargar MP4
                 </a>
               ) : null}
+              {hasCloudMedia ? (
+                <>
+                  {cloudSizeMb ? (
+                    <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
+                      Nube: {cloudSizeMb} MB
+                    </span>
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={freeingCloud}
+                    onClick={handleFreeCloud}
+                    className="rounded-md border border-[var(--border-strong)] bg-[var(--bg-card)] px-2.5 py-1 text-[10px] font-bold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] disabled:opacity-45"
+                  >
+                    {freeingCloud ? "Liberando..." : "Liberar nube"}
+                  </button>
+                </>
+              ) : null}
+              <button
+                type="button"
+                disabled={deletingProject}
+                onClick={handleDeleteProject}
+                className="rounded-md border border-rose-500/40 bg-[var(--badge-err-bg)] px-2.5 py-1 text-[10px] font-bold text-[var(--badge-err-fg)] hover:opacity-90 disabled:opacity-45"
+              >
+                {deletingProject ? "Eliminando..." : "Eliminar"}
+              </button>
             </div>
           </div>
           {feedback || isRendering ? (

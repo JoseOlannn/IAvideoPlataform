@@ -107,7 +107,7 @@ async function ensurePublicBucket(supabase, bucket) {
   return bucket;
 }
 
-function compressForWeb(srcMp4, dstMp4, crf) {
+function compressForWeb(srcMp4, dstMp4, crf, maxWidth = 720) {
   const ffmpeg = findFfmpeg();
   const args = [
     "-y",
@@ -115,6 +115,8 @@ function compressForWeb(srcMp4, dstMp4, crf) {
     "error",
     "-i",
     srcMp4,
+    "-vf",
+    `scale='min(${maxWidth},iw)':-2`,
     "-c:v",
     "libx264",
     "-crf",
@@ -128,7 +130,7 @@ function compressForWeb(srcMp4, dstMp4, crf) {
     "-c:a",
     "aac",
     "-b:a",
-    "128k",
+    "96k",
     dstMp4,
   ];
   const res = spawnSync(ffmpeg, args, { encoding: "utf8", windowsHide: true });
@@ -162,7 +164,8 @@ async function main() {
   }
 
   const bucket = String(flags.bucket || "iavideo-media");
-  const crf = Number(flags.crf || 25);
+  const crf = Number(flags.crf || 28);
+  const maxWidth = Number(flags["max-width"] || 720);
   const dir = path.resolve(PROJECTS_ROOT, slug);
   if (!dir.startsWith(PROJECTS_ROOT + path.sep) || !fs.existsSync(dir)) {
     throw new Error(`No existe carpeta de proyecto: ${dir}`);
@@ -177,7 +180,7 @@ async function main() {
   const originalBytes = fs.statSync(finalMp4).size;
   let videoToUpload = finalMp4;
   if (!flags["skip-compress"]) {
-    compressForWeb(finalMp4, webMp4, crf);
+    compressForWeb(finalMp4, webMp4, crf, maxWidth);
     const webBytes = fs.statSync(webMp4).size;
     videoToUpload = webBytes < originalBytes ? webMp4 : finalMp4;
   }
@@ -197,9 +200,12 @@ async function main() {
     "video/mp4"
   );
 
+  const hasAudioMix = fs.existsSync(path.join(dir, "audio_mix.mp3"));
   const optionalAssets = [
     { key: "audioMix", file: "audio_mix.mp3", remote: "audio_mix.mp3", type: "audio/mpeg" },
-    { key: "audio", file: "audio.mp3", remote: "audio.mp3", type: "audio/mpeg" },
+    ...(!hasAudioMix
+      ? [{ key: "audio", file: "audio.mp3", remote: "audio.mp3", type: "audio/mpeg" }]
+      : []),
     { key: "captions", file: "timestamps.json", remote: "timestamps.json", type: "application/json; charset=utf-8" },
     { key: "thumbnail", file: "thumbnail.png", remote: "thumbnail.png", type: "image/png" },
     { key: "contactSheet", file: "contact_sheet.png", remote: "contact_sheet.png", type: "image/png" },

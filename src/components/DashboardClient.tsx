@@ -27,10 +27,19 @@ function formatDate(iso: string): string {
 const ProjectCard: React.FC<{
   project: ProjectSummary;
   copiedSlug: string | null;
+  busyId: string | null;
   onCopyFixCommand: (slug: string) => void;
-}> = ({ project, copiedSlug, onCopyFixCommand }) => {
+  onFreeCloud: (project: ProjectSummary) => void;
+  onDelete: (project: ProjectSummary) => void;
+}> = ({ project, copiedSlug, busyId, onCopyFixCommand, onFreeCloud, onDelete }) => {
   const status = STATUS_META[project.status];
   const isCopied = copiedSlug === project.slug;
+  const isBusy = busyId === project.id;
+  const webBytes = Number(project.metadata_json?.web_size_bytes) || 0;
+  const sizeMb = webBytes > 0 ? (webBytes / 1048576).toFixed(1) : null;
+  const hasCloudMedia =
+    Boolean(project.video_path && /^https?:\/\//i.test(project.video_path)) ||
+    webBytes > 0;
 
   return (
     <div className="studio-card studio-card-interactive group flex flex-col overflow-hidden rounded-2xl">
@@ -93,6 +102,11 @@ const ProjectCard: React.FC<{
                 MP4
               </span>
             ) : null}
+            {sizeMb ? (
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 font-semibold text-[var(--text-secondary)]">
+                {sizeMb} MB
+              </span>
+            ) : null}
             <span className="ml-auto text-[10px] text-[var(--text-muted)]">
               {formatDate(project.updated_at)}
             </span>
@@ -111,15 +125,54 @@ const ProjectCard: React.FC<{
           </button>
         </div>
       ) : null}
+
+      <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2">
+        {hasCloudMedia ? (
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => onFreeCloud(project)}
+            className="min-h-[30px] rounded-lg border border-[var(--border-strong)] bg-[var(--bg-card)] px-2.5 py-1 text-[10px] font-bold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-card-hover)] disabled:opacity-45"
+          >
+            {isBusy ? "..." : "Liberar nube"}
+          </button>
+        ) : (
+          <span className="text-[10px] text-[var(--text-muted)]">Solo texto</span>
+        )}
+        <button
+          type="button"
+          disabled={isBusy}
+          onClick={() => onDelete(project)}
+          aria-label={`Eliminar ${project.title}`}
+          className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-rose-500/35 bg-[var(--badge-err-bg)] px-2.5 py-1 text-[10px] font-bold text-[var(--badge-err-fg)] transition-opacity hover:opacity-90 disabled:opacity-45"
+        >
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 6h18" />
+            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+          </svg>
+          <span>{isBusy ? "..." : "Eliminar"}</span>
+        </button>
+      </div>
     </div>
   );
 };
 
 export const DashboardClient: React.FC<DashboardClientProps> = ({ projects }) => {
+  const [items, setItems] = useState<ProjectSummary[]>(projects);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"kanban" | "tabs">("kanban");
   const [activeTab, setActiveTab] = useState<ProjectStatus | "all">("all");
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [liveMessage, setLiveMessage] = useState<string>("");
+
+  const totalCloudMb = useMemo(() => {
+    const bytes = items.reduce(
+      (sum, p) => sum + (Number(p.metadata_json?.web_size_bytes) || 0),
+      0
+    );
+    return (bytes / 1048576).toFixed(1);
+  }, [items]);
 
   const counts = useMemo(() => {
     const map: Record<ProjectStatus, number> = {
@@ -129,16 +182,16 @@ export const DashboardClient: React.FC<DashboardClientProps> = ({ projects }) =>
       aprobado: 0,
       renderizado: 0,
     };
-    for (const p of projects) {
+    for (const p of items) {
       map[p.status] = (map[p.status] ?? 0) + 1;
     }
     return map;
-  }, [projects]);
+  }, [items]);
 
   const filteredProjects = useMemo(() => {
-    if (activeTab === "all") return projects;
-    return projects.filter((p) => p.status === activeTab);
-  }, [activeTab, projects]);
+    if (activeTab === "all") return items;
+    return items.filter((p) => p.status === activeTab);
+  }, [activeTab, items]);
 
   const handleCopyFixCommand = async (slug: string) => {
     const command = `/corregir-video ${slug}`;
@@ -149,6 +202,69 @@ export const DashboardClient: React.FC<DashboardClientProps> = ({ projects }) =>
       window.setTimeout(() => setCopiedSlug(null), 2200);
     } catch {
       setLiveMessage(`Copia manualmente: ${command}`);
+    }
+  };
+
+  const handleFreeCloud = async (project: ProjectSummary) => {
+    const ok = window.confirm(
+      `¿Liberar espacio en Supabase Storage para "${project.title}"? Se borrarán los videos/audios en la nube, pero conservarás el guion y las escenas.`
+    );
+    if (!ok) return;
+    setBusyId(project.id);
+    try {
+      const res = await fetch(`/api/projects/${project.id}?mode=storage`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo liberar espacio.");
+      setItems((prev) =>
+        prev.map((p) =>
+          p.id === project.id
+            ? {
+                ...p,
+                video_path: null,
+                audio_path: null,
+                thumbnail_url: null,
+                metadata_json: {
+                  ...p.metadata_json,
+                  web_size_bytes: undefined,
+                  audio_mix_path: undefined,
+                  thumbnail_url: undefined,
+                },
+              }
+            : p
+        )
+      );
+      setLiveMessage(`Espacio liberado para ${project.title}.`);
+    } catch (error) {
+      setLiveMessage(
+        error instanceof Error ? error.message : "Error al liberar espacio."
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDeleteProject = async (project: ProjectSummary) => {
+    const ok = window.confirm(
+      `¿Eliminar definitivamente "${project.title}"? Se borrarán el registro, sus escenas, sus notas y sus archivos en Supabase Storage.`
+    );
+    if (!ok) return;
+    setBusyId(project.id);
+    try {
+      const res = await fetch(`/api/projects/${project.id}?mode=all`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo eliminar.");
+      setItems((prev) => prev.filter((p) => p.id !== project.id));
+      setLiveMessage(`Video "${project.title}" eliminado.`);
+    } catch (error) {
+      setLiveMessage(
+        error instanceof Error ? error.message : "Error al eliminar video."
+      );
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -199,7 +315,7 @@ export const DashboardClient: React.FC<DashboardClientProps> = ({ projects }) =>
             Tu fábrica de videos narrativos
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            {projects.length} {projects.length === 1 ? "video" : "videos"} en curso · Render y audio local con costo $0
+            {items.length} {items.length === 1 ? "video" : "videos"} en curso · Nube Supabase: <strong className="text-[var(--text-primary)]">{totalCloudMb} MB</strong> · Render y audio local con costo $0
           </p>
         </div>
 
@@ -225,7 +341,7 @@ export const DashboardClient: React.FC<DashboardClientProps> = ({ projects }) =>
         </div>
       </section>
 
-      {projects.length === 0 ? (
+      {items.length === 0 ? (
         <section className="studio-card mx-auto my-12 max-w-xl rounded-3xl p-10 text-center">
           <h2 className="font-display text-xl font-bold">
             Aún no hay videos creados
@@ -242,7 +358,7 @@ export const DashboardClient: React.FC<DashboardClientProps> = ({ projects }) =>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {STATUS_LIST.map((statusKey) => {
             const meta = STATUS_META[statusKey];
-            const columnItems = projects.filter((p) => p.status === statusKey);
+            const columnItems = items.filter((p) => p.status === statusKey);
 
             return (
               <section
@@ -273,7 +389,10 @@ export const DashboardClient: React.FC<DashboardClientProps> = ({ projects }) =>
                         key={project.id}
                         project={project}
                         copiedSlug={copiedSlug}
+                        busyId={busyId}
                         onCopyFixCommand={handleCopyFixCommand}
+                        onFreeCloud={handleFreeCloud}
+                        onDelete={handleDeleteProject}
                       />
                     ))
                   )}
@@ -296,7 +415,7 @@ export const DashboardClient: React.FC<DashboardClientProps> = ({ projects }) =>
                   : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
               }`}
             >
-              Todos ({projects.length})
+              Todos ({items.length})
             </button>
             {STATUS_LIST.map((statusKey) => {
               const meta = STATUS_META[statusKey];
@@ -332,7 +451,10 @@ export const DashboardClient: React.FC<DashboardClientProps> = ({ projects }) =>
                   key={project.id}
                   project={project}
                   copiedSlug={copiedSlug}
+                  busyId={busyId}
                   onCopyFixCommand={handleCopyFixCommand}
+                  onFreeCloud={handleFreeCloud}
+                  onDelete={handleDeleteProject}
                 />
               ))}
             </div>

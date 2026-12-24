@@ -54,3 +54,40 @@ export async function createSignedAssetUrl(
 
   return data.signedUrl;
 }
+
+export async function deleteProjectStorageFiles(
+  slug: string,
+  bucketOverride?: string
+): Promise<{ bucket: string; removedCount: number; warning?: string }> {
+  const bucket = (bucketOverride && bucketOverride.trim()) || "iavideo-media";
+  try {
+    const supabase = getSupabaseServerClient();
+    const prefix = `proyectos/${slug}`;
+    const { data: files, error: listErr } = await supabase.storage
+      .from(bucket)
+      .list(prefix, { limit: 100 });
+
+    if (listErr) {
+      return { bucket, removedCount: 0, warning: listErr.message };
+    }
+    const paths = (files ?? [])
+      .filter((f) => Boolean(f.name))
+      .map((f) => `${prefix}/${f.name}`);
+
+    if (paths.length === 0) {
+      return { bucket, removedCount: 0 };
+    }
+
+    const { error: rmErr } = await supabase.storage.from(bucket).remove(paths);
+    if (rmErr) {
+      return { bucket, removedCount: 0, warning: rmErr.message };
+    }
+    return { bucket, removedCount: paths.length };
+  } catch (err) {
+    return {
+      bucket,
+      removedCount: 0,
+      warning: err instanceof Error ? err.message : "Error limpiando Storage.",
+    };
+  }
+}
