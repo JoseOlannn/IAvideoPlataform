@@ -1,48 +1,64 @@
 ---
 name: crear-video
-description: "Fábrica autónoma IAvideo Studio 2.0 (COSTO $0): genera videos narrativos cinemáticos (9:16, 16:9 o 1:1) con 20 locaciones 2.5D parallax, 18 props animados, motion graphics, rig stickman 2.0, audio_engine.py (música + SFX + ducking), render Remotion, QC con ffprobe + contact_sheet.png y persistencia en Supabase."
+description: Fábrica autónoma IAvideo Studio 3.0 (COSTO $0): orquesta los 12 skills (.agents/skills/) desde idea hasta render Remotion, QC con ffprobe + contact_sheet.png y paquete de publicación con reanudación por etapa.
 ---
 
-# Skill: `/crear-video "<tema>" [short|long] [9:16|16:9|1:1]`
+# Skill Orquestador: `crear-video` (Sistema 3.0 · COSTO $0)
 
-Orquesta las **12 etapas con checkpoints reanudables** en `public/proyectos/<slug>/pipeline_state.json`.
+## Uso
+```
+/crear-video "<tema>" [short|long|historia] [9:16|16:9|1:1]
+```
 
-## Regla crítica de costo $0
+## Reglas Innegociables
+- **Costo $0**: prohibidas APIs de pago y librerías de audio pagadas.
+- **Contrato único**: todo se valida contra [`STYLE.md`](../../../STYLE.md) v3.0.
+- **Supabase solo texto/JSON**: archivos pesados (`.mp3`, `.mp4`, `timestamps.json`, `thumbnail.png`, `contact_sheet.png`) viven en `public/proyectos/<slug>/`.
+- **Reanudación real**: cada etapa registra estado en `pipeline_state.json` / `workflow_runs` vía `scripts/pipeline_runner.mjs`. Si falla una etapa, se reanuda desde esa etapa, no desde cero.
 
-- **PROHIBIDO** usar APIs de pago (NO OpenAI, NO ElevenLabs, NO Anthropic, NO Remotion Lambda, NO Gemini API de pago).
-- Toda la dirección audiovisual se genera localmente en Remotion + Python (`edge-tts` + `numpy` + `ffmpeg.exe`).
+## Flujo Orquestado (10 Etapas → Skills Especialistas)
 
----
+| # | Etapa | Skill / Script | Salida |
+| --- | --- | --- | --- |
+| 1 | `idea` | Análisis de tema + verificación | `slug`, formato (`9:16`/`16:9`/`1:1`), ángulo original |
+| 2 | `guion` | [`guionista-viral`](../guionista-viral/SKILL.md) | `script.txt` con gancho `< 3 s` y marcas `[PAUSA]`, `[BANNER]`, `[SFX]`, `[MUSICA]` |
+| 3 | `voz` | [`audio-y-sonido`](../audio-y-sonido/SKILL.md) → `scripts/generar_voz.py` | `audio.mp3`, `timestamps.json`, `subtitles.srt`, `script_cues.json` |
+| 4 | `storyboard` | [`director-visual`](../director-visual/SKILL.md) + [`disenador-escenas`](../disenador-escenas/SKILL.md) + [`personajes`](../personajes/SKILL.md) + [`subtitulos-y-banners`](../subtitulos-y-banners/SKILL.md) + [`camara-y-transiciones`](../camara-y-transiciones/SKILL.md) | `scenes.json` (cambio visual cada `2–3.5 s`, protagonist fijo `scale >= 0.98`, props seguros, banners ≤ 6 palabras, tarjetas 85 % ≤ 2 datos) |
+| 5 | `validacion` | [`validacion-qc`](../validacion-qc/SKILL.md) → `node scripts/validate_scenes.mjs --slug <slug> --strict-rhythm` | Gate pre-render **`exit 0`** (bloquea si falla) |
+| 6 | `escenas` | `node scripts/db_helper.mjs` (`upsert-project` + `replace-scenes`) | Proyecto y escenas en Supabase |
+| 7 | `audio` | [`audio-y-sonido`](../audio-y-sonido/SKILL.md) → `python scripts/audio_engine.py --slug <slug> --scenes-file ...` | `audio_mix.mp3` + `audio_report.json` (`passed: true`) |
+| 8 | `render` | Remotion CLI (`npx remotion render`) o `node scripts/render_long.mjs` (historias `8–12 min` por segmentos) usando **`audioUrl: "/proyectos/<slug>/audio_mix.mp3"`** | `public/proyectos/<slug>/final.mp4` |
+| 9 | `qc` | [`validacion-qc`](../validacion-qc/SKILL.md) → `python scripts/qc_video.py --slug <slug> --aspect-ratio <ratio>` + inspección visual `read_file` de `contact_sheet.png` | `qc_report.json` (`passed: true`) + `contact_sheet.png` |
+| 10 | `paquete` | [`publicar`](../publicar/SKILL.md) | `thumbnail.png` + `publishing_package.json` + estado `en_revision` o `renderizado` |
 
-## Flujo de 12 etapas
+*(Después de publicar, usa [`analizar`](../analizar/SKILL.md) para registrar métricas reales sin inventar datos.)*
 
-1. **Inicializar pipeline**:
-   ```powershell
-   node scripts/pipeline_runner.mjs init --slug <slug> --topic "<tema>" --format short --aspect-ratio 9:16 --category science_technology
-   ```
-2. **Investigación verificada (`research`)**: valida hechos con `search_web` cuando aplique.
-3. **Guion original (`script_generation`)**: gancho fuerte en 5s, texto hablado limpio en `public/proyectos/<slug>/guion.txt`.
-4. **Narración normalizada (`voice_narration` + `subtitle_sync`)**:
-   ```powershell
-   python scripts/generar_voz.py --slug <slug> --text-file public/proyectos/<slug>/guion.txt --voice es-MX-JorgeNeural
-   ```
-5. **Dirección cinemática (`storyboard`, `scene_breakdown`, `visual_config`)**:
-   - Cambios visuales cada **2–5 segundos** alineados al milisegundo con `timestamps.json`.
-   - Evita repetir la misma composición consecutiva; combina `shot_type`, `lighting`, `props_json`, `motion_graphic`, `banner_style`, `transition` y `sfx_cue`.
-   - **Locaciones (20)**: `earth_space_spin`, `earth_sudden_brake`, `earth_oceans_poles`, `earth_day_night_split`, `city_inertia_storm`, `space_lab`, `chalk_physics`, `hospital_exterior_noche`, `urgencias`, `quirofano`, `clinica_rural`, `casa_cocina`, `recamara`, `rancho_exterior`, `sala_juntas`, `room`, `hospital`, `street_night`, `office`, `classroom`.
-   - **Props (18)**: `camilla`, `monitor_ecg`, `reloj`, `calendario`, `telefono`, `laptop`, `escritorio`, `lampara`, `puerta`, `ventana_barrotes`, `camioneta`, `helicoptero`, `mesa`, `cama`, `titulo_enmarcado`, `frascos_rx`, `jeringa`, `letrero_hospital`.
-   - **Motion graphics**: `counter`, `comparison`, `bar_chart`, `timeline`, `formula`, `arrow_callout`.
-   - **Cámara**: `static`, `zoom_in`, `zoom_out`, `pan_left`, `pan_right`, `push_in_lento`, `shake_suave`, `orbit_drift`.
-   - **Transiciones**: `fade`, `cross_dissolve`, `slide_left`, `zoom_in`, `hard_cut`, `flash_white`.
-   - **Banners (`banner_style`)**: `default`, `info`, `alert`, `money`, `time`.
-   - **Subtítulos (`subtitle_style`)**: `viral_yellow`, `cinematic_glow`, `neon_cyan`, `editorial_clean`.
-   - **Personaje rig 2.0**: 9 expresiones (`neutral`, `happy`, `angry`, `shocked`, `sad`, `thinking`, `tired`, `scared`, `proud`), 10 poses (`idle`, `pointing`, `walking`, `hands_up`, `sitting`, `lying`, `operating`, `phone_call`, `typing`, `arms_crossed`), `age_stage` (`young|adult|senior`), `hair_style`, `move_to_x`, `enter_from`.
-   - Valida `_scenes.json` contra `src/lib/validation/scenes.mjs` antes de renderizar.
-6. **Mezcla de audio profesional + Render + QC con hoja de contacto + Paquete**:
-   ```powershell
-   python scripts/audio_engine.py --slug <slug> --music-mood science_doc --scenes-file public/proyectos/<slug>/_scenes.json
-   node scripts/pipeline_runner.mjs resume --slug <slug>
-   ```
-   *(Para videos largos de 3–12 min, usa `node scripts/render_long.mjs --slug <slug>` para renderizar por segmentos de 60s.)*
-7. **Inspección visual obligatoria**: abre `public/proyectos/<slug>/contact_sheet.png` con `read_file` y verifica los 9 fotogramas reales + `qc_report.json` (`passed: true`) + `audio_report.json` (`passed: true`).
-8. **Persistencia en Supabase**: `upsert-project` y `replace-scenes` vía `scripts/db_helper.mjs`. Entrega el enlace `http://localhost:3000/proyecto/<id>`.
+## Comandos Clave
+```bash
+# 1. Voz + directivas sin leer marcas
+python scripts/generar_voz.py --slug <slug> --text-file public/proyectos/<slug>/script.txt
+
+# 2. Gate pre-render estricto (OBLIGATORIO antes de renderizar)
+node scripts/validate_scenes.mjs --slug <slug> --strict-rhythm
+
+# 3. Audio profesional (voz + música por mood + SFX + ducking + loudnorm)
+python scripts/audio_engine.py --slug <slug> --music-mood <tension|calma|epica|curiosidad> --scenes-file public/proyectos/<slug>/scenes.json
+
+# 4. Persistencia Supabase
+node scripts/db_helper.mjs upsert-project --file public/proyectos/<slug>/_project.json
+node scripts/db_helper.mjs replace-scenes --slug <slug> --file public/proyectos/<slug>/scenes.json
+
+# 5. Render final (9:16 = MainVideo, 16:9 = MainVideoLandscape, 1:1 = MainVideoSquare)
+npx remotion render src/remotion/index.ts MainVideo public/proyectos/<slug>/final.mp4 --props=public/proyectos/<slug>/_render_props.json --codec=h264 --concurrency=2
+
+# 6. QC post-render + hoja de contacto 3x3
+python scripts/qc_video.py --slug <slug> --aspect-ratio 9:16
+```
+
+## Checklist Final
+- [ ] `validate_scenes.mjs --strict-rhythm` → `valid: true`.
+- [ ] `audio_report.json` → `passed: true` con música audible y pico `<= 0.5 dBFS`.
+- [ ] `_render_props.json` apunta a **`audio_mix.mp3`**, NO al `audio.mp3` crudo.
+- [ ] `qc_report.json` → `passed: true` (dimensiones, 30 fps, H.264/AAC, duración, volumen, sin frames negros, variación visual).
+- [ ] `contact_sheet.png` inspeccionado visualmente con `read_file`.
+- [ ] Enlace directo entregado: `http://localhost:3000/proyecto/<id>`.
