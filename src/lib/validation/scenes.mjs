@@ -1,5 +1,5 @@
 /**
- * Validación determinista del JSON de escenas contra STYLE.md 2.0 y continuidad temporal.
+ * Validación determinista del JSON de escenas contra STYLE.md v3.0 y continuidad temporal.
  */
 
 export const VALID_BACKGROUNDS = new Set([
@@ -15,9 +15,14 @@ export const VALID_BACKGROUNDS = new Set([
   "oficina",
   "street_night",
   "calle_noche",
+  "rancho",
   "rancho_exterior",
   "sala_juntas",
   "classroom",
+  "aula",
+  "espacio",
+  "ciudad",
+  "oceano",
   "space_lab",
   "chalk_physics",
   "earth_space_spin",
@@ -55,6 +60,14 @@ export const VALID_EFFECTS = new Set([
   "spotlight",
 ]);
 
+export const VALID_BANNER_STYLES = new Set([
+  "default",
+  "info",
+  "alert",
+  "money",
+  "time",
+]);
+
 export const VALID_EXPRESSIONS = new Set([
   "neutral",
   "happy",
@@ -90,8 +103,77 @@ export const VALID_ACCESSORIES = new Set([
   "stethoscope",
 ]);
 
-export function validateScenesAgainstStyle(scenes, expectedDurationMs = null) {
+export const VALID_PROPS = new Set([
+  "camilla",
+  "monitor_ecg",
+  "reloj",
+  "calendario",
+  "telefono",
+  "laptop",
+  "escritorio",
+  "lampara",
+  "puerta",
+  "ventana",
+  "ventana_barrotes",
+  "camioneta",
+  "helicoptero",
+  "avion",
+  "cama",
+  "mesa",
+  "titulo_enmarcado",
+  "frascos",
+  "frascos_rx",
+  "jeringa",
+  "letreros",
+  "letrero_hospital",
+  "autos",
+  "olas",
+  "mapa",
+]);
+
+export const VALID_SFX = new Set([
+  "whoosh",
+  "impact",
+  "riser",
+  "heartbeat",
+  "latido",
+  "ecg_beep",
+  "monitor_ecg",
+  "door",
+  "puerta",
+  "ui_pop",
+  "wind_gust",
+  "viento",
+  "frenazo",
+  "alarma",
+  "notificacion",
+  "golpe_banner",
+]);
+
+const SAFE_PROP_X_MIN = 6;
+const SAFE_PROP_X_MAX = 94;
+const SAFE_PROP_Y_MIN = 12;
+const SAFE_PROP_Y_MAX = 88;
+const MIN_SPEAKING_SCALE = 0.98;
+const MAX_BANNER_WORDS = 6;
+const MAX_DATA_CARD_ITEMS = 2;
+
+function countWords(text) {
+  return String(text || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+}
+
+export function validateScenesAgainstStyle(
+  scenes,
+  expectedDurationMs = null,
+  options = {}
+) {
+  const strictRhythm = Boolean(options?.strictRhythm);
+  const maxSceneDurationMs = strictRhythm ? 4500 : 6000;
   const errors = [];
+
   if (!Array.isArray(scenes) || scenes.length === 0) {
     return { valid: false, errors: ["El arreglo de escenas no puede estar vacío."] };
   }
@@ -105,8 +187,16 @@ export function validateScenesAgainstStyle(scenes, expectedDurationMs = null) {
   for (let i = 0; i < ordered.length; i += 1) {
     const scene = ordered[i];
     const tag = `Escena ${scene.scene_order}`;
+    const durationMs =
+      typeof scene.end_ms === "number" && typeof scene.start_ms === "number"
+        ? scene.end_ms - scene.start_ms
+        : 0;
 
-    if (typeof scene.start_ms !== "number" || typeof scene.end_ms !== "number" || scene.end_ms <= scene.start_ms) {
+    if (
+      typeof scene.start_ms !== "number" ||
+      typeof scene.end_ms !== "number" ||
+      scene.end_ms <= scene.start_ms
+    ) {
       errors.push(`${tag}: end_ms (${scene.end_ms}) debe ser mayor que start_ms (${scene.start_ms}).`);
     }
 
@@ -131,9 +221,77 @@ export function validateScenesAgainstStyle(scenes, expectedDurationMs = null) {
     if (scene.effect_id !== undefined && !VALID_EFFECTS.has(scene.effect_id)) {
       errors.push(`${tag}: effect_id inválido '${scene.effect_id}'.`);
     }
+    if (
+      scene.banner_style !== undefined &&
+      scene.banner_style !== null &&
+      !VALID_BANNER_STYLES.has(scene.banner_style)
+    ) {
+      errors.push(`${tag}: banner_style inválido '${scene.banner_style}'.`);
+    }
+    if (
+      scene.sfx_cue !== undefined &&
+      scene.sfx_cue !== null &&
+      scene.sfx_cue !== "" &&
+      !VALID_SFX.has(String(scene.sfx_cue).toLowerCase())
+    ) {
+      errors.push(`${tag}: sfx_cue inválido '${scene.sfx_cue}'.`);
+    }
 
+    // Banners: máximo 6 palabras
+    if (scene.banner_text && countWords(scene.banner_text) > MAX_BANNER_WORDS) {
+      errors.push(
+        `${tag}: banner_text excede máximo de ${MAX_BANNER_WORDS} palabras (${countWords(scene.banner_text)}): "${scene.banner_text}".`
+      );
+    }
+
+    // Props: catálogo cerrado y zonas seguras
+    const props = Array.isArray(scene.props_json) ? scene.props_json : [];
+    let hasAnimatedProp = false;
+    for (const prop of props) {
+      if (!VALID_PROPS.has(prop.id)) {
+        errors.push(`${tag}: prop inválido '${prop.id}' fuera del catálogo STYLE.md.`);
+      }
+      if (typeof prop.x === "number" && prop.x <= 100) {
+        if (prop.x < SAFE_PROP_X_MIN || prop.x > SAFE_PROP_X_MAX) {
+          errors.push(
+            `${tag} (prop ${prop.id}): x=${prop.x} fuera de zona segura [${SAFE_PROP_X_MIN}..${SAFE_PROP_X_MAX}].`
+          );
+        }
+      }
+      if (typeof prop.y === "number" && prop.y <= 100) {
+        if (prop.y < SAFE_PROP_Y_MIN || prop.y > SAFE_PROP_Y_MAX) {
+          errors.push(
+            `${tag} (prop ${prop.id}): y=${prop.y} fuera de zona segura [${SAFE_PROP_Y_MIN}..${SAFE_PROP_Y_MAX}].`
+          );
+        }
+      }
+      if (prop.animate && prop.animate !== "none") {
+        hasAnimatedProp = true;
+      }
+    }
+
+    // Tarjeta de datos: máximo 2 datos/pasos
+    const mg = scene.motion_graphic;
+    if (mg && typeof mg === "object") {
+      if (mg.type === "bar_chart" && Array.isArray(mg.items) && mg.items.length > MAX_DATA_CARD_ITEMS) {
+        errors.push(
+          `${tag}: tarjeta bar_chart tiene ${mg.items.length} datos (máximo ${MAX_DATA_CARD_ITEMS}).`
+        );
+      }
+      if (mg.type === "timeline" && Array.isArray(mg.steps) && mg.steps.length > MAX_DATA_CARD_ITEMS) {
+        errors.push(
+          `${tag}: tarjeta timeline tiene ${mg.steps.length} pasos (máximo ${MAX_DATA_CARD_ITEMS}).`
+        );
+      }
+    }
+
+    // Personajes: catálogo + escala mínima >= 35% para personaje hablante
     const chars = Array.isArray(scene.characters_json) ? scene.characters_json : [];
-    for (const char of chars) {
+    const hasExplicitSpeaker = chars.some((c) => c.speaking === true);
+    let hasMovingChar = false;
+
+    for (let ci = 0; ci < chars.length; ci += 1) {
+      const char = chars[ci];
       if (!VALID_EXPRESSIONS.has(char.expression)) {
         errors.push(`${tag} (${char.id}): expression inválida '${char.expression}'.`);
       }
@@ -146,6 +304,41 @@ export function validateScenesAgainstStyle(scenes, expectedDurationMs = null) {
       if (!VALID_ACCESSORIES.has(char.accessory)) {
         errors.push(`${tag} (${char.id}): accessory inválido '${char.accessory}'.`);
       }
+      if (char.move_to_x !== undefined || char.move_to_y !== undefined || char.enter_from) {
+        hasMovingChar = true;
+      }
+      const isSpeaker = char.speaking === true || (!hasExplicitSpeaker && ci === 0);
+      if (isSpeaker) {
+        if (typeof char.scale === "number" && char.scale < MIN_SPEAKING_SCALE) {
+          errors.push(
+            `${tag} (${char.id}): scale=${char.scale} < ${MIN_SPEAKING_SCALE} (personaje parlante debe medir >=35% del alto).`
+          );
+        } else if (strictRhythm && typeof char.scale !== "number") {
+          errors.push(
+            `${tag} (${char.id}): falta 'scale' explícito (>= ${MIN_SPEAKING_SCALE}) en modo estricto.`
+          );
+        }
+      }
+    }
+
+    // Ritmo visual: ninguna escena estática > 3 s y techo de duración
+    const hasVisualChange =
+      scene.camera_motion !== "static" ||
+      hasMovingChar ||
+      hasAnimatedProp ||
+      Boolean(mg) ||
+      Boolean(scene.banner_text && String(scene.banner_text).trim());
+
+    if (durationMs > 3000 && !hasVisualChange) {
+      errors.push(
+        `${tag}: escena estática de ${durationMs} ms (>3000 ms) sin cambio visual (cámara, prop animado, banner o tarjeta).`
+      );
+    }
+
+    if (durationMs > maxSceneDurationMs) {
+      errors.push(
+        `${tag}: duración de ${durationMs} ms supera el máximo permitido (${maxSceneDurationMs} ms).`
+      );
     }
   }
 
