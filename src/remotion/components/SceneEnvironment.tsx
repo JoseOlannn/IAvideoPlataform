@@ -581,6 +581,7 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
       break;
     case "static":
     default:
+      camScale = baseShotScale * interpolate(progress, [0, 1], [1.0, 1.035]);
       break;
   }
 
