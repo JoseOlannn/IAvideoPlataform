@@ -1,0 +1,431 @@
+import React from "react";
+import { spring, useVideoConfig } from "remotion";
+import type { SceneCharacter } from "../../types/video";
+
+const INK = "#111827";
+const STROKE = 9;
+
+type StickCharacterProps = {
+  character: SceneCharacter;
+  sceneFrame: number;
+  isSpeaking: boolean;
+};
+
+function hashSeed(input: string): number {
+  let hash = 0;
+  for (let i = 0; i < input.length; i += 1) {
+    hash = (hash * 31 + input.charCodeAt(i)) % 997;
+  }
+  return hash;
+}
+
+export function resolveCanvasCoord(value: number, totalPx: number): number {
+  if (value <= 100) {
+    return (value / 100) * totalPx;
+  }
+  return value;
+}
+
+export const StickCharacter: React.FC<StickCharacterProps> = ({
+  character,
+  sceneFrame,
+  isSpeaking,
+}) => {
+  const { fps } = useVideoConfig();
+  const seed = hashSeed(character.id || "char");
+
+  const px = resolveCanvasCoord(character.x, 1080);
+  const py = resolveCanvasCoord(character.y, 1920);
+  const baseScale = character.scale || 1;
+
+  const entrance = spring({
+    frame: sceneFrame,
+    fps,
+    config: { damping: 14, stiffness: 170, mass: 0.7 },
+  });
+  const enterScale = 0.92 + entrance * 0.08;
+
+  const breathY = Math.sin((sceneFrame + seed * 0.3) * 0.11) * 2.5;
+  const walkPhase = (sceneFrame + seed) * 0.22;
+  const isWalking = character.pose === "walking";
+  const walkBounce = isWalking ? Math.abs(Math.sin(walkPhase)) * -10 : 0;
+
+  // Parpadeo determinista cada ~100 frames (4 frames cerrado)
+  const blinkCycle = (sceneFrame + seed * 7) % 102;
+  const isBlinking = character.expression !== "shocked" && blinkCycle >= 98;
+
+  // Animación de habla sutil
+  const mouthOpen = isSpeaking ? Math.abs(Math.sin(sceneFrame * 0.65)) : 0;
+  const headTilt = isSpeaking
+    ? Math.sin(sceneFrame * 0.28 + seed) * 2.4
+    : character.expression === "thinking"
+      ? -6
+      : 0;
+  const headBob = isSpeaking ? Math.abs(Math.sin(sceneFrame * 0.52)) * -2.5 : 0;
+
+  const width = 260;
+  const height = 400;
+
+  const renderLegs = () => {
+    if (character.pose === "sitting") {
+      return (
+        <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+          {/* Banquito minimalista */}
+          <rect x="86" y="294" width="88" height="14" rx="7" fill="#94A3B8" stroke={INK} strokeWidth="6" />
+          <line x1="98" y1="308" x2="90" y2="366" strokeWidth="7" />
+          <line x1="162" y1="308" x2="170" y2="366" strokeWidth="7" />
+          {/* Piernas dobladas */}
+          <polyline points="116,282 114,306 164,306 168,366" />
+          <polyline points="144,282 148,314 190,314 196,366" />
+        </g>
+      );
+    }
+
+    if (isWalking) {
+      const stride = Math.sin(walkPhase) * 28;
+      const liftA = Math.max(0, -Math.cos(walkPhase)) * 14;
+      const liftB = Math.max(0, Math.cos(walkPhase)) * 14;
+      return (
+        <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+          <polyline points={`116,278 ${120 - stride * 0.5},324 ${118 - stride},${366 - liftA}`} />
+          <polyline points={`144,278 ${140 + stride * 0.5},324 ${142 + stride},${366 - liftB}`} />
+        </g>
+      );
+    }
+
+    return (
+      <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+        <polyline points="116,278 112,324 106,366" />
+        <polyline points="144,278 148,324 154,366" />
+      </g>
+    );
+  };
+
+  const renderArms = () => {
+    const swing = isWalking ? Math.sin(walkPhase) * 24 : 0;
+
+    switch (character.pose) {
+      case "pointing":
+        return (
+          <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+            {/* Brazo izquierdo relajado */}
+            <polyline points="94,186 74,230 82,262" />
+            {/* Brazo derecho señalando */}
+            <polyline points="166,184 202,168 242,158" />
+          </g>
+        );
+      case "hands_up":
+        return (
+          <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <polyline points="92,182 58,142 64,96" />
+            <polyline points="168,182 202,142 196,96" />
+          </g>
+        );
+      case "walking":
+        return (
+          <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <polyline points={`94,186 ${78 + swing * 0.5},228 ${86 + swing},264`} />
+            <polyline points={`166,186 ${182 - swing * 0.5},228 ${174 - swing},264`} />
+          </g>
+        );
+      case "sitting":
+        return (
+          <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <polyline points="94,192 80,236 116,256" />
+            <polyline points="166,192 184,232 152,254" />
+          </g>
+        );
+      case "idle":
+      default:
+        return (
+          <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+            {character.expression === "thinking" ? (
+              <>
+                <polyline points="94,186 78,228 96,262" />
+                <polyline points="166,186 190,210 156,144" />
+              </>
+            ) : (
+              <>
+                <polyline points="94,186 76,228 84,264" />
+                <polyline points="166,186 184,228 176,264" />
+              </>
+            )}
+          </g>
+        );
+    }
+  };
+
+  const renderOutfit = () => {
+    switch (character.outfit) {
+      case "doctor":
+        return (
+          <g>
+            {/* Bata blanca */}
+            <ellipse cx="130" cy="222" rx="42" ry="64" fill="#FFFFFF" stroke={INK} strokeWidth={STROKE} />
+            {/* Cuello V celeste */}
+            <polygon points="116,162 144,162 130,204" fill="#0EA5E9" />
+            <line x1="130" y1="204" x2="130" y2="284" stroke={INK} strokeWidth="4" />
+            {/* Cruz roja en bolsillo */}
+            <rect x="142" y="206" width="16" height="6" rx="2" fill="#EF4444" />
+            <rect x="147" y="201" width="6" height="16" rx="2" fill="#EF4444" />
+            <ellipse cx="130" cy="222" rx="42" ry="64" fill="none" stroke={INK} strokeWidth={STROKE} />
+          </g>
+        );
+      case "suit":
+        return (
+          <g>
+            {/* Saco marino */}
+            <ellipse cx="130" cy="222" rx="42" ry="64" fill="#1E293B" stroke={INK} strokeWidth={STROKE} />
+            {/* Camisa blanca */}
+            <polygon points="114,161 146,161 130,214" fill="#F8FAFC" />
+            {/* Corbata carmesí */}
+            <polygon points="126,164 134,164 137,208 130,224 123,208" fill="#DC2626" />
+            <ellipse cx="130" cy="222" rx="42" ry="64" fill="none" stroke={INK} strokeWidth={STROKE} />
+          </g>
+        );
+      case "street":
+        return (
+          <g>
+            {/* Sudadera urbana */}
+            <ellipse cx="130" cy="222" rx="42" ry="64" fill="#334155" stroke={INK} strokeWidth={STROKE} />
+            {/* Franja deportiva */}
+            <rect x="90" y="216" width="80" height="16" fill="#FACC15" opacity="0.95" />
+            {/* Cordones de hoodie */}
+            <line x1="120" y1="164" x2="117" y2="200" stroke="#F8FAFC" strokeWidth="4" strokeLinecap="round" />
+            <line x1="140" y1="164" x2="143" y2="200" stroke="#F8FAFC" strokeWidth="4" strokeLinecap="round" />
+            <ellipse cx="130" cy="222" rx="42" ry="64" fill="none" stroke={INK} strokeWidth={STROKE} />
+          </g>
+        );
+      case "casual":
+      default:
+        return (
+          <g>
+            <ellipse cx="130" cy="222" rx="42" ry="64" fill="#FFFFFF" stroke={INK} strokeWidth={STROKE} />
+            <path d="M98,200 Q130,212 162,200" stroke="#3B82F6" strokeWidth="5" fill="none" strokeLinecap="round" opacity="0.85" />
+          </g>
+        );
+    }
+  };
+
+  const renderAccessoryTorso = () => {
+    if (character.accessory === "chain") {
+      return (
+        <g>
+          <path d="M108,168 Q130,208 152,168" fill="none" stroke="#FACC15" strokeWidth="6" strokeLinecap="round" />
+          <circle cx="130" cy="194" r="9" fill="#FACC15" stroke="#B45309" strokeWidth="3" />
+        </g>
+      );
+    }
+    if (character.accessory === "stethoscope") {
+      return (
+        <g>
+          <path d="M110,162 Q106,204 130,208 Q154,204 150,162" fill="none" stroke="#334155" strokeWidth="5" strokeLinecap="round" />
+          <line x1="130" y1="208" x2="130" y2="232" stroke="#334155" strokeWidth="5" strokeLinecap="round" />
+          <circle cx="130" cy="238" r="9" fill="#CBD5E1" stroke={INK} strokeWidth="3" />
+        </g>
+      );
+    }
+    return null;
+  };
+
+  const renderAccessoryHead = () => {
+    if (character.accessory === "glasses") {
+      return (
+        <g fill="rgba(186,230,253,0.35)" stroke={INK} strokeWidth="4.5">
+          <rect x="97" y="92" width="26" height="20" rx="5" />
+          <rect x="137" y="92" width="26" height="20" rx="5" />
+          <line x1="123" y1="101" x2="137" y2="101" />
+        </g>
+      );
+    }
+    if (character.accessory === "hat") {
+      return (
+        <g>
+          <path d="M84,78 Q130,28 176,78 Z" fill="#1E293B" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+          <rect x="74" y="72" width="112" height="14" rx="7" fill="#1E293B" stroke={INK} strokeWidth="5" />
+          <rect x="94" y="64" width="72" height="8" rx="3" fill="#FACC15" />
+        </g>
+      );
+    }
+    return null;
+  };
+
+  const renderFace = () => {
+    const leftEyeX = 113;
+    const rightEyeX = 147;
+    const eyeY = 102;
+
+    const renderEyes = () => {
+      if (isBlinking) {
+        return (
+          <g stroke={INK} strokeWidth="5" strokeLinecap="round">
+            <line x1={leftEyeX - 7} y1={eyeY} x2={leftEyeX + 7} y2={eyeY} />
+            <line x1={rightEyeX - 7} y1={eyeY} x2={rightEyeX + 7} y2={eyeY} />
+          </g>
+        );
+      }
+      if (character.expression === "shocked") {
+        return (
+          <g>
+            <circle cx={leftEyeX} cy={eyeY} r="9" fill="#FFFFFF" stroke={INK} strokeWidth="4" />
+            <circle cx={leftEyeX} cy={eyeY} r="3.5" fill={INK} />
+            <circle cx={rightEyeX} cy={eyeY} r="9" fill="#FFFFFF" stroke={INK} strokeWidth="4" />
+            <circle cx={rightEyeX} cy={eyeY} r="3.5" fill={INK} />
+          </g>
+        );
+      }
+      if (character.expression === "happy") {
+        return (
+          <g stroke={INK} strokeWidth="5" strokeLinecap="round" fill="none">
+            <path d={`M${leftEyeX - 7},${eyeY + 2} Q${leftEyeX},${eyeY - 8} ${leftEyeX + 7},${eyeY + 2}`} />
+            <path d={`M${rightEyeX - 7},${eyeY + 2} Q${rightEyeX},${eyeY - 8} ${rightEyeX + 7},${eyeY + 2}`} />
+          </g>
+        );
+      }
+      if (character.expression === "sad") {
+        return (
+          <g>
+            <circle cx={leftEyeX} cy={eyeY + 3} r="5.5" fill={INK} />
+            <circle cx={rightEyeX} cy={eyeY + 3} r="5.5" fill={INK} />
+            {/* Lágrima sutil */}
+            <path d={`M${rightEyeX + 6},${eyeY + 12} Q${rightEyeX + 10},${eyeY + 20} ${rightEyeX + 6},${eyeY + 24} Q${rightEyeX + 2},${eyeY + 20} ${rightEyeX + 6},${eyeY + 12} Z`} fill="#38BDF8" />
+          </g>
+        );
+      }
+      return (
+        <g fill={INK}>
+          <circle cx={leftEyeX} cy={eyeY} r="5.5" />
+          <circle cx={rightEyeX} cy={eyeY} r="5.5" />
+        </g>
+      );
+    };
+
+    const renderBrows = () => {
+      switch (character.expression) {
+        case "angry":
+          return (
+            <g stroke={INK} strokeWidth="5" strokeLinecap="round">
+              <line x1="101" y1="84" x2="122" y2="93" />
+              <line x1="159" y1="84" x2="138" y2="93" />
+            </g>
+          );
+        case "shocked":
+          return (
+            <g stroke={INK} strokeWidth="4.5" strokeLinecap="round" fill="none">
+              <path d="M103,84 Q113,74 123,84" />
+              <path d="M137,84 Q147,74 157,84" />
+            </g>
+          );
+        case "sad":
+          return (
+            <g stroke={INK} strokeWidth="4.5" strokeLinecap="round">
+              <line x1="102" y1="90" x2="121" y2="83" />
+              <line x1="158" y1="90" x2="139" y2="83" />
+            </g>
+          );
+        case "thinking":
+          return (
+            <g stroke={INK} strokeWidth="4.5" strokeLinecap="round">
+              <line x1="103" y1="88" x2="122" y2="88" />
+              <line x1="138" y1="85" x2="157" y2="79" />
+            </g>
+          );
+        default:
+          return null;
+      }
+    };
+
+    const renderMouth = () => {
+      if (isSpeaking && mouthOpen > 0.22) {
+        return (
+          <ellipse
+            cx="130"
+            cy="128"
+            rx={11}
+            ry={4 + mouthOpen * 9}
+            fill={INK}
+          />
+        );
+      }
+
+      switch (character.expression) {
+        case "happy":
+          return (
+            <path d="M112,123 Q130,141 148,123" stroke={INK} strokeWidth="5" strokeLinecap="round" fill="none" />
+          );
+        case "angry":
+          return (
+            <path d="M115,134 Q130,122 145,134" stroke={INK} strokeWidth="5" strokeLinecap="round" fill="none" />
+          );
+        case "shocked":
+          return (
+            <ellipse cx="130" cy="130" rx="9" ry="12" fill={INK} />
+          );
+        case "sad":
+          return (
+            <path d="M114,135 Q130,123 146,135" stroke={INK} strokeWidth="5" strokeLinecap="round" fill="none" />
+          );
+        case "thinking":
+          return (
+            <line x1="120" y1="129" x2="142" y2="126" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+          );
+        case "neutral":
+        default:
+          return (
+            <line x1="118" y1="128" x2="142" y2="128" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+          );
+      }
+    };
+
+    return (
+      <g>
+        {renderBrows()}
+        {renderEyes()}
+        {renderMouth()}
+      </g>
+    );
+  };
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: px,
+        top: py,
+        width,
+        height,
+        transform: `translate(-50%, -92%) scale(${baseScale * enterScale}) ${character.flipX ? "scaleX(-1)" : ""}`,
+        transformOrigin: "50% 92%",
+        pointerEvents: "none",
+      }}
+    >
+      <svg
+        width={width}
+        height={height}
+        viewBox="0 0 260 400"
+        style={{ overflow: "visible" }}
+      >
+        {/* Sombra de contacto en el suelo */}
+        <ellipse cx="130" cy="368" rx="64" ry="14" fill="rgba(15, 23, 42, 0.2)" />
+
+        <g transform={`translate(0, ${walkBounce})`}>
+          {renderLegs()}
+
+          {/* Torso y brazos con respiración */}
+          <g transform={`translate(0, ${breathY})`}>
+            {renderArms()}
+            {renderOutfit()}
+            {renderAccessoryTorso()}
+
+            {/* Cabeza */}
+            <g transform={`translate(0, ${headBob}) rotate(${headTilt}, 130, 148)`}>
+              <circle cx="130" cy="108" r="48" fill="#FFFFFF" stroke={INK} strokeWidth={STROKE} />
+              {renderFace()}
+              {renderAccessoryHead()}
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+  );
+};
