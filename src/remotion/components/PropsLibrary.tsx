@@ -228,7 +228,15 @@ function renderPropSvg(prop: SceneProp, sceneFrame: number): React.ReactNode {
           <rect x="10" y="12" width="200" height="66" rx="12" fill="#FFFFFF" stroke="#0284C7" strokeWidth="7" />
           <rect x="26" y="28" width="34" height="14" rx="3" fill="#EF4444" />
           <rect x="36" y="18" width="14" height="34" rx="3" fill="#EF4444" />
-          <text x="130" y="54" textAnchor="middle" fontSize="24" fontWeight="900" fill="#0F172A" fontFamily="sans-serif">
+          <text
+            x="132"
+            y="53"
+            textAnchor="middle"
+            fontSize={(prop.label || "URGENCIAS").length > 8 ? 18 : 24}
+            fontWeight="900"
+            fill="#0F172A"
+            fontFamily="sans-serif"
+          >
             {prop.label || "URGENCIAS"}
           </text>
         </svg>

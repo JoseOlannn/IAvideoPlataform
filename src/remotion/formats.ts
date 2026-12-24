@@ -117,8 +117,8 @@ export function getLayoutMetrics(width: number, height: number): LayoutMetrics {
     captionMaxWidth: 960,
     characterScaleMultiplier: 1.72,
     bubbleMaxWidth: 620,
-    bubbleOffsetY: 540,
-    bubbleMinTop: 390,
+    bubbleOffsetY: 740,
+    bubbleMinTop: 340,
     calloutTop: 318,
   };
 }
