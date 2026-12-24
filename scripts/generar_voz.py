@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Genera audio local (.mp3), normalización loudnorm, subtitles.srt y timestamps.json con edge-tts (gratis)."""
+"""Genera audio local (.mp3), normalización loudnorm, subtitles.srt, timestamps.json y script_cues.json con edge-tts (gratis).
+
+Soporta directivas inline en el guion (nunca se leen en voz alta):
+- [PAUSA] o [PAUSA: 600ms] / [PAUSA: 0.6s]
+- [BANNER: texto]
+- [SFX: nombre]
+- [MUSICA: tension|calma|epica|curiosidad|...]
+"""
 
 from __future__ import annotations
 
@@ -12,13 +19,21 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import wave
 from pathlib import Path
 from typing import Any
 
 import edge_tts
 
 DEFAULT_VOICE = "es-MX-JorgeNeural"
+DEFAULT_PAUSE_MS = 450
+SAMPLE_RATE = 44100
 SLUG_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+DIRECTIVE_PATTERN = re.compile(
+    r"\[(PAUSA|BANNER|SFX|MUSICA)(?:\s*:\s*([^\]]*))?\]",
+    re.IGNORECASE,
+)
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -55,7 +70,7 @@ def normalize_audio_loudness(audio_path: Path) -> bool:
         "-af",
         "loudnorm=I=-16:TP=-1.5:LRA=11",
         "-ar",
-        "44100",
+        str(SAMPLE_RATE),
         "-b:a",
         "192k",
         str(tmp_path),
@@ -80,6 +95,62 @@ def normalize_audio_loudness(audio_path: Path) -> bool:
             except OSError:
                 pass
     return False
+
+
+def parse_pause_ms(raw: str | None) -> int:
+    if not raw or not raw.strip():
+        return DEFAULT_PAUSE_MS
+    val = raw.strip().lower()
+    m_ms = re.match(r"^(\d+(?:\.\d+)?)\s*ms$", val)
+    if m_ms:
+        return max(100, min(4000, round(float(m_ms.group(1)))))
+    m_s = re.match(r"^(\d+(?:\.\d+)?)\s*s$", val)
+    if m_s:
+        return max(100, min(4000, round(float(m_s.group(1)) * 1000)))
+    m_num = re.match(r"^(\d+(?:\.\d+)?)$", val)
+    if m_num:
+        n = float(m_num.group(1))
+        return max(100, min(4000, round(n if n >= 20 else n * 1000)))
+    return DEFAULT_PAUSE_MS
+
+
+def parse_script_directives(raw_text: str) -> list[dict[str, Any]]:
+    """Convierte el guion en una secuencia ordenada de tokens hablados y directivas."""
+    tokens: list[dict[str, Any]] = []
+    pos = 0
+    for match in DIRECTIVE_PATTERN.finditer(raw_text):
+        spoken = raw_text[pos : match.start()]
+        spoken_clean = re.sub(r"\s+", " ", spoken).strip()
+        if spoken_clean:
+            tokens.append({"kind": "speech", "text": spoken_clean})
+
+        dtype = match.group(1).upper()
+        dval = (match.group(2) or "").strip()
+        if dtype == "PAUSA":
+            tokens.append({"kind": "pause", "ms": parse_pause_ms(dval)})
+        elif dtype == "BANNER":
+            if dval:
+                tokens.append({"kind": "banner", "value": dval})
+        elif dtype == "SFX":
+            if dval:
+                tokens.append({"kind": "sfx", "value": dval.lower()})
+        elif dtype == "MUSICA":
+            if dval:
+                tokens.append({"kind": "music", "value": dval.lower()})
+        pos = match.end()
+
+    tail = re.sub(r"\s+", " ", raw_text[pos:]).strip()
+    if tail:
+        tokens.append({"kind": "speech", "text": tail})
+
+    # Compactar silencios consecutivos sumando duración
+    compacted: list[dict[str, Any]] = []
+    for tok in tokens:
+        if tok["kind"] == "pause" and compacted and compacted[-1]["kind"] == "pause":
+            compacted[-1]["ms"] = min(4000, compacted[-1]["ms"] + tok["ms"])
+        else:
+            compacted.append(tok)
+    return compacted
 
 
 def format_srt_time(ms: int) -> str:
@@ -139,6 +210,58 @@ def measure_duration_ms(audio_path: Path, words: list[dict[str, Any]]) -> int:
     return 1000
 
 
+def decode_mp3_to_pcm_bytes(ffmpeg_bin: str, mp3_path: Path, tmp_dir: str, idx: int) -> tuple[bytes, int]:
+    wav_path = Path(tmp_dir) / f"seg_{idx}.wav"
+    cmd = [
+        ffmpeg_bin,
+        "-y",
+        "-v",
+        "error",
+        "-i",
+        str(mp3_path),
+        "-ac",
+        "2",
+        "-ar",
+        str(SAMPLE_RATE),
+        "-c:a",
+        "pcm_s16le",
+        str(wav_path),
+    ]
+    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False, timeout=120)
+    if res.returncode != 0:
+        raise RuntimeError(f"ffmpeg decode chunk falló: {res.stderr.decode('utf-8', errors='replace')}")
+    with wave.open(str(wav_path), "rb") as wf:
+        n_frames = wf.getnframes()
+        raw = wf.readframes(n_frames)
+    dur_ms = round((n_frames / float(SAMPLE_RATE)) * 1000)
+    return raw, dur_ms
+
+
+def write_pcm_to_mp3(
+    ffmpeg_bin: str,
+    pcm_chunks: list[bytes],
+    output_mp3: Path,
+    tmp_dir: str,
+    normalize: bool,
+) -> bool:
+    merged_wav = Path(tmp_dir) / "merged.wav"
+    with wave.open(str(merged_wav), "wb") as wf:
+        wf.setnchannels(2)
+        wf.setsampwidth(2)
+        wf.setframerate(SAMPLE_RATE)
+        for chunk in pcm_chunks:
+            wf.writeframes(chunk)
+
+    cmd = [ffmpeg_bin, "-y", "-v", "error", "-i", str(merged_wav)]
+    if normalize:
+        cmd.extend(["-af", "loudnorm=I=-16:TP=-1.5:LRA=11"])
+    cmd.extend(["-ar", str(SAMPLE_RATE), "-b:a", "192k", str(output_mp3)])
+    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False, timeout=180)
+    if res.returncode != 0:
+        raise RuntimeError(f"ffmpeg encode final falló: {res.stderr.decode('utf-8', errors='replace')}")
+    return normalize
+
+
 async def synthesize(
     text: str,
     voice: str,
@@ -185,9 +308,90 @@ async def synthesize(
     return words
 
 
+def synthesize_with_directives(
+    tokens: list[dict[str, Any]],
+    voice: str,
+    rate: str,
+    pitch: str,
+    audio_path: Path,
+    normalize: bool,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int, str | None, bool]:
+    """Sintetiza fragmentos hablados e inserta silencios exactos vía WAV intermedio."""
+    has_pauses = any(tok["kind"] == "pause" for tok in tokens)
+    speech_tokens = [tok for tok in tokens if tok["kind"] == "speech"]
+    if not speech_tokens:
+        raise ValueError("El guion no contiene texto hablable después de extraer las directivas.")
+
+    cues: list[dict[str, Any]] = []
+    default_music_mood: str | None = None
+    total_pause_ms = 0
+
+    if not has_pauses:
+        # Un solo bloque hablado (sin cortes de silencio): más rápido y 100% compatible
+        joined_text = " ".join(tok["text"] for tok in speech_tokens)
+        words = asyncio.run(synthesize(joined_text, voice, rate, pitch, audio_path))
+        normalized = normalize_audio_loudness(audio_path) if normalize else False
+        total_words = len(words)
+        consumed_words = 0
+        for tok in tokens:
+            if tok["kind"] == "speech":
+                consumed_words += len(tok["text"].split())
+            else:
+                if tok["kind"] == "music" and default_music_mood is None:
+                    default_music_mood = tok["value"]
+                est_idx = min(max(0, total_words - 1), consumed_words)
+                at_ms = int(words[est_idx]["startMs"]) if words else 0
+                cues.append({"type": tok["kind"], "value": tok["value"], "atMs": at_ms})
+        return words, cues, 0, default_music_mood, normalized
+
+    ffmpeg_bin = find_ffmpeg_binary()
+    if not ffmpeg_bin:
+        raise RuntimeError("Se encontró [PAUSA] en el guion pero falta ffmpeg para unir los segmentos.")
+
+    tmp_dir = tempfile.mkdtemp(prefix="iavideo_tts_")
+    try:
+        all_words: list[dict[str, Any]] = []
+        pcm_chunks: list[bytes] = []
+        offset_ms = 0
+        seg_idx = 0
+
+        for tok in tokens:
+            kind = tok["kind"]
+            if kind == "speech":
+                seg_mp3 = Path(tmp_dir) / f"seg_{seg_idx}.mp3"
+                seg_words = asyncio.run(synthesize(tok["text"], voice, rate, pitch, seg_mp3))
+                pcm, seg_dur_ms = decode_mp3_to_pcm_bytes(ffmpeg_bin, seg_mp3, tmp_dir, seg_idx)
+                for w in seg_words:
+                    all_words.append(
+                        {
+                            "word": w["word"],
+                            "startMs": int(w["startMs"]) + offset_ms,
+                            "endMs": int(w["endMs"]) + offset_ms,
+                        }
+                    )
+                pcm_chunks.append(pcm)
+                offset_ms += seg_dur_ms
+                seg_idx += 1
+            elif kind == "pause":
+                pause_ms = int(tok["ms"])
+                n_frames = max(1, round((pause_ms / 1000.0) * SAMPLE_RATE))
+                pcm_chunks.append(b"\x00" * (n_frames * 4))  # stereo 16-bit
+                offset_ms += pause_ms
+                total_pause_ms += pause_ms
+            else:
+                if kind == "music" and default_music_mood is None:
+                    default_music_mood = tok["value"]
+                cues.append({"type": kind, "value": tok["value"], "atMs": offset_ms})
+
+        applied_norm = write_pcm_to_mp3(ffmpeg_bin, pcm_chunks, audio_path, tmp_dir, normalize)
+        return all_words, cues, total_pause_ms, default_music_mood, applied_norm
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Genera audio.mp3 (normalizado), subtitles.srt y timestamps.json con edge-tts."
+        description="Genera audio.mp3 (normalizado), subtitles.srt, timestamps.json y script_cues.json con edge-tts."
     )
     parser.add_argument("--slug", required=True, help="Identificador único del proyecto (slug).")
     parser.add_argument(
@@ -223,8 +427,8 @@ def main() -> int:
         print(f"Error: No se encontró el archivo de texto: {text_path}", file=sys.stderr)
         return 1
 
-    text = text_path.read_text(encoding="utf-8-sig").strip()
-    if not text:
+    raw_text = text_path.read_text(encoding="utf-8-sig").strip()
+    if not raw_text:
         print("Error: El archivo de texto está vacío.", file=sys.stderr)
         return 1
 
@@ -233,16 +437,18 @@ def main() -> int:
     audio_path = out_dir / "audio.mp3"
     timestamps_path = out_dir / "timestamps.json"
     srt_path = out_dir / "subtitles.srt"
+    cues_path = out_dir / "script_cues.json"
+
+    tokens = parse_script_directives(raw_text)
 
     try:
-        words = asyncio.run(
-            synthesize(
-                text=text,
-                voice=args.voice,
-                rate=args.rate,
-                pitch=args.pitch,
-                audio_path=audio_path,
-            )
+        words, cues, total_pause_ms, default_music_mood, normalized = synthesize_with_directives(
+            tokens=tokens,
+            voice=args.voice,
+            rate=args.rate,
+            pitch=args.pitch,
+            audio_path=audio_path,
+            normalize=not args.no_normalize,
         )
     except Exception as exc:
         print(f"Error al generar audio con edge-tts: {exc}", file=sys.stderr)
@@ -252,10 +458,6 @@ def main() -> int:
         print("Error: audio.mp3 no se generó o quedó vacío.", file=sys.stderr)
         return 1
 
-    normalized = False
-    if not args.no_normalize:
-        normalized = normalize_audio_loudness(audio_path)
-
     write_srt(words, srt_path)
     duration_ms = measure_duration_ms(audio_path, words)
     payload = {
@@ -264,10 +466,22 @@ def main() -> int:
         "durationMs": duration_ms,
         "wordCount": len(words),
         "normalized": normalized,
+        "totalPauseMs": total_pause_ms,
         "words": words,
     }
     timestamps_path.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+    cues_payload = {
+        "slug": slug,
+        "defaultMusicMood": default_music_mood,
+        "pausesMs": total_pause_ms,
+        "cues": cues,
+    }
+    cues_path.write_text(
+        json.dumps(cues_payload, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
 
@@ -277,6 +491,10 @@ def main() -> int:
         "audioPath": f"/proyectos/{slug}/audio.mp3",
         "captionsPath": f"/proyectos/{slug}/timestamps.json",
         "srtPath": f"/proyectos/{slug}/subtitles.srt",
+        "cuesPath": f"/proyectos/{slug}/script_cues.json",
+        "defaultMusicMood": default_music_mood,
+        "cuesCount": len(cues),
+        "totalPauseMs": total_pause_ms,
         "normalized": normalized,
         "durationMs": duration_ms,
         "wordCount": len(words),
