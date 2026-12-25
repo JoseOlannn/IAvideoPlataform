@@ -1,36 +1,18 @@
 ---
 name: camara-y-transiciones
-description: Define movimientos de cámara (zoom constante por defecto, paneos, push-in y shake en tensión) y transiciones sincronizadas con SFX para sostener retención.
+description: Aplica push-in constante (1.0 -> 1.08), alterna planos medio/closeup/extreme_closeup, limita planos lejanos a <=2 s y sincroniza cortes con SFX (STYLE.md v4.0).
 ---
 
-# Skill: `camara-y-transiciones`
+# Skill: `camara-y-transiciones` (Sistema 4.0)
 
-## Entradas
-- Storyboard por escena (`director-visual`).
-- Nivel de tensión y marcas `[SFX: ...]` del guion.
+## Reglas 4.0 Obligatorias
+1. **Push-in constante**: por defecto (`static` o `push_in_lento`) la cámara acerca suavemente (`1.0 → 1.08`) hacia el sujeto.
+2. **Escalas de plano (`SHOT_SCALE` 4.0)**:
+   - `establishing` (`1.0×`) y `wide` (`1.04×`): **máximo `2 000 ms`**.
+   - `medium` (`1.14×`), `closeup` (`1.26×`) y `extreme_closeup` (`1.40×`, foco en rostro/torso): cortes obligatorios cada **2 – 3 s**.
+3. **Movimientos y transiciones**: `zoom_in`, `zoom_out`, `pan_left`, `pan_right`, `push_in_lento`, `shake_suave` (en tensión), `orbit_drift`; transiciones `hard_cut` en giros, `flash_white` en impactos, `cross_dissolve` / `slide_left` estándar, con `whoosh`/`impact` sincronizado.
 
-## Salidas
-- `camera_motion`, `shot_type`, `transition` y `sfx_cue` de transición en `scenes.json`.
-
-## Procedimiento
-1. **Movimientos de cámara (`camera_motion`, catálogo cerrado)**:
-   - `static` → **zoom lento respiratorio por defecto** (`1.0 → 1.035`); nunca deja la imagen muerta.
-   - `push_in_lento` → revela tensión o dato importante (`1.0 → 1.07`).
-   - `zoom_in` → énfasis dramático o impacto (`1.0 → 1.12`).
-   - `zoom_out` → revelación de escala global (`1.12 → 1.0`).
-   - `pan_left` / `pan_right` → recorrido por locación amplia.
-   - `shake_suave` → impactos, frenazos, alarmas o picos de tensión.
-   - `orbit_drift` → planos espaciales o científicos.
-2. **Escala de plano (`shot_type`)**: alterna `establishing`, `wide`, `medium`, `closeup`, `extreme_closeup` entre escenas vecinas para dar sensación de edición real.
-3. **Transiciones (`transition`)**:
-   - `cross_dissolve` / `fade` (`6–8 frames`): flujo narrativo estándar.
-   - `hard_cut`: giros abruptos o impactos.
-   - `flash_white`: recuerdos, frenazo o revelación fuerte.
-   - `slide_left` / `zoom_in`: saltos de tiempo o cambio de locación.
-4. **Audio de corte**: sincroniza `whoosh` en cambios de escena, `impact` en `hard_cut`/`flash_white`, y `golpe_banner` al aparecer cada `TopBanner`.
-
-## Checklist de calidad
-- [ ] ¿Ninguna escena queda visualmente congelada por `> 3 s`?
-- [ ] ¿Se alternan movimientos de cámara y tipos de plano entre escenas seguidas?
-- [ ] ¿Los giros usan `hard_cut` o `flash_white` + `impact`?
-- [ ] ¿Cada cambio de locación lleva transición limpia y whoosh sincronizado?
+## Checklist
+- [ ] ¿Ningún plano `wide`/`establishing` supera `2 000 ms`?
+- [ ] ¿Se alterna `medium` / `closeup` / `extreme_closeup` con cortes cada `2–3 s`?
+- [ ] ¿Los giros usan `hard_cut`/`flash_white` + `shake_suave` + SFX?

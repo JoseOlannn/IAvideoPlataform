@@ -1,40 +1,32 @@
 ---
 name: director-visual
-description: Convierte un guion con marcas en un storyboard plano por plano siguiendo STYLE.md v3.0: regla del silencio, cambio visual cada 2-3 s, protagonista consistente y continuidad de color.
+description: Convierte un guion en storyboard 4.0 de escala grande: máximo 3 elementos, sujeto 55-75%, cortes a detalle cada 2-3 s, plano general <=2 s y legibilidad de miniatura.
 ---
 
-# Skill: `director-visual`
+# Skill: `director-visual` (Sistema 4.0)
 
 ## Entradas
-- `public/proyectos/<slug>/script.txt`
-- `public/proyectos/<slug>/timestamps.json` y `script_cues.json`
-- Contrato visual `STYLE.md` v3.0.
+- `script.txt`, `timestamps.json`, `script_cues.json` y [`STYLE.md`](../../../STYLE.md) v4.0.
 
 ## Salidas
-- Plan de storyboard escena por escena (listo para materializar en `public/proyectos/<slug>/scenes.json` junto con `disenador-escenas`, `personajes`, `subtitulos-y-banners` y `camara-y-transiciones`).
+- `storyboard.compact.json` (Modo Eco) o `scenes.json` listo para `validate_scenes.mjs --strict-rhythm`.
 
-## Procedimiento
-1. **Regla de oro**: cada escena **debe entenderse con el audio silenciado**. Si al mutear el video no se entiende qué pasa, falta una locación clara, un prop, un banner o una emoción evidente.
-2. **Cadencia de corte (`2–3.5 s`)**: divide `timestamps.json` alineando cada cambio de escena con pausas o inicios de frase.
-   - Objetivo: cambio visual cada `2 000–3 500 ms`.
-   - Prohibida cualquier escena estática `> 3 000 ms`.
-   - Ninguna escena supera `4 500 ms` en modo `--strict-rhythm` (o `6 000 ms` estándar).
-3. **Ficha obligatoria por escena**:
-   - `background_id` (del catálogo cerrado de `STYLE.md`).
-   - `props_json` (capas `back`/`mid`/`front`, animaciones y zonas seguras).
-   - `characters_json` (outfit fijo del protagonista, edad, expresión, pose, `scale >= 0.98`).
-   - `banner_text` (≤ 6 palabras) + `banner_style` (`default|info|alert|money|time`).
-   - `motion_graphic` opcional (tarjeta 85 % ancho, máximo 2 datos).
-   - `camera_motion`, `transition`, `effect_id`, `lighting`, `shot_type`.
-   - `sfx_cue` alineado a `[SFX: ...]` o al corte.
-4. **Continuidad de personajes**:
-   - Define **un solo protagonista** (mismo `id`, `outfit`, `hair_style`, `hair_color`, `age_stage`, `accessory`) para todo el video.
-   - Solo agrega personajes secundarios si el guion los menciona o la acción exige interacción.
-5. **Continuidad cromática**: mantén coherencia de `lighting` (`cold`, `warm`, `dramatic`, `alert`, `neutral`) entre escenas vecinas y reserva cambios bruscos (`flash_white` / `hard_cut` / `alert`) para giros narrativos.
+## Reglas 4.0 Obligatorias
+1. **Menos elementos, más grandes (máximo 3 por escena)**:
+   - Combinación ideal: **1 personaje + 1 prop héroe gigante + 1 banner** *(o 1 personaje + 1 tarjeta de datos 90 % + 1 banner)*.
+   - Si en miniatura de celular no se entiende en 0.5 s qué pasa, **reház la escena más grande y simple**.
+2. **Sujeto llena el encuadre**:
+   - Personaje parlante **≥ 50 %** del alto (`scale >= 0.98`, ideal `1.08–1.30`).
+   - Prop clave (`tierra`, `cerebro`, `reloj`, `camilla`, etc.) **≥ 60 %** del ancho (`scale >= 0.94`), recortado por el borde si aporta drama.
+3. **Ritmo rápido y planos cerrados**:
+   - Alterna `medium`, `closeup` y `extreme_closeup` cada **2 – 3 s** (`max 3 200 ms` en `--strict-rhythm`).
+   - **`wide` / `establishing` nunca `> 2 000 ms`**.
+4. **Regla del silencio y continuidad**:
+   - Cada escena se entiende muteada.
+   - Mismo protagonista (`id`, `outfit`, `accessory`, `age_stage`, `hair_style`) de principio a fin.
 
-## Checklist de calidad
-- [ ] ¿Cada escena se entiende sin escuchar la voz?
-- [ ] ¿Hay un cambio visual cada `2–3 s` sin planos muertos?
-- [ ] ¿La duración va de `0 ms` a `durationMs` (±500 ms) sin huecos ni traslapes?
-- [ ] ¿El protagonista mantiene apariencia consistente en todo el video?
-- [ ] ¿Cada escena usa una combinación distinta de locación/ángulo/prop/emoción (sin sensación de diapositiva repetida)?
+## Checklist
+- [ ] ¿Ninguna escena supera **3 elementos visuales**?
+- [ ] ¿Todo plano `wide`/`establishing` dura `<= 2 000 ms`?
+- [ ] ¿Los cortes ocurren cada `2–3 s` (`<= 3 200 ms`)?
+- [ ] ¿Se entiende cada escena al verla en miniatura de celular?

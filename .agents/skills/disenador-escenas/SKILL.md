@@ -1,34 +1,27 @@
 ---
 name: disenador-escenas
-description: Construye locaciones 2.5D por capas con parallax y selecciona props SVG animados del catálogo cerrado de STYLE.md v3.0.
+description: Selecciona locaciones con desenfoque DOF de fondo y 1 prop héroe gigante (>=60% del ancho) del catálogo cerrado de STYLE.md v4.0 (26 props incl. tierra y cerebro).
 ---
 
-# Skill: `disenador-escenas`
+# Skill: `disenador-escenas` (Sistema 4.0)
 
 ## Entradas
-- Storyboard por escena (de `director-visual`).
-- Catálogo de `STYLE.md` v3.0 (14 locaciones canónicas + 24 props).
+- Storyboard por escena (`director-visual`).
 
 ## Salidas
-- Campos `background_id`, `lighting`, `effect_id` y `props_json` por cada escena en `scenes.json`.
+- `background_id`, `lighting`, `effect_id` y `props_json` (máximo 1 prop héroe cuando acompaña personaje + banner/tarjeta).
 
-## Procedimiento
-1. **Elige la locación del catálogo cerrado** (14 canónicas):
-   - Salud/drama: `hospital_exterior_noche`, `urgencias`, `quirofano`, `clinica_rural`.
-   - Vida cotidiana/trabajo: `casa_cocina`, `recamara`, `oficina`, `sala_juntas`, `aula`, `rancho`, `calle_noche`.
-   - Ciencia/escala global: `espacio`, `ciudad`, `oceano` (más alias científicos `earth_space_spin`, `earth_sudden_brake`, `earth_oceans_poles`, `earth_day_night_split`, `city_inertia_storm`, `space_lab`, `chalk_physics`).
-2. **Estructura en 3 capas parallax**:
-   - `back` (`0.55×`): ventanas, letreros, reloj, calendario, mapa, avión lejano.
-   - `mid` (`1.0×`): camilla, escritorio, mesa, cama, laptop, autos, olas, frascos, monitor ECG.
-   - `front` (`1.3×`): elementos de primer plano o atmósfera (`floating_particles`, `speed_lines`).
-3. **Props SVG del catálogo (24)**:
-   `camilla`, `monitor_ecg`, `reloj`, `calendario`, `telefono`, `laptop`, `escritorio`, `lampara`, `puerta`, `ventana`, `ventana_barrotes`, `camioneta`, `helicoptero`, `avion`, `cama`, `mesa`, `titulo_enmarcado`, `frascos`, `frascos_rx`, `jeringa`, `letreros`, `letrero_hospital`, `autos`, `olas`, `mapa`.
-4. **Animación de entrada / vida**: asigna `animate` (`float`, `blink`, `pulse`, `enter_left`, `enter_right`) a los props clave para reforzar el ritmo visual.
-5. **Zonas seguras**: todo prop debe ubicarse dentro de **`x: 6..94`**, **`y: 12..88`**, sin tapar subtítulos (`y > 80` centrado) ni la cara del personaje.
-6. **Prohibido**: fondos vacíos con un solo objeto flotando. Combina locación + mínimo 1–2 props narrativos coherentes.
+## Reglas 4.0 Obligatorias
+1. **Prop clave gigante (≥ 60 % del ancho)**:
+   - `PropsLibrary` normaliza `scale: 1.0` a **`64 %`** del ancho del lienzo (`691 px` en `1080 px`).
+   - Usa **`scale >= 0.94`** (recomendado `1.0–1.25`). Está permitido recortarlo parcialmente en el borde (`x: 0..100`, `y: 14..86`) para composición cinematográfica.
+   - Prohibidos objetos chiquitos flotando en el centro.
+2. **Fondo desenfocado/atenuado**: `SceneEnvironment` aplica DOF (`blur(3px) brightness(0.76)`) automáticamente al fondo para que el protagonista y el prop héroe destaquen al instante.
+3. **Catálogo cerrado (14 locaciones + 26 props)**:
+   - Nuevos props héroe 4.0: **`tierra`** (globo animado con nubes y ecuador) y **`cerebro`** (cerebro pulsante con impulsos neuronales).
+   - Máximo 1–2 props por escena; respeta siempre el tope de **3 elementos visuales totales**.
 
-## Checklist de calidad
-- [ ] ¿Todas las locaciones y props pertenecen al catálogo cerrado de `STYLE.md`?
-- [ ] ¿Ningún prop queda fuera de `x: 6..94`, `y: 12..88` ni cortado?
-- [ ] ¿Se aprovechan las capas `back`/`mid`/`front` para profundidad 2.5D?
-- [ ] ¿No hay escenas vacías o repetitivas consecutivas?
+## Checklist
+- [ ] ¿Todos los props están en el catálogo de `STYLE.md` v4.0?
+- [ ] ¿Cada prop héroe tiene `scale >= 0.94` (`>= 60 %` del ancho)?
+- [ ] ¿No hay fondos vacíos ni exceso de props compitiendo con el sujeto?

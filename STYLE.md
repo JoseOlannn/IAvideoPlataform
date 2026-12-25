@@ -1,99 +1,71 @@
-# Contrato Visual Único — IAvideo Studio (`STYLE.md` v3.0)
+# Contrato Visual Único — IAvideo Studio (`STYLE.md` v4.0 · Escala Grande)
 
-> **Regla absoluta**: Todo skill (`.agents/skills/*`), componente Remotion (`src/remotion/*`), mezclador (`scripts/audio_engine.py`) y validador (`src/lib/validation/scenes.mjs`, `scripts/validate_scenes.mjs`) **lee y respeta este contrato cerrado**. Nada fuera de catálogo pasa el gate pre-render.
+> **Regla absoluta**: Todo skill, componente Remotion, compilador compacto (`scripts/compile_storyboard.mjs`) y validador (`scripts/validate_scenes.mjs`) **cumple estas reglas de escala de alto impacto**. Prohibidos personajes pequeños, props flotando chiquitos o espacio muerto.
 
 ---
 
-## 1. Formatos y Zonas Seguras (`30 fps`)
+## 1. Reglas de Escala Obligatorias (`1080 × 1920`, `30 fps`)
 
-| Formato | Resolución | Composición | `TopBanner` (`top`) | `AnimatedCaptions` (`bottom`) | Fuente subtítulo | Multiplicador rig | Destino |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| **`9:16`** | `1080 × 1920` | `MainVideo` | `130 px` | `240 px` | `64 px` | `1.72×` | TikTok, Reels, YouTube Shorts |
-| **`16:9`** | `1920 × 1080` | `MainVideoLandscape` | `52 px` | `68 px` | `52 px` | `1.15×` | YouTube estándar |
-| **`1:1`** | `1080 × 1080` | `MainVideoSquare` | `54 px` | `74 px` | `48 px` | `1.10×` | Feed cuadrado |
-
-### Mapa vertical `9:16` (`1080 × 1920`)
-
-| Zona | Rango `y` (px) | Regla |
+| Elemento | Regla 4.0 | Implementación real en Remotion |
 | --- | --- | --- |
-| UI superior de plataforma | `0 – 120` | Vacía (reservada para iconos de TikTok/Reels/Shorts). |
-| **TopBanner** | `130 – 330` | Dato clave, **máximo 6 palabras**, entrada/salida `spring`. |
-| **Escenario central y props** | `340 – 1480` | Props seguros dentro de **`x: 6..94 %`**, **`y: 12..88 %`**. |
-| **Personaje parlante** | Alto ≥ **35 %** (`≥ 672 px`) | `scale >= 0.98` (recomendado `1.05–1.35` para sujeto 40–60 %). |
-| **AnimatedCaptions** | `1440 – 1680` | `2–3` palabras por golpe, mayúsculas, activa `#FACC15`. |
-| UI inferior de plataforma | `1720 – 1920` | Vacía (reservada para descripción y botones). |
+| **Sujeto principal** | **55 – 75 %** del alto de pantalla | `scale: 1.08–1.35` con `characterScaleMultiplier = 2.45×` |
+| **Personaje que habla** | **≥ 50 %** del alto (`≥ 960 px`) | `scale >= 0.98` (a `1.0` mide `980 px` = `51.0 %`) |
+| **Prop clave** (`tierra`, `cerebro`, `reloj`, etc.) | **≥ 60 %** del ancho (`≥ 648 px`) | `PropsLibrary` normaliza `scale: 1.0` a **`64 %`** del ancho (`691 px`); válido recortar por bordes |
+| **Elementos por escena** | **Máximo 3** | `personajes + props + banner + tarjeta ≤ 3` (ej. personaje + prop clave + banner) |
+| **Fondo** | Capas desenfocadas y atenuadas | `blur(3px) brightness(0.76) saturate(0.92)` para que el sujeto resalte |
+| **Banners y tarjetas** | **90 %** del ancho (`972 px`) | Padding lateral `54 px` (`TopBanner`), `width: "90%"` (`MotionGraphics`) |
+| **Subtítulos** | Gigantes, palabra activa `#FACC15` | `72 px`, `2–3` palabras en mayúsculas, `bottom: 220 px` sin tapar rostro |
+| **Prueba de miniatura** | Legible en tamaño celular | Si reducido no se entiende qué pasa, se hace más grande y simple |
+
+### Formatos y zonas seguras (`30 fps`)
+
+| Formato | Resolución | Composición | `TopBanner` (`top`) | `AnimatedCaptions` (`bottom`) | Fuente subtítulo | Multiplicador rig |
+| --- | --- | --- | --- | --- | --- | --- |
+| **`9:16`** | `1080 × 1920` | `MainVideo` | `118 px` | `220 px` | `72 px` | `2.45×` |
+| **`16:9`** | `1920 × 1080` | `MainVideoLandscape` | `52 px` | `68 px` | `58 px` | `1.38×` |
+| **`1:1`** | `1080 × 1080` | `MainVideoSquare` | `54 px` | `74 px` | `54 px` | `1.32×` |
 
 ---
 
-## 2. Ritmo y Narrativa Visual
+## 2. Cámara, Ritmo y Cortes a Detalle
 
-- **Gancho (< 3 s)**: golpe o consecuencia inmediata. Prohibidos saludos y `"¿Alguna vez pensaste...?"`.
-- **Cambio visual**: cada **2 000 a 3 500 ms** (escena, banner, expresión, prop, cámara o tarjeta de datos).
-- **Límite estático**: ninguna escena **`> 3 000 ms`** sin cambio visual (movimiento de cámara distinto de `static`, `move_to_x`/`move_to_y`, prop animado, `motion_graphic` o `banner_text`).
-- **Duración máxima de escena**: `6 000 ms` estándar (`4 500 ms` en modo `--strict-rhythm`).
-- **Continuidad temporal**: primera escena en `0 ms`, **cero huecos ni traslapes**, fin final a `±500 ms` de `timestamps.json`.
-- **Regla de oro**: cada escena se entiende en silencio.
-- **Continuidad de protagonista**: outfit, pelo, piel y edad coherentes entre escenas vecinas; secundarios solo si el guion los introduce.
+- **Push-in constante por defecto**: `static` y `push_in_lento` acercan continuamente (`1.0 → 1.08`).
+- **Alternar planos**: `medium` (`1.14×`), `closeup` (`1.26×`), `extreme_closeup` (`1.40×`, foco en rostro/torso).
+- **Límite de plano lejano**: `wide` y `establishing` **nunca `> 2 000 ms`**.
+- **Cadencia de corte**: cambio visual o corte a detalle cada **2 – 3 s** (máximo **`3 200 ms`** en `--strict-rhythm`).
+- **Continuidad temporal**: `0 ms` → `durationMs` (±500 ms), sin huecos ni traslapes.
 
 ---
 
-## 3. Paleta, Tipografía y Tarjetas de Datos
+## 3. Paleta, Tipografía y Directivas de Guion
 
-- **Tinta principal**: `#111827` (contornos gruesos `9 px`, `strokeLinecap="round"`).
-- **Relleno base**: `#FFFFFF`.
-- **Acento viral**: `#FACC15` (amarillo alto contraste para palabra activa y banner `time`/`default`).
-- **Familia tipográfica**: `"Inter", "Segoe UI", system-ui, sans-serif`, `fontWeight: 900` en banners y subtítulos.
-- **Estilos de banner (`banner_style`)**: `default` (blanco + amarillo) | `info` (azul) | `alert` (rojo) | `money` (verde) | `time` (amarillo). **Máximo 6 palabras**.
-- **Tarjetas de datos (`motion_graphic`)**: ancho **85 % del lienzo**, números grandes, **máximo 2 datos** (en `bar_chart` y `timeline` máximo 2 items/steps; `comparison` siempre enfrenta 2 lados), conteo o barras animadas.
-- **Estilos de subtítulos (`subtitle_style`)**: `viral_yellow` (default) | `cinematic_glow` | `neon_cyan` | `editorial_clean`.
+- **Tinta**: `#111827` (contorno `9 px`) · **Relleno**: `#FFFFFF` · **Acento viral**: `#FACC15`.
+- **Estilos de banner (`banner_style`)**: `default` | `info` | `alert` | `money` | `time`. **Máximo 6 palabras**, `90 %` de ancho.
+- **Tarjetas de datos (`motion_graphic`)**: **`90 %` de ancho**, números enormes (`counter` `112 px`, `comparison` `60 px`), **máximo 2 datos/pasos**.
+- **Directivas en `script.txt`**: `[PAUSA]`, `[PAUSA: Nms]`, `[BANNER: texto]`, `[SFX: nombre]`, `[MUSICA: tension|calma|epica|curiosidad]`.
 
 ---
 
-## 4. Directivas en el Guion (`script.txt`)
+## 4. Catálogo Cerrado (v4.0)
 
-El script `scripts/generar_voz.py` extrae estas marcas **antes de locutar** (nunca se leen en voz alta):
+### 4.1 Locaciones (`background_id`, 14 canónicas + alias)
+`hospital_exterior_noche`, `urgencias`, `quirofano`, `casa_cocina`, `recamara`, `clinica_rural`, `oficina`, `calle_noche`, `espacio`, `ciudad`, `oceano`, `sala_juntas`, `aula`, `rancho` (+ `room`, `hospital`, `office`, `street_night`, `classroom`, `rancho_exterior`, `space_lab`, `chalk_physics`, `earth_space_spin`, `earth_sudden_brake`, `earth_oceans_poles`, `earth_day_night_split`, `city_inertia_storm`).
 
-- `[PAUSA]` → silencio dramático de `450 ms` (o `[PAUSA: 600ms]` / `[PAUSA: 0.7s]`).
-- `[BANNER: texto corto]` → sugerencia de banner de máximo 6 palabras.
-- `[SFX: nombre]` → cue exacto guardado en `script_cues.json` e inyectado por `audio_engine.py`.
-- `[MUSICA: tension|calma|epica|curiosidad]` → mood musical base o cambio de mood.
+### 4.2 Props SVG Héroe (`props_json[].id`, 26 cerrados — normalizados a ≥ 64 % del ancho)
+`tierra`, `cerebro`, `camilla`, `monitor_ecg`, `reloj`, `calendario`, `telefono`, `laptop`, `escritorio`, `lampara`, `puerta`, `ventana`, `ventana_barrotes`, `camioneta`, `helicoptero`, `avion`, `cama`, `mesa`, `titulo_enmarcado`, `frascos`, `frascos_rx`, `jeringa`, `letreros`, `letrero_hospital`, `autos`, `olas`, `mapa`.
 
----
+- Escala válida en validación 4.0: **`scale >= 0.94`** (`≥ 60 %` del ancho).
+- Permitido recortar por los bordes (`x: 0..100`, `y: 14..86`) para encuadres dramáticos.
 
-## 5. Catálogo Cerrado (100 % válido en Remotion + Validator)
-
-### 5.1 Locaciones (`background_id`) — 14 canónicas + alias compatibles
-
-- **Canónicas (14)**: `hospital_exterior_noche`, `urgencias`, `quirofano`, `casa_cocina`, `recamara`, `clinica_rural`, `oficina`, `calle_noche`, `espacio`, `ciudad`, `oceano`, `sala_juntas`, `aula`, `rancho`.
-- **Alias / mundos científicos compatibles**: `room`, `hospital`, `office`, `street_night`, `classroom`, `rancho_exterior`, `space_lab`, `chalk_physics`, `earth_space_spin`, `earth_sudden_brake`, `earth_oceans_poles`, `earth_day_night_split`, `city_inertia_storm`.
-- **Prohibido**: fondos vacíos con un único objeto flotando.
-
-### 5.2 Props SVG animados (`props_json[].id`) — 24 cerrados
-
-`camilla`, `monitor_ecg`, `reloj`, `calendario`, `telefono`, `laptop`, `escritorio`, `lampara`, `puerta`, `ventana`, `ventana_barrotes`, `camioneta`, `helicoptero`, `avion`, `cama`, `mesa`, `titulo_enmarcado`, `frascos`, `frascos_rx`, `jeringa`, `letreros`, `letrero_hospital`, `autos`, `olas`, `mapa`.
-
-- Capas (`layer`): `back` | `mid` | `front`.
-- Animaciones (`animate`): `none` | `float` | `blink` | `enter_left` | `enter_right` | `pulse`.
-- Zona segura: `x` ∈ `[6, 94]`, `y` ∈ `[12, 88]`.
-
-### 5.3 Personajes (`characters_json[]`)
-
+### 4.3 Personajes (`characters_json[]`)
 - **Expresiones (9)**: `neutral` | `happy` | `angry` | `shocked` | `sad` | `thinking` | `tired` | `scared` | `proud`.
 - **Poses (10)**: `idle` | `pointing` | `walking` | `hands_up` | `sitting` | `lying` | `operating` | `phone_call` | `typing` | `arms_crossed`.
-- **Outfits (4)**: `casual` | `doctor` | `suit` | `street`.
-- **Accesorios (5)**: `none` | `glasses` | `hat` | `chain` | `stethoscope`.
-- **Etapas de edad (`age_stage`)**: `young` | `adult` | `senior`.
-- **Tamaño mínimo**: `scale >= 0.98` para el personaje que habla (≥ 35 % de `1920 px` con multiplicador `1.72×`). Recomendado `1.05`–`1.40` (sujeto 40–60 %).
-- **Piso estándar**: `y: 74`–`78` (pies apoyados); 1 personaje `x: 50`, 2 personajes `x: 28` y `x: 72, flipX: true`.
+- **Outfits (4)**: `casual` | `doctor` | `suit` | `street`. **Accesorios (5)**: `none` | `glasses` | `hat` | `chain` | `stethoscope`. **Edades**: `young` | `adult` | `senior`.
+- **Escala mínima parlante**: **`scale >= 0.98`** (`≥ 50 %` de altura en `9:16`).
 
-### 5.4 Cámara y Transiciones
-
-- **Cámara (`camera_motion`, 8)**: `static` (aplica zoom respiratorio lento `1.0 → 1.035` por defecto) | `zoom_in` | `zoom_out` | `pan_left` | `pan_right` | `push_in_lento` | `shake_suave` | `orbit_drift`.
-- **Transiciones (`transition`, 6)**: `fade` | `cross_dissolve` (`6–8` frames) | `slide_left` | `zoom_in` | `hard_cut` (giros) | `flash_white` (recuerdos/impacto).
-- **Efectos (`effect_id`, 5)**: `none` | `floating_particles` | `speed_lines` | `grid_pulse` | `spotlight`.
-
-### 5.5 Audio (`scripts/audio_engine.py`)
-
-- **Moods de música**: `none` | `tension` (`suspense`) | `calma` (`ambient`) | `epica` (`cinematic`) | `curiosidad` (`science_doc`) | `emotional` | `energetic`.
-- **SFX locales (`sfx_cue`, 12 + alias ES/EN)**: `whoosh`, `impact`, `riser`, `heartbeat` / `latido`, `ecg_beep` / `monitor_ecg`, `door` / `puerta`, `ui_pop`, `wind_gust` / `viento`, `frenazo`, `alarma`, `notificacion`, `golpe_banner`.
-- **Mezcla**: narración `loudnorm -16 LUFS`, música bajo voz con sidechain ducking (~`-21` a `-25 dB` RMS), fade-in `1.2 s`, fade-out `1.5 s`, limitador soft-knee, pico `<= 0.5 dBFS`.
+### 4.4 Cámara, Transiciones, Efectos y Audio
+- **Cámara (8)**: `static` (push-in `1.0 → 1.08`), `zoom_in`, `zoom_out`, `pan_left`, `pan_right`, `push_in_lento`, `shake_suave`, `orbit_drift`.
+- **Transiciones (6)**: `fade`, `cross_dissolve`, `slide_left`, `zoom_in`, `hard_cut`, `flash_white`.
+- **Efectos (5)**: `none`, `floating_particles`, `speed_lines`, `grid_pulse`, `spotlight`.
+- **Moods**: `none`, `tension`/`suspense`, `calma`/`ambient`, `epica`/`cinematic`, `curiosidad`/`science_doc`, `emotional`, `energetic`.
+- **SFX (12 + alias ES/EN)**: `whoosh`, `impact`, `riser`, `heartbeat`/`latido`, `ecg_beep`/`monitor_ecg`, `door`/`puerta`, `ui_pop`, `wind_gust`/`viento`, `frenazo`, `alarma`, `notificacion`, `golpe_banner`.

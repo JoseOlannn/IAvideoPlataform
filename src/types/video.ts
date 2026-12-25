@@ -169,7 +169,9 @@ export type PropType =
   | "letrero_hospital"
   | "autos"
   | "olas"
-  | "mapa";
+  | "mapa"
+  | "tierra"
+  | "cerebro";
 
 export type SceneProp = {
   id: PropType;
