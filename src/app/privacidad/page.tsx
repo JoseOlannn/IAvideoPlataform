@@ -10,7 +10,7 @@ export const metadata = {
 
 export default function PrivacidadPage() {
   return (
-    <AppShell>
+    <AppShell publicMode>
       <article className="studio-card mx-auto max-w-4xl rounded-3xl p-6 sm:p-10">
         <span className="inline-block rounded-lg bg-[var(--accent)] px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-[var(--accent-fg)]">
           Privacidad y Datos

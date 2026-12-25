@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AppNav } from "./AppNav";
 import { BrandLogo } from "./BrandLogo";
 import { useTheme } from "./ThemeProvider";
@@ -9,28 +10,42 @@ import { useTheme } from "./ThemeProvider";
 type AppShellProps = {
   rightSlot?: React.ReactNode;
   subHeader?: React.ReactNode;
+  publicMode?: boolean;
   children: React.ReactNode;
 };
 
 export const AppShell: React.FC<AppShellProps> = ({
   rightSlot,
   subHeader,
+  publicMode = false,
   children,
 }) => {
+  const router = useRouter();
   const { theme, toggleTheme } = useTheme();
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      router.push("/login");
+      router.refresh();
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 backdrop-blur">
         <div className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <Link
-            href="/"
+            href={publicMode ? "/login" : "/"}
             className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
           >
             <BrandLogo />
           </Link>
 
-          <AppNav />
+          {!publicMode ? <AppNav /> : null}
 
           <div className="flex flex-wrap items-center gap-2">
             {rightSlot}
@@ -84,14 +99,38 @@ export const AppShell: React.FC<AppShellProps> = ({
               )}
               <span>{theme === "dark" ? "Claro" : "Oscuro"}</span>
             </button>
+
+            {!publicMode ? (
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={handleLogout}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-rose-500/35 bg-[var(--badge-err-bg)] px-3 py-1.5 text-xs font-bold text-[var(--badge-err-fg)] transition-opacity hover:opacity-90 disabled:opacity-50"
+              >
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+                <span>{loggingOut ? "Saliendo..." : "Cerrar sesión"}</span>
+              </button>
+            ) : null}
           </div>
         </div>
         {subHeader}
       </header>
 
-      <main className="w-full px-4 py-6 sm:px-6 lg:px-8">
-        {children}
-      </main>
+      <main className="w-full px-4 py-6 sm:px-6 lg:px-8">{children}</main>
     </div>
   );
 };
