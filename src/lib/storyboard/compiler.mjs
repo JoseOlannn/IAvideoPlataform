@@ -1,9 +1,9 @@
 /**
- * Compilador compacto de storyboards (Modo Eco: ~75-80% menos tokens, 100% calidad STYLE.md v3.0).
+ * Compilador compacto de storyboards — Sistema 4.0 (Escala Visual Grande + Modo Eco -80% tokens).
  *
  * Convierte un JSON compacto de ~30-40 líneas (storyboard.compact.json) en scenes.json
- * completo, contiguo, con rig consistente, cámara dinámica, transiciones, props en zonas seguras
- * y validado con validateScenesAgainstStyle(..., { strictRhythm: true }).
+ * completo, contiguo, con rig >=50% alto, prop clave >=60% ancho, <=3 elementos por escena,
+ * cortes cada 2-3 s, plano general <=2 s y validado con validateScenesAgainstStyle(..., { strictRhythm: true }).
  */
 
 import {
@@ -16,15 +16,15 @@ import {
 } from "../validation/scenes.mjs";
 
 const AUTO_CAMERAS = [
-  "zoom_in",
   "push_in_lento",
+  "zoom_in",
   "pan_right",
-  "zoom_out",
+  "zoom_in",
   "pan_left",
   "orbit_drift",
 ];
-const AUTO_SHOTS = ["establishing", "wide", "medium", "closeup"];
-const AUTO_TRANSITIONS = ["cross_dissolve", "slide_left", "fade"];
+const AUTO_CLOSE_SHOTS = ["medium", "closeup", "extreme_closeup"];
+const AUTO_TRANSITIONS = ["cross_dissolve", "hard_cut", "slide_left", "fade"];
 const BACK_PROPS = new Set([
   "ventana",
   "ventana_barrotes",
@@ -37,6 +37,8 @@ const BACK_PROPS = new Set([
   "mapa",
   "avion",
   "helicoptero",
+  "tierra",
+  "cerebro",
 ]);
 const FRONT_PROPS = new Set(["olas"]);
 
@@ -50,24 +52,25 @@ function defaultLayer(propId) {
   return "mid";
 }
 
-function parseCompactProp(raw, idx) {
+function parseCompactProp(raw) {
   if (raw && typeof raw === "object") {
     const id = String(raw.id || "").trim();
     if (!VALID_PROPS.has(id)) {
       throw new Error(`Prop inválido '${id}' en storyboard compacto.`);
     }
+    const layer = raw.layer ?? defaultLayer(id);
     return {
       id,
-      x: clamp(Number(raw.x ?? (idx % 2 === 0 ? 74 : 26)), 8, 92),
-      y: clamp(Number(raw.y ?? (defaultLayer(id) === "back" ? 36 : 70)), 16, 84),
-      scale: Number(raw.scale ?? 0.85),
-      layer: raw.layer ?? defaultLayer(id),
+      x: clamp(Number(raw.x ?? 68), 0, 100),
+      y: clamp(Number(raw.y ?? (layer === "back" ? 42 : 66)), 14, 86),
+      scale: clamp(Number(raw.scale ?? 1.04), 0.96, 1.45),
+      layer,
       animate: raw.animate ?? "pulse",
       ...(raw.label ? { label: String(raw.label) } : {}),
     };
   }
 
-  // Formato string compacto: "id@x,y:anim|LABEL" (ej. "reloj@78,32:pulse" o "letreros|PELIGRO")
+  // Formato compacto: "id@x,y:anim|LABEL" (ej. "tierra@66,46:pulse" o "cerebro@50,42:pulse")
   const text = String(raw || "").trim();
   const [leftPart, labelPart] = text.split("|");
   const [headPart, animPart] = leftPart.split(":");
@@ -79,8 +82,8 @@ function parseCompactProp(raw, idx) {
   }
 
   const layer = defaultLayer(id);
-  let x = idx % 2 === 0 ? 75 : 28;
-  let y = layer === "back" ? 35 : 70;
+  let x = 66;
+  let y = layer === "back" ? 42 : 66;
   if (coordPart) {
     const [cx, cy] = coordPart.split(",").map((v) => Number(v.trim()));
     if (Number.isFinite(cx)) x = cx;
@@ -89,9 +92,9 @@ function parseCompactProp(raw, idx) {
 
   return {
     id,
-    x: clamp(x, 8, 92),
-    y: clamp(y, 16, 84),
-    scale: layer === "front" ? 1.25 : 0.85,
+    x: clamp(x, 0, 100),
+    y: clamp(y, 14, 86),
+    scale: layer === "front" ? 1.2 : 1.04,
     layer,
     animate: animPart ? animPart.trim() : layer === "back" ? "pulse" : "float",
     ...(labelPart ? { label: labelPart.trim() } : {}),
@@ -114,13 +117,15 @@ function allocateBeatDurations(beats, totalDurationMs) {
       ? safeTotal - cursor
       : Math.max(1200, Math.round((weights[i] / sumW) * safeTotal));
     const start_ms = cursor;
-    const end_ms = isLast ? safeTotal : Math.min(safeTotal - (beats.length - 1 - i) * 800, cursor + rawDur);
+    const end_ms = isLast
+      ? safeTotal
+      : Math.min(safeTotal - (beats.length - 1 - i) * 900, cursor + rawDur);
     cursor = end_ms;
     return { start_ms, end_ms };
   });
 }
 
-function splitLongBeats(beatsWithTimes, maxBeatMs = 4300) {
+function splitLongBeats(beatsWithTimes, maxBeatMs = 3100) {
   const expanded = [];
   for (const item of beatsWithTimes) {
     const dur = item.end_ms - item.start_ms;
@@ -172,17 +177,23 @@ export function compileCompactStoryboard(compactSpec, durationMs) {
       start_ms: timedBeats[i].start_ms,
       end_ms: timedBeats[i].end_ms,
       _subPart: 0,
-    }))
+    })),
+    3100
   );
 
   const scenes = items.map(({ beat, start_ms, end_ms, _subPart }, idx) => {
+    const dur = end_ms - start_ms;
     const bg = String(beat.bg || "espacio");
     if (!VALID_BACKGROUNDS.has(bg)) {
       throw new Error(`Beat ${idx}: background_id inválido '${bg}'.`);
     }
 
     const expr = VALID_EXPRESSIONS.has(beat.expr) ? beat.expr : "shocked";
-    const pose = VALID_POSES.has(beat.pose) ? beat.pose : idx % 2 === 0 ? "pointing" : "arms_crossed";
+    const pose = VALID_POSES.has(beat.pose)
+      ? beat.pose
+      : idx % 2 === 0
+        ? "pointing"
+        : "arms_crossed";
     const bannerStyle =
       beat.bStyle && VALID_BANNER_STYLES.has(beat.bStyle)
         ? beat.bStyle
@@ -190,25 +201,58 @@ export function compileCompactStoryboard(compactSpec, durationMs) {
           ? "info"
           : "default";
 
-    const propsList = Array.isArray(beat.props)
-      ? beat.props.map((pr, pi) => parseCompactProp(pr, pi))
+    // Regla 4.0: máximo 3 elementos visuales por escena (1 personaje + prop/tarjeta + banner <= 3)
+    const rawProps = Array.isArray(beat.props)
+      ? beat.props.map((pr) => parseCompactProp(pr))
       : [];
+    const hasMg = _subPart === 0 && Boolean(beat.mg);
+    let bannerText = _subPart === 0 ? (beat.banner ?? null) : null;
 
-    const hasRightVisual = propsList.some((pr) => pr.x >= 56) || Boolean(beat.mg);
+    let propsList = [];
+    if (hasMg) {
+      // Con tarjeta de datos 90% + personaje + opcional banner = 3 máx (sin props extra compitiendo)
+      propsList = [];
+    } else if (rawProps.length > 0) {
+      // En sub-cortes o con banner se mantiene 1 solo prop héroe gigante
+      const chosenProp = rawProps[_subPart % rawProps.length];
+      propsList = chosenProp ? [chosenProp] : [];
+    }
+
+    // Garantía dura <= 3 elementos
+    if (1 + propsList.length + (bannerText ? 1 : 0) + (hasMg ? 1 : 0) > 3) {
+      if (hasMg && bannerText) {
+        bannerText = null;
+      } else {
+        propsList = propsList.slice(0, Math.max(0, 2 - (bannerText ? 1 : 0)));
+      }
+    }
+
+    // Encuadre 4.0: si plano wide/establishing dura > 2000 ms, degradar a medium/closeup
+    let shot =
+      _subPart > 0
+        ? AUTO_CLOSE_SHOTS[(idx + _subPart) % AUTO_CLOSE_SHOTS.length]
+        : beat.shot || AUTO_CLOSE_SHOTS[idx % AUTO_CLOSE_SHOTS.length];
+    if ((shot === "wide" || shot === "establishing") && dur > 2000) {
+      shot = "medium";
+    }
+
+    const defaultCharScale =
+      shot === "extreme_closeup"
+        ? 1.28
+        : shot === "closeup"
+          ? 1.16
+          : 1.05;
+    const charScale = clamp(Number(beat.scale ?? defaultCharScale), 1.0, 1.4);
+
+    const hasRightProp = propsList.some((pr) => pr.x >= 55);
     const charX =
       typeof beat.x === "number"
         ? beat.x
         : beat.flipX
-          ? 70
-          : hasRightVisual
-            ? 30
+          ? 68
+          : hasRightProp
+            ? 28
             : 50;
-
-    const charScale = clamp(
-      Number(beat.scale ?? (beat.shot === "closeup" ? 1.14 : 1.08)),
-      1.0,
-      1.45
-    );
 
     const cam =
       _subPart > 0
@@ -217,15 +261,12 @@ export function compileCompactStoryboard(compactSpec, durationMs) {
           ? beat.cam
           : AUTO_CAMERAS[idx % AUTO_CAMERAS.length];
 
-    const shot =
-      _subPart > 0
-        ? AUTO_SHOTS[(idx + 1) % AUTO_SHOTS.length]
-        : beat.shot || (idx === 0 ? "establishing" : AUTO_SHOTS[(idx % (AUTO_SHOTS.length - 1)) + 1]);
-
     const transition =
       idx === 0
         ? "hard_cut"
-        : beat.tr || AUTO_TRANSITIONS[idx % AUTO_TRANSITIONS.length];
+        : _subPart > 0
+          ? "hard_cut"
+          : beat.tr || AUTO_TRANSITIONS[idx % AUTO_TRANSITIONS.length];
 
     return {
       scene_order: idx,
@@ -234,19 +275,20 @@ export function compileCompactStoryboard(compactSpec, durationMs) {
       background_id: bg,
       camera_motion: cam,
       transition,
-      effect_id: beat.fx || (beat.lighting === "alert" ? "speed_lines" : "floating_particles"),
+      effect_id:
+        beat.fx || (beat.lighting === "alert" ? "speed_lines" : "floating_particles"),
       shot_type: shot,
       lighting: beat.lighting || "neutral",
-      banner_text: _subPart === 0 ? (beat.banner ?? null) : null,
+      banner_text: bannerText,
       banner_style: bannerStyle,
       sfx_cue: _subPart === 0 ? (beat.sfx ?? null) : null,
       props_json: propsList,
-      motion_graphic: _subPart === 0 ? (beat.mg ?? null) : null,
+      motion_graphic: hasMg ? beat.mg : null,
       characters_json: [
         {
           ...protagonistBase,
           x: charX,
-          y: Number(beat.y ?? 76),
+          y: Number(beat.y ?? 82),
           scale: charScale,
           pose: _subPart > 0 && pose === "idle" ? "pointing" : pose,
           expression: expr,

@@ -129,6 +129,8 @@ export const VALID_PROPS = new Set([
   "autos",
   "olas",
   "mapa",
+  "tierra",
+  "cerebro",
 ]);
 
 export const VALID_SFX = new Set([
@@ -150,11 +152,14 @@ export const VALID_SFX = new Set([
   "golpe_banner",
 ]);
 
-const SAFE_PROP_X_MIN = 6;
-const SAFE_PROP_X_MAX = 94;
-const SAFE_PROP_Y_MIN = 12;
-const SAFE_PROP_Y_MAX = 88;
+const SAFE_PROP_X_MIN = 0;
+const SAFE_PROP_X_MAX = 100;
+const SAFE_PROP_Y_MIN = 14;
+const SAFE_PROP_Y_MAX = 86;
 const MIN_SPEAKING_SCALE = 0.98;
+const MIN_HERO_PROP_SCALE = 0.94;
+const MAX_VISUAL_ELEMENTS = 3;
+const MAX_WIDE_DURATION_MS = 2000;
 const MAX_BANNER_WORDS = 6;
 const MAX_DATA_CARD_ITEMS = 2;
 
@@ -171,7 +176,7 @@ export function validateScenesAgainstStyle(
   options = {}
 ) {
   const strictRhythm = Boolean(options?.strictRhythm);
-  const maxSceneDurationMs = strictRhythm ? 4500 : 6000;
+  const maxSceneDurationMs = strictRhythm ? 3200 : 6000;
   const errors = [];
 
   if (!Array.isArray(scenes) || scenes.length === 0) {
@@ -265,9 +270,36 @@ export function validateScenesAgainstStyle(
           );
         }
       }
+      if (typeof prop.scale === "number" && prop.scale < MIN_HERO_PROP_SCALE) {
+        errors.push(
+          `${tag} (prop ${prop.id}): scale=${prop.scale} < ${MIN_HERO_PROP_SCALE} (prop clave debe medir >=60% del ancho).`
+        );
+      }
       if (prop.animate && prop.animate !== "none") {
         hasAnimatedProp = true;
       }
+    }
+
+    // Máximo 3 elementos visuales por escena (personajes + props + banner + tarjeta)
+    const bannerCount = scene.banner_text && String(scene.banner_text).trim() ? 1 : 0;
+    const mgCount = scene.motion_graphic && typeof scene.motion_graphic === "object" ? 1 : 0;
+    const charsCount = Array.isArray(scene.characters_json) ? scene.characters_json.length : 0;
+    const totalElements = charsCount + props.length + bannerCount + mgCount;
+    if (totalElements > MAX_VISUAL_ELEMENTS) {
+      errors.push(
+        `${tag}: tiene ${totalElements} elementos visuales (máximo ${MAX_VISUAL_ELEMENTS}: personaje + prop clave + banner).`
+      );
+    }
+
+    // Plano general lejano limitado a <= 2000 ms en modo estricto 4.0
+    if (
+      strictRhythm &&
+      (scene.shot_type === "wide" || scene.shot_type === "establishing") &&
+      durationMs > MAX_WIDE_DURATION_MS
+    ) {
+      errors.push(
+        `${tag}: plano '${scene.shot_type}' dura ${durationMs} ms (máximo ${MAX_WIDE_DURATION_MS} ms en Sistema 4.0).`
+      );
     }
 
     // Tarjeta de datos: máximo 2 datos/pasos
@@ -311,7 +343,7 @@ export function validateScenesAgainstStyle(
       if (isSpeaker) {
         if (typeof char.scale === "number" && char.scale < MIN_SPEAKING_SCALE) {
           errors.push(
-            `${tag} (${char.id}): scale=${char.scale} < ${MIN_SPEAKING_SCALE} (personaje parlante debe medir >=35% del alto).`
+            `${tag} (${char.id}): scale=${char.scale} < ${MIN_SPEAKING_SCALE} (personaje parlante debe medir >=50% del alto).`
           );
         } else if (strictRhythm && typeof char.scale !== "number") {
           errors.push(
