@@ -1,4 +1,12 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { verifyOAuthStateCookie } from "@/lib/auth/core.mjs";
+import {
+  getOAuthStateCookieName,
+  getOAuthStateSecret,
+  isCookieSecure,
+  requireOwnerApiSession,
+} from "@/lib/auth/session";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 export type OAuthProvider = "youtube" | "tiktok" | "meta";
@@ -111,16 +119,16 @@ export async function handleOAuthCallback(
   const callbackUrl = resolveCallbackUrl(req, provider);
   const missingEnvVars = getMissingCredentials(provider);
 
-  // Verificación de webhook / dominio de Meta (hub.challenge)
+  // Verificación de webhook / dominio de Meta (hub.challenge) — solo con token exacto
   if (provider === "meta") {
     const hubMode = searchParams.get("hub.mode");
     const hubChallenge = searchParams.get("hub.challenge");
     const hubVerifyToken = searchParams.get("hub.verify_token");
     if (hubMode === "subscribe" && hubChallenge) {
       const expectedToken = process.env.META_WEBHOOK_VERIFY_TOKEN?.trim();
-      if (expectedToken && hubVerifyToken !== expectedToken) {
+      if (!expectedToken || hubVerifyToken !== expectedToken) {
         return NextResponse.json(
-          { ok: false, provider, error: "hub.verify_token inválido." },
+          { ok: false, provider, error: "hub.verify_token inválido o no configurado." },
           { status: 403 }
         );
       }
@@ -129,6 +137,12 @@ export async function handleOAuthCallback(
         headers: { "Content-Type": "text/plain; charset=utf-8" },
       });
     }
+  }
+
+  // Exigir sesión válida del dueño para completar/consultar callbacks OAuth
+  const auth = await requireOwnerApiSession();
+  if (!auth.ok) {
+    return auth.response;
   }
 
   // Error explícito devuelto por el proveedor OAuth
@@ -147,7 +161,7 @@ export async function handleOAuthCallback(
     );
   }
 
-  // Health / readiness check (sin ?code) — útil para validación HTTPS
+  // Health / readiness check (sin ?code) — solo accesible con sesión del dueño
   const code = searchParams.get("code");
   if (!code) {
     return NextResponse.json({
@@ -160,6 +174,45 @@ export async function handleOAuthCallback(
       requiredScopes: cfg.scopes,
       status: "ready_for_oauth",
     });
+  }
+
+  // Protección CSRF obligatoria: validar state contra cookie HttpOnly firmada
+  const queryState = searchParams.get("state");
+  const cookieStore = await cookies();
+  const stateCookieName = getOAuthStateCookieName(provider);
+  const stateCookieValue = cookieStore.get(stateCookieName)?.value;
+  let stateValid = false;
+  let stateReason = "missing_secret";
+  try {
+    const check = verifyOAuthStateCookie(
+      stateCookieValue,
+      queryState,
+      auth.email,
+      getOAuthStateSecret()
+    );
+    stateValid = check.valid;
+    stateReason = check.reason ?? "invalid";
+  } catch {
+    stateValid = false;
+  }
+  if (!stateValid) {
+    const errRes = NextResponse.json(
+      {
+        ok: false,
+        provider,
+        error: "Parámetro state CSRF inválido, expirado o ausente.",
+        reason: stateReason,
+      },
+      { status: 403 }
+    );
+    errRes.cookies.set(stateCookieName, "", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isCookieSecure(),
+      path: "/",
+      maxAge: 0,
+    });
+    return errRes;
   }
 
   if (missingEnvVars.length > 0) {
@@ -226,7 +279,9 @@ export async function handleOAuthCallback(
       if (!save.persisted && save.warning) {
         redirectUrl.searchParams.set("warning", "db_pending");
       }
-      return NextResponse.redirect(redirectUrl);
+      const okRes = NextResponse.redirect(redirectUrl);
+      okRes.cookies.set(stateCookieName, "", { httpOnly: true, sameSite: "lax", secure: isCookieSecure(), path: "/", maxAge: 0 });
+      return okRes;
     }
 
     if (provider === "tiktok") {
@@ -301,7 +356,9 @@ export async function handleOAuthCallback(
       if (!save.persisted && save.warning) {
         redirectUrl.searchParams.set("warning", "db_pending");
       }
-      return NextResponse.redirect(redirectUrl);
+      const okRes = NextResponse.redirect(redirectUrl);
+      okRes.cookies.set(stateCookieName, "", { httpOnly: true, sameSite: "lax", secure: isCookieSecure(), path: "/", maxAge: 0 });
+      return okRes;
     }
 
     // meta (Instagram / Facebook Reels)
@@ -353,7 +410,9 @@ export async function handleOAuthCallback(
     if (!save.persisted && save.warning) {
       redirectUrl.searchParams.set("warning", "db_pending");
     }
-    return NextResponse.redirect(redirectUrl);
+    const okRes = NextResponse.redirect(redirectUrl);
+    okRes.cookies.set(stateCookieName, "", { httpOnly: true, sameSite: "lax", secure: isCookieSecure(), path: "/", maxAge: 0 });
+    return okRes;
   } catch (err) {
     return NextResponse.json(
       {

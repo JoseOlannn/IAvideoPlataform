@@ -1,3 +1,4 @@
+import { requireOwnerApiSession } from "@/lib/auth/session";
 import { NextResponse } from "next/server";
 import { isMissingTableOrColumnError } from "@/lib/supabase/schemaCompat";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -7,6 +8,8 @@ import type { ContentIdeaRecord } from "@/types/factory";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const __auth = await requireOwnerApiSession();
+  if (!__auth.ok) return __auth.response;
   try {
     const supabase = getSupabaseServerClient();
     const { data, error } = await supabase
@@ -34,6 +37,8 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const __auth = await requireOwnerApiSession();
+  if (!__auth.ok) return __auth.response;
   try {
     const body = (await req.json()) as Record<string, unknown>;
     const title = typeof body.title === "string" ? body.title.trim() : "";

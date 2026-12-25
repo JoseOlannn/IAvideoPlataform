@@ -1,3 +1,4 @@
+import { requireOwnerApiSession } from "@/lib/auth/session";
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -20,6 +21,8 @@ function tailText(input: string, maxChars = 4000): string {
 }
 
 export async function GET(req: Request) {
+  const __auth = await requireOwnerApiSession();
+  if (!__auth.ok) return __auth.response;
   try {
     const { searchParams } = new URL(req.url);
     const jobId = searchParams.get("jobId");
@@ -86,6 +89,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const __auth = await requireOwnerApiSession();
+  if (!__auth.ok) return __auth.response;
   try {
     const body = (await req.json()) as {
       projectId?: string;

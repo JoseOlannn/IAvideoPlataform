@@ -1,3 +1,4 @@
+import { requireOwnerApiSession } from "@/lib/auth/session";
 import { NextResponse } from "next/server";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { CameraMotion } from "@/types/video";
@@ -14,6 +15,8 @@ export async function PATCH(
   req: Request,
   context: { params: Promise<{ id: string; sceneId: string }> }
 ) {
+  const __auth = await requireOwnerApiSession();
+  if (!__auth.ok) return __auth.response;
   try {
     const { id, sceneId } = await context.params;
     const body = (await req.json()) as Record<string, unknown>;

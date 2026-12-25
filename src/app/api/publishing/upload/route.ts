@@ -1,3 +1,4 @@
+import { requireOwnerApiSession } from "@/lib/auth/session";
 import fs from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
@@ -13,6 +14,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
+  const __auth = await requireOwnerApiSession();
+  if (!__auth.ok) return __auth.response;
   try {
     const body = (await req.json()) as { publishingRecordId?: string };
     const recordId =

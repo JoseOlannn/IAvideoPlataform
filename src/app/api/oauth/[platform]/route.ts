@@ -5,6 +5,14 @@ import {
   PLATFORM_SPECS,
 } from "@/lib/publishing/platforms";
 import { evaluatePlatformReadiness } from "@/lib/publishing/core.mjs";
+import { signOAuthState } from "@/lib/auth/core.mjs";
+import {
+  applySessionCookies,
+  getOAuthStateCookieName,
+  getOAuthStateSecret,
+  isCookieSecure,
+  requireOwnerApiSession,
+} from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +22,9 @@ export async function GET(
   req: Request,
   context: { params: Promise<{ platform: string }> }
 ) {
+  const auth = await requireOwnerApiSession();
+  if (!auth.ok) return auth.response;
+
   const { platform } = await context.params;
   if (!ALLOWED.has(platform)) {
     return NextResponse.json(
@@ -59,17 +70,27 @@ export async function GET(
     );
   }
 
-  const stateToken = crypto.randomBytes(16).toString("hex");
+  const stateToken = crypto.randomBytes(24).toString("hex");
+  const signedState = signOAuthState(stateToken, auth.email, getOAuthStateSecret());
   const authorizeUrl = buildOfficialOAuthUrl(
     normalized,
     stateToken,
     envWithDefaultRedirect
   );
 
-  return NextResponse.json({
+  const res = NextResponse.json({
     platform,
     callbackUrl: envWithDefaultRedirect[redirectEnvKey],
     authorizeUrl,
     stateToken,
   });
+  res.cookies.set(getOAuthStateCookieName(callbackSlug), signedState, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isCookieSecure(),
+    path: "/",
+    maxAge: 600, // 10 min
+  });
+  if (auth.refreshed) applySessionCookies(res, auth.refreshed);
+  return res;
 }

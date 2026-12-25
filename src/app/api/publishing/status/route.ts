@@ -1,3 +1,4 @@
+import { requireOwnerApiSession } from "@/lib/auth/session";
 import { NextResponse } from "next/server";
 import { getAllPlatformsReadiness } from "@/lib/publishing/platforms";
 import { isMissingTableOrColumnError } from "@/lib/supabase/schemaCompat";
@@ -6,6 +7,8 @@ import { getSupabaseServerClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const __auth = await requireOwnerApiSession();
+  if (!__auth.ok) return __auth.response;
   try {
     const platforms = getAllPlatformsReadiness();
     const supabase = getSupabaseServerClient();

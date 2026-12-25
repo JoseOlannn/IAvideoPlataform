@@ -1,3 +1,4 @@
+import { requireOwnerApiSession } from "@/lib/auth/session";
 import { NextResponse } from "next/server";
 import { buildAnalyticsSummary } from "@/lib/analytics/core.mjs";
 import { isMissingTableOrColumnError } from "@/lib/supabase/schemaCompat";
@@ -6,6 +7,8 @@ import { getSupabaseServerClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const __auth = await requireOwnerApiSession();
+  if (!__auth.ok) return __auth.response;
   try {
     const supabase = getSupabaseServerClient();
     const [projectsRes, jobsRes, pubRes, snapRes, costRes] = await Promise.all([
@@ -47,6 +50,8 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const __auth = await requireOwnerApiSession();
+  if (!__auth.ok) return __auth.response;
   try {
     const body = (await req.json()) as Record<string, unknown>;
     const supabase = getSupabaseServerClient();
