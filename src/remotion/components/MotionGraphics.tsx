@@ -47,17 +47,17 @@ export const MotionGraphics: React.FC<MotionGraphicsProps> = ({
           border: `4px solid ${accent}`,
           borderRadius: 28,
           padding: "24px 40px",
-          width: "85%",
+          width: "90%",
           textAlign: "center",
           boxShadow: "0 20px 50px rgba(0,0,0,0.45)",
           pointerEvents: "none",
           fontFamily: '"Inter", "Segoe UI", system-ui, sans-serif',
         }}
       >
-        <div style={{ fontSize: 24, fontWeight: 800, color: "#CBD5E1", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+        <div style={{ fontSize: 28, fontWeight: 800, color: "#CBD5E1", letterSpacing: "0.08em", textTransform: "uppercase" }}>
           {spec.title}
         </div>
-        <div style={{ fontSize: metrics.isLandscape ? 78 : 96, fontWeight: 900, color: accent, lineHeight: 1.05, marginTop: 6 }}>
+        <div style={{ fontSize: metrics.isLandscape ? 92 : 112, fontWeight: 900, color: accent, lineHeight: 1.02, marginTop: 6 }}>
           {val.toLocaleString("es-MX")}
           {spec.unit ? <span style={{ fontSize: 38, marginLeft: 10, color: "#F8FAFC" }}>{spec.unit}</span> : null}
         </div>
@@ -81,7 +81,7 @@ export const MotionGraphics: React.FC<MotionGraphicsProps> = ({
           position: "absolute",
           top: `${topPct}%`,
           left: "50%",
-          width: "85%",
+          width: "90%",
           transform: "translate(-50%, -50%)",
           display: "flex",
           flexDirection: "column",
@@ -110,10 +110,10 @@ export const MotionGraphics: React.FC<MotionGraphicsProps> = ({
               boxShadow: "0 16px 36px rgba(0,0,0,0.45)",
             }}
           >
-            <div style={{ fontSize: 24, fontWeight: 800, color: "rgba(255,255,255,0.88)", textTransform: "uppercase" }}>
+            <div style={{ fontSize: 26, fontWeight: 800, color: "rgba(255,255,255,0.88)", textTransform: "uppercase" }}>
               {spec.leftLabel}
             </div>
-            <div style={{ fontSize: 52, fontWeight: 900, color: "#FFFFFF", marginTop: 8 }}>
+            <div style={{ fontSize: 60, fontWeight: 900, color: "#FFFFFF", marginTop: 8 }}>
               {spec.leftValue}
             </div>
           </div>
@@ -130,10 +130,10 @@ export const MotionGraphics: React.FC<MotionGraphicsProps> = ({
               boxShadow: "0 16px 36px rgba(0,0,0,0.45)",
             }}
           >
-            <div style={{ fontSize: 24, fontWeight: 800, color: "rgba(255,255,255,0.88)", textTransform: "uppercase" }}>
+            <div style={{ fontSize: 26, fontWeight: 800, color: "rgba(255,255,255,0.88)", textTransform: "uppercase" }}>
               {spec.rightLabel}
             </div>
-            <div style={{ fontSize: 52, fontWeight: 900, color: "#FFFFFF", marginTop: 8 }}>
+            <div style={{ fontSize: 60, fontWeight: 900, color: "#FFFFFF", marginTop: 8 }}>
               {spec.rightValue}
             </div>
           </div>
@@ -151,22 +151,22 @@ export const MotionGraphics: React.FC<MotionGraphicsProps> = ({
           position: "absolute",
           top: `${topPct}%`,
           left: "50%",
-          width: "85%",
+          width: "90%",
           transform: `translate(-50%, -50%) scale(${0.92 + enter * 0.08})`,
           opacity: Math.min(1, enter * 1.3),
           backgroundColor: "rgba(15, 23, 42, 0.9)",
           border: "4px solid rgba(56, 189, 248, 0.7)",
           borderRadius: 24,
-          padding: "24px 32px",
+          padding: "26px 34px",
           boxShadow: "0 20px 44px rgba(0,0,0,0.45)",
           pointerEvents: "none",
           fontFamily: '"Inter", "Segoe UI", system-ui, sans-serif',
         }}
       >
-        <div style={{ fontSize: 28, fontWeight: 900, color: "#F8FAFC", marginBottom: 18, textTransform: "uppercase" }}>
+        <div style={{ fontSize: 32, fontWeight: 900, color: "#F8FAFC", marginBottom: 18, textTransform: "uppercase" }}>
           {spec.title}
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           {spec.items.map((item, idx) => {
             const p = spring({
               frame: Math.max(0, sceneFrame - (8 + idx * 6)),
@@ -176,7 +176,7 @@ export const MotionGraphics: React.FC<MotionGraphicsProps> = ({
             const pct = Math.min(100, (item.value / maxVal) * 100 * p);
             return (
               <div key={item.label}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 24, fontWeight: 700, color: "#E2E8F0", marginBottom: 6 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 28, fontWeight: 800, color: "#E2E8F0", marginBottom: 8 }}>
                   <span>{item.label}</span>
                   <span style={{ color: item.color || "#FACC15" }}>
                     {item.value.toLocaleString("es-MX")} {item.unit ?? ""}
@@ -201,7 +201,7 @@ export const MotionGraphics: React.FC<MotionGraphicsProps> = ({
           position: "absolute",
           top: `${topPct}%`,
           left: "50%",
-          width: "85%",
+          width: "90%",
           transform: "translate(-50%, -50%)",
           backgroundColor: "rgba(15, 23, 42, 0.88)",
           border: "4px solid #FACC15",
@@ -260,8 +260,8 @@ export const MotionGraphics: React.FC<MotionGraphicsProps> = ({
           backgroundColor: "rgba(6, 78, 59, 0.92)",
           border: "5px solid #34D399",
           borderRadius: 24,
-          padding: "22px 36px",
-          width: "85%",
+          padding: "24px 36px",
+          width: "90%",
           textAlign: "center",
           boxShadow: "0 16px 40px rgba(0,0,0,0.45)",
           pointerEvents: "none",

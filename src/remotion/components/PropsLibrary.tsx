@@ -336,10 +336,93 @@ function renderPropSvg(prop: SceneProp, sceneFrame: number): React.ReactNode {
           <circle cx="148" cy="56" r="6" fill="#FFFFFF" />
         </svg>
       );
+    case "tierra": {
+      const spin = (sceneFrame * 2.8) % 160;
+      return (
+        <svg viewBox="0 0 320 320" width={320} height={320}>
+          <defs>
+            <radialGradient id="propEarthGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="68%" stopColor="#38BDF8" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+            </radialGradient>
+            <clipPath id="propEarthClip">
+              <circle cx="160" cy="160" r="126" />
+            </clipPath>
+          </defs>
+          <circle cx="160" cy="160" r="156" fill="url(#propEarthGlow)" />
+          <circle cx="160" cy="160" r="126" fill="#0369A1" stroke="#E0F2FE" strokeWidth="6" />
+          <g clipPath="url(#propEarthClip)">
+            <g transform={`translate(${spin - 80}, 0)`}>
+              {[0, 160].map((off) => (
+                <g key={off} transform={`translate(${off}, 0)`}>
+                  <path d="M36,92 Q78,64 114,98 Q120,148 82,164 Q44,152 36,92 Z" fill="#16A34A" />
+                  <path d="M96,178 Q134,168 142,226 Q116,262 84,238 Q78,200 96,178 Z" fill="#22C55E" />
+                  <ellipse cx="64" cy="122" rx="36" ry="9" fill="#FFFFFF" opacity="0.34" />
+                  <ellipse cx="118" cy="212" rx="40" ry="10" fill="#FFFFFF" opacity="0.28" />
+                </g>
+              ))}
+            </g>
+            <ellipse cx="160" cy="160" rx="126" ry="28" fill="none" stroke="#FACC15" strokeWidth="5" strokeDasharray="16 10" />
+          </g>
+          <ellipse cx="160" cy="160" rx="150" ry="44" fill="none" stroke="#FACC15" strokeWidth="4" opacity="0.72" transform="rotate(-14 160 160)" />
+        </svg>
+      );
+    }
+    case "cerebro": {
+      const spark = 0.5 + 0.5 * Math.sin(sceneFrame * 0.34);
+      return (
+        <svg viewBox="0 0 260 220" width={260} height={220}>
+          <defs>
+            <radialGradient id="brainGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="55%" stopColor="#F43F5E" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#F43F5E" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <circle cx="130" cy="110" r={96 + spark * 12} fill="url(#brainGlow)" />
+          <path d="M68,148 C34,142 26,102 48,76 C44,44 76,26 106,38 C122,22 154,24 168,42 C198,32 224,56 216,86 C236,108 224,148 190,152 C178,176 146,178 130,164 C112,178 82,174 68,148 Z" fill="#FB7185" stroke={INK} strokeWidth="7" strokeLinejoin="round" />
+          <path d="M130,36 C124,78 136,120 130,164" fill="none" stroke="#881337" strokeWidth="6" strokeLinecap="round" />
+          <path d="M68,78 Q94,68 106,92 T88,128" fill="none" stroke="#881337" strokeWidth="5.5" strokeLinecap="round" />
+          <path d="M192,76 Q164,68 154,94 T172,130" fill="none" stroke="#881337" strokeWidth="5.5" strokeLinecap="round" />
+          <circle cx="96" cy="86" r={6 + spark * 4} fill="#FEF08A" opacity={0.55 + spark * 0.45} />
+          <circle cx="164" cy="96" r={7 + spark * 5} fill="#38BDF8" opacity={0.55 + spark * 0.45} />
+          <circle cx="130" cy="64" r={5 + spark * 4} fill="#FACC15" opacity={0.6 + spark * 0.4} />
+        </svg>
+      );
+    }
     default:
       return null;
   }
 }
+
+const PROP_NATIVE_WIDTH: Record<string, number> = {
+  camilla: 240,
+  monitor_ecg: 180,
+  reloj: 120,
+  calendario: 130,
+  telefono: 80,
+  laptop: 180,
+  escritorio: 260,
+  lampara: 120,
+  puerta: 150,
+  ventana: 180,
+  ventana_barrotes: 180,
+  camioneta: 260,
+  helicoptero: 260,
+  avion: 240,
+  mesa: 240,
+  cama: 260,
+  titulo_enmarcado: 180,
+  frascos: 120,
+  frascos_rx: 120,
+  jeringa: 180,
+  letreros: 240,
+  letrero_hospital: 220,
+  autos: 260,
+  olas: 320,
+  mapa: 220,
+  tierra: 320,
+  cerebro: 260,
+};
 
 export const PropsLibrary: React.FC<PropsLibraryProps> = ({
   propsList = [],
@@ -355,7 +438,9 @@ export const PropsLibrary: React.FC<PropsLibraryProps> = ({
       {filtered.map((prop, idx) => {
         const px = resolveCanvasCoord(prop.x, width);
         const py = resolveCanvasCoord(prop.y, height);
-        const scale = prop.scale ?? 1;
+        const nativeWidth = PROP_NATIVE_WIDTH[prop.id] ?? 200;
+        const targetBaseWidth = width * 0.64; // Sistema 4.0: prop clave >= 64% del ancho a scale=1.0
+        const scale = (targetBaseWidth / nativeWidth) * (prop.scale ?? 1);
 
         let offsetX = 0;
         let offsetY = 0;

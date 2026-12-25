@@ -512,10 +512,10 @@ const ChalkPhysicsBackground: React.FC<{ sceneFrame: number }> = ({ sceneFrame }
 
 const SHOT_SCALE: Record<ShotType, number> = {
   establishing: 1.0,
-  wide: 1.0,
-  medium: 1.08,
-  closeup: 1.18,
-  extreme_closeup: 1.28,
+  wide: 1.04,
+  medium: 1.14,
+  closeup: 1.26,
+  extreme_closeup: 1.4,
 };
 
 const LIGHTING_OVERLAY: Record<LightingMood, string | null> = {
@@ -559,7 +559,7 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
       camScale = baseShotScale * interpolate(progress, [0, 1], [1.12, 1.0]);
       break;
     case "push_in_lento":
-      camScale = baseShotScale * interpolate(progress, [0, 1], [1.0, 1.07]);
+      camScale = baseShotScale * interpolate(progress, [0, 1], [1.0, 1.08]);
       break;
     case "pan_left":
       camScale = baseShotScale * 1.08;
@@ -581,7 +581,7 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
       break;
     case "static":
     default:
-      camScale = baseShotScale * interpolate(progress, [0, 1], [1.0, 1.035]);
+      camScale = baseShotScale * interpolate(progress, [0, 1], [1.0, 1.08]);
       break;
   }
 
@@ -642,7 +642,7 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
 
   return (
     <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      {/* Capa FONDO (parallax 0.55x) */}
+      {/* Capa FONDO (parallax 0.55x + desenfoque DOF 4.0 para que el sujeto resalte) */}
       <div
         style={{
           position: "absolute",
@@ -651,17 +651,29 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
           transformOrigin: "50% 50%",
         }}
       >
-        {renderBackground()}
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            transform: "scale(1.04)",
+            filter: "blur(3px) brightness(0.76) saturate(0.92)",
+          }}
+        >
+          {renderBackground()}
+        </div>
         {backLayer}
       </div>
 
-      {/* Capa MEDIA (parallax 1.0x — personajes y props principales) */}
+      {/* Capa MEDIA (parallax 1.0x — personajes y props principales, foco en rostro/torso) */}
       <div
         style={{
           position: "absolute",
           inset: 0,
           transform: `scale(${camScale}) translate(${camX}px, ${camY}px)`,
-          transformOrigin: "50% 50%",
+          transformOrigin:
+            shotType === "closeup" || shotType === "extreme_closeup"
+              ? "50% 42%"
+              : "50% 50%",
         }}
       >
         {children}
