@@ -664,6 +664,61 @@ def main() -> int:
     )
     passed = hard_checks_passed and axes_passed
 
+    # 12 dimensiones profesionales 4.0 (manteniendo compatibilidad con `scores` 7 ejes)
+    thumb_exists = thumbnail_path.is_file() and thumbnail_path.stat().st_size > 1000
+    visual_meta["thumbnailExists"] = thumb_exists
+    thumb_score = 100 if thumb_exists else 40
+    thumbs_manifest = project_dir / "thumbnails" / "thumbnails.json"
+    if thumbs_manifest.is_file():
+        try:
+            tm = json.loads(thumbs_manifest.read_text(encoding="utf-8"))
+            if len(tm.get("variants", [])) >= 3:
+                thumb_score = 100
+        except Exception:
+            pass
+
+    ret_score = 85
+    ret_path = project_dir / "retention_report.json"
+    if ret_path.is_file():
+        try:
+            rr = json.loads(ret_path.read_text(encoding="utf-8"))
+            ret_score = clamp_score(float(rr.get("estimatedScore", 85)))
+        except Exception:
+            ret_score = 75
+
+    integrity_ok = any(c["name"] == "file_exists_non_empty" and c["passed"] for c in checks) and any(
+        c["name"] == "video_stream_present" and c["passed"] for c in checks
+    )
+    res_fps_ok = any(c["name"] == "dimensions_match" and c["passed"] for c in checks) and any(
+        c["name"] == "fps_match" and c["passed"] for c in checks
+    )
+    sync_ok = any(c["name"] == "duration_aligned" and c["passed"] for c in checks)
+    motion_score = clamp_score(
+        100 - (int(visual_meta.get("frozenPairsCount") or 0) * 22)
+    )
+    min_luma_val = visual_meta.get("minFrameLuma")
+    comp_score = clamp_score(
+        100 if float(min_luma_val if min_luma_val is not None else 60) >= 12 else 55
+    )
+    cont_score = clamp_score(
+        100 - (int(scene_stats.get("temporalGaps") or 0) * 20)
+    )
+
+    dimensions12 = {
+        "integrity": 100 if integrity_ok else 0,
+        "resolution_fps": 100 if res_fps_ok else 35,
+        "audio": clamp_score(audio_score),
+        "subtitles": clamp_score(subtitles_score),
+        "sync": 100 if sync_ok else 50,
+        "motion": motion_score,
+        "composition": comp_score,
+        "visual_consistency": clamp_score(visual_score),
+        "rhythm": clamp_score(editing_score),
+        "continuity": cont_score,
+        "thumbnail": thumb_score,
+        "retention_estimate": ret_score,
+    }
+
     report = {
         "slug": args.slug,
         "videoPath": f"/proyectos/{args.slug}/{video_path.name}",
@@ -672,6 +727,8 @@ def main() -> int:
         "passed": passed,
         "overallScore": overall_score,
         "scores": scores,
+        "dimensions12": dimensions12,
+        "retentionIsEstimate": True,
         "defects": defects,
         "sceneStats": scene_stats,
         "ffprobe": ffprobe_meta,

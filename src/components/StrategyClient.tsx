@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CONTENT_CATEGORIES, type ContentCategory, type ContentIdeaRecord } from "@/types/factory";
 import type { AspectRatio, ProjectFormat } from "@/types/video";
 import { AppShell } from "./AppShell";
+import { GrowthMonetizationPanel } from "./growth/GrowthMonetizationPanel";
 
 type StrategyClientProps = {
   initialIdeas: ContentIdeaRecord[];
@@ -116,6 +117,7 @@ export const StrategyClient: React.FC<StrategyClientProps> = ({
             </p>
           </div>
         </div>
+        <GrowthMonetizationPanel />
         {migrationRequired ? (
           <div className="rounded-xl border border-[var(--accent)] bg-amber-500/10 p-4 text-xs text-[var(--accent)]">
             Para persistir ideas en Supabase, ejecuta{" "}

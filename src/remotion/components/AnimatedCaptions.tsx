@@ -76,15 +76,18 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({
   );
   if (!activePage) return null;
 
-  const getWordStyle = (isActive: boolean, isEmphasis: boolean): React.CSSProperties => {
+  const getWordStyle = (isActive: boolean, isEmphasis: boolean, wordLen = 0): React.CSSProperties => {
+    const sizeAdjust = wordLen >= 11 ? -8 : isEmphasis ? 6 : 0;
     const base: React.CSSProperties = {
       display: "inline-block",
       fontFamily: '"Inter", "Segoe UI", system-ui, sans-serif',
       fontWeight: 900,
-      fontSize: isEmphasis ? metrics.captionFontSize + 6 : metrics.captionFontSize,
+      fontSize: metrics.captionFontSize + sizeAdjust,
       lineHeight: 1.06,
       textTransform: "uppercase",
       letterSpacing: "-0.02em",
+      whiteSpace: "nowrap",
+      wordBreak: "keep-all",
     };
 
     if (subtitleStyle === "cinematic_glow") {
@@ -121,6 +124,44 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({
         borderRadius: 10,
         backgroundColor: isActive ? "rgba(250,204,21,0.95)" : "rgba(15,23,42,0.72)",
         color: isActive ? "#0F172A" : "#F8FAFC",
+      };
+    }
+
+    if (subtitleStyle === "minimalist") {
+      return {
+        ...base,
+        fontWeight: 700,
+        padding: "2px 6px",
+        color: isActive ? "#FFFFFF" : "rgba(241,245,249,0.78)",
+        borderBottom: isActive ? "5px solid #FACC15" : "5px solid transparent",
+        textShadow: "0 4px 14px rgba(0,0,0,0.85)",
+      };
+    }
+
+    if (subtitleStyle === "podcast") {
+      return {
+        ...base,
+        fontWeight: 800,
+        padding: isActive ? "8px 18px" : "8px 12px",
+        borderRadius: 14,
+        backgroundColor: isActive ? "#F97316" : "rgba(15,23,42,0.88)",
+        color: isActive ? "#0F172A" : "#F8FAFC",
+        border: isActive ? "3px solid #FFF7ED" : "3px solid rgba(255,255,255,0.12)",
+      };
+    }
+
+    if (subtitleStyle === "kinetic") {
+      return {
+        ...base,
+        fontWeight: 900,
+        letterSpacing: isActive ? "0.02em" : "-0.02em",
+        padding: isActive ? "6px 16px" : "4px 6px",
+        borderRadius: 12,
+        backgroundColor: isActive ? "#EF4444" : "transparent",
+        color: isActive ? "#FFFFFF" : "#FEF08A",
+        textShadow: isActive
+          ? "0 8px 24px rgba(239,68,68,0.65)"
+          : "-4px -4px 0 #020617, 4px 4px 0 #020617",
       };
     }
 
@@ -191,7 +232,7 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({
               <span
                 key={`${item.startMs}-${idx}`}
                 style={{
-                  ...getWordStyle(isActive, isEmphasis),
+                  ...getWordStyle(isActive, isEmphasis, item.word.length),
                   transform: `scale(${popScale})`,
                 }}
               >

@@ -5,6 +5,10 @@ Plataforma full-stack para producir, revisar, auditar con control de calidad de 
 - **Producción (Vercel):** https://iavideo-plataform.vercel.app/
 - **Repositorio:** https://github.com/JoseOlannn/IAvideoPlataform
 - **Manual operativo detallado:** [docs/GUIA_COMPLETA_OPERACION.md](docs/GUIA_COMPLETA_OPERACION.md)
+- **Auditoría y Matriz 4.0:** [docs/AUDIT_4_0.md](docs/AUDIT_4_0.md)
+- **Guía de Thumbnail & Cover Studio:** [docs/THUMBNAIL_STUDIO_GUIDE.md](docs/THUMBNAIL_STUDIO_GUIDE.md)
+
+> **Novedades Platform 4.0:** 16 Agent Skills modulares (`creative-director`, `thumbnail-art-director`, `retention-reviewer`, `remotion-production`), **Thumbnail & Cover Studio** (11 estilos, 3 formatos, 3 variantes, sync independiente del MP4), **Biblioteca Audiovisual (`/biblioteca`)**, **Project Studio de 12 secciones**, **QC de 12 dimensiones**, **Retention Analyzer (`MM:SS`, `isEstimate: true`)**, **7 presets de subtítulos**, **4 nuevas cámaras + 4 FX**, **25 mundos `sim_*`** y búsqueda de assets libres verificados (NASA-PD / Wikimedia CC0/CC-BY).
 
 ---
 

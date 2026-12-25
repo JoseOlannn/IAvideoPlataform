@@ -261,5 +261,193 @@ export const ProceduralEffects: React.FC<ProceduralEffectsProps> = ({
     );
   }
 
+  if (effectId === "snowfall") {
+    return (
+      <svg
+        width={width}
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+      >
+        {Array.from({ length: 34 }, (_, i) => {
+          const isForeground = i >= 24;
+          const baseX = ((i * 41 + 11) % 100) / 100;
+          const fallSpeed = isForeground ? 0.011 + (i % 4) * 0.0028 : 0.005 + (i % 5) * 0.0016;
+          const p = (sceneFrame * fallSpeed + i * 0.09) % 1;
+          const sway = Math.sin(sceneFrame * (isForeground ? 0.07 : 0.04) + i * 1.7) * (isForeground ? 38 : 22);
+          const x = (baseX * width + sway + width) % width;
+          const y = -20 + p * (height + 40);
+          const r = isForeground ? 5.5 + (i % 3) * 2.8 : 2.4 + (i % 3) * 1.5;
+          const opacity = isForeground ? 0.42 + (i % 3) * 0.12 : 0.55 + (i % 3) * 0.14;
+          return (
+            <circle
+              key={i}
+              cx={x}
+              cy={y}
+              r={r}
+              fill={i % 7 === 0 ? "#BAE6FD" : "#FFFFFF"}
+              opacity={opacity}
+            />
+          );
+        })}
+      </svg>
+    );
+  }
+
+  if (effectId === "snow_sparks") {
+    return (
+      <svg
+        width={width}
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+      >
+        {Array.from({ length: 24 }, (_, i) => {
+          const y = ((i * 83 + 29) % (height - 60)) + 30;
+          const speed = 52 + (i % 5) * 18;
+          const len = 95 + (i % 4) * 75;
+          const x = width + len - ((sceneFrame * speed + i * 173) % (width + len * 2));
+          const isSpark = i % 3 === 0;
+          return (
+            <line
+              key={`ws-${i}`}
+              x1={x}
+              y1={y}
+              x2={x + len}
+              y2={y + 18}
+              stroke={isSpark ? (i % 2 === 0 ? "#FDE047" : "#FB923C") : "#E0F2FE"}
+              strokeWidth={isSpark ? 4.5 : 2.5}
+              strokeLinecap="round"
+              opacity={isSpark ? 0.72 : 0.45}
+            />
+          );
+        })}
+        {Array.from({ length: 18 }, (_, i) => {
+          const seedX = ((i * 67 + 17) % 100) / 100;
+          const speed = 0.025 + (i % 4) * 0.008;
+          const p = (sceneFrame * speed + i * 0.14) % 1;
+          const cx = width * (1.05 - p * 1.15);
+          const cy = seedX * height + Math.sin(sceneFrame * 0.25 + i) * 34;
+          const r = i % 2 === 0 ? 4.5 : 3.2;
+          return (
+            <circle
+              key={`sp-${i}`}
+              cx={cx}
+              cy={cy}
+              r={r}
+              fill={i % 3 === 0 ? "#FFFFFF" : i % 3 === 1 ? "#FDE047" : "#FB923C"}
+              opacity={0.78}
+            />
+          );
+        })}
+      </svg>
+    );
+  }
+
+  if (effectId === "film_grain") {
+    const jitterX = (sceneFrame * 37) % 120;
+    const jitterY = (sceneFrame * 53) % 120;
+    return (
+      <div
+        style={{
+          position: "absolute",
+          inset: -60,
+          pointerEvents: "none",
+          transform: `translate(${jitterX - 60}px, ${jitterY - 60}px)`,
+          backgroundImage:
+            "radial-gradient(rgba(255,255,255,0.06) 1px, transparent 0), radial-gradient(rgba(0,0,0,0.06) 1px, transparent 0)",
+          backgroundSize: "6px 6px, 9px 9px",
+          backgroundPosition: "0 0, 3px 4px",
+          opacity: 0.72,
+        }}
+      />
+    );
+  }
+
+  if (effectId === "bloom") {
+    const pulse = 0.78 + Math.sin(sceneFrame * 0.08) * 0.22;
+    return (
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          background: `radial-gradient(circle at 50% 38%, rgba(254,249,195,${(0.18 * pulse).toFixed(3)}) 0%, rgba(56,189,248,${(0.08 * pulse).toFixed(3)}) 42%, rgba(0,0,0,0) 76%)`,
+          mixBlendMode: "screen",
+        }}
+      />
+    );
+  }
+
+  if (effectId === "rain") {
+    return (
+      <svg
+        width={width}
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+      >
+        {Array.from({ length: 42 }, (_, i) => {
+          const baseX = ((i * 53 + 17) % 100) / 100;
+          const speed = 64 + (i % 5) * 18;
+          const len = 58 + (i % 4) * 26;
+          const y = ((sceneFrame * speed + i * 197) % (height + len * 2)) - len;
+          const x = baseX * width - (y * 0.16);
+          const wrappedX = ((x % width) + width) % width;
+          return (
+            <line
+              key={`rain-${i}`}
+              x1={wrappedX}
+              y1={y}
+              x2={wrappedX - 10}
+              y2={y + len}
+              stroke="#BAE6FD"
+              strokeWidth={i % 4 === 0 ? 3 : 1.8}
+              strokeLinecap="round"
+              opacity={i % 3 === 0 ? 0.55 : 0.32}
+            />
+          );
+        })}
+      </svg>
+    );
+  }
+
+  if (effectId === "electricity") {
+    const activeBolt = sceneFrame % 9 < 4;
+    if (!activeBolt) return null;
+    const baseY = height * (0.28 + ((sceneFrame * 13) % 40) / 100);
+    const pts: string[] = [];
+    for (let i = 0; i <= 8; i += 1) {
+      const px = (i / 8) * width;
+      const jitter = Math.sin(sceneFrame * 3.1 + i * 4.7) * (i === 0 || i === 8 ? 0 : 48);
+      pts.push(`${px.toFixed(0)},${(baseY + jitter).toFixed(0)}`);
+    }
+    return (
+      <svg
+        width={width}
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+      >
+        <polyline
+          points={pts.join(" ")}
+          fill="none"
+          stroke="#38BDF8"
+          strokeWidth={12}
+          strokeLinejoin="round"
+          opacity={0.38}
+        />
+        <polyline
+          points={pts.join(" ")}
+          fill="none"
+          stroke="#E0F2FE"
+          strokeWidth={4}
+          strokeLinejoin="round"
+          opacity={0.95}
+        />
+      </svg>
+    );
+  }
+
   return null;
 };

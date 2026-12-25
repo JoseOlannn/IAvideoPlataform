@@ -58,6 +58,15 @@ Todos los SVG de `SceneEnvironment.tsx` usan `preserveAspectRatio="xMidYMid slic
 
 ---
 
+## 4. Evolución IAvideo Platform 4.0
+
+- **Creative Intelligence Engine (`src/lib/creative/brief.mjs`):** genera `creative_brief.json` antes de producir (dirección artística diferenciada por categoría: `science`, `mystery`, `documentary`, `history`, `educational`, `viral`).
+- **Thumbnail & Cover Studio (`src/lib/thumbnails/core.mjs`, `src/remotion/components/ThumbnailCover.tsx`, `scripts/generate_thumbnails.mjs`):** 11 estilos visuales, 3 formatos (`1280×720`, `1080×1920`, `1080×1080`), 3 variantes distintas automáticas, bloqueo de favorita sin confirmación (`409 Conflict`), APIs autenticadas (`/api/projects/[id]/thumbnails` y `/sync`) y sincronización independiente del MP4.
+- **Retention & Content Intelligence (`src/lib/retention/analyzer.mjs`):** análisis pre-publicación en solo lectura con observaciones `MM:SS` marcadas explícitamente `isEstimate: true` (nunca se mezclan con métricas reales).
+- **Motor Cinemático 4.0:** 25 mundos `sim_*` (incluye 6 navideños y `sim_mystery_lighthouse_3d`), cámaras (`handheld`, `whip_pan`, `rack_focus`, `dolly_out`), efectos (`film_grain`, `bloom`, `rain`, `electricity`, `snowfall`, `snow_sparks`), 7 presets de subtítulos y chequeo ortográfico español (`src/lib/validation/orthography.mjs`).
+- **Biblioteca Audiovisual (`/biblioteca`) y Project Studio de 12 secciones:** Resumen, Guion, Storyboard, Escenas, Recursos, Audio, Subtítulos, Video, Portadas, Revisión QC (12 dimensiones), Notas IA y Paquete.
+- **Documentación relacionada:** [AUDIT_4_0.md](AUDIT_4_0.md) y [THUMBNAIL_STUDIO_GUIDE.md](THUMBNAIL_STUDIO_GUIDE.md).
+
 ## 4. Fronteras de seguridad y datos
 
 - **Navegador (Client Components)**: nunca recibe `SUPABASE_SERVICE_ROLE_KEY`, tokens OAuth ni secretos. Toda mutación pasa por Route Handlers de Next.js.

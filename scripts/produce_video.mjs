@@ -23,6 +23,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildPublishingPackage } from "../src/lib/pipeline/core.mjs";
 import { buildProjectAssetManifest } from "../src/lib/assets/registry.mjs";
+import { buildCreativeBrief } from "../src/lib/creative/brief.mjs";
+import { analyzeProjectRetention } from "../src/lib/retention/analyzer.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -85,20 +87,62 @@ function main() {
   const compact = fs.existsSync(compactPath)
     ? JSON.parse(fs.readFileSync(compactPath, "utf8"))
     : {};
-  const aspectRatio = compact.aspect_ratio || "9:16";
-  const format = compact.format || "short";
-  const profile = compact.profile || (flags.profile ? String(flags.profile) : (format === "long" ? "story" : "short"));
-  const mood = compact.mood || "tension";
+  const videoCfgPath = path.join(dir, "video_config.json");
+  const videoConfig = fs.existsSync(videoCfgPath)
+    ? JSON.parse(fs.readFileSync(videoCfgPath, "utf8"))
+    : null;
+  const aspectRatio = videoConfig?.aspectRatio || compact.aspect_ratio || "9:16";
+  const format = videoConfig?.format || compact.format || "short";
+  const profile =
+    compact.profile ||
+    (videoConfig?.contentType === "documentary" || videoConfig?.contentType === "documentary-long"
+      ? "documentary"
+      : videoConfig?.contentType === "story" || videoConfig?.contentType === "story-long" || videoConfig?.contentType === "mystery"
+        ? "story"
+        : flags.profile
+          ? String(flags.profile)
+          : format === "long"
+            ? "story"
+            : "short");
+  const mood = videoConfig?.musicMood || compact.mood || "tension";
   const ambient = compact.ambient || (flags.ambient ? String(flags.ambient) : "none");
-  const subtitleStyle = compact.subtitle_style || "viral_yellow";
-  const title = compact.title || slug;
-  const topic = compact.topic || title;
+  const subtitleStyle = videoConfig?.subtitleStyle || compact.subtitle_style || "viral_yellow";
+  const visualStylePreset = videoConfig?.visualStyle || compact.visual_style_preset || undefined;
+  const showPodcastVisualizer = Boolean(
+    videoConfig?.showPodcastVisualizer || compact.content_type === "podcast"
+  );
+  const thumbnailFormat =
+    videoConfig?.thumbnailFormat ||
+    (aspectRatio === "16:9" ? "1280x720" : aspectRatio === "1:1" ? "1080x1080" : "1080x1920");
+  const title = videoConfig?.title || compact.title || slug;
+  const topic = videoConfig?.topic || compact.topic || title;
   const crf = Number(flags.crf || 24);
   const concurrency = Number(flags.concurrency || 4);
   const useSegmented = Boolean(flags.segmented);
 
+  const startedAtMs = Date.now();
+  const stageTimingsMs = {};
+  const timedRun = (cmd, args, label) => {
+    const t0 = Date.now();
+    run(cmd, args, label);
+    stageTimingsMs[label] = Date.now() - t0;
+  };
+
+  // 0. Creative Brief 4.0
+  const briefPath = path.join(dir, "creative_brief.json");
+  const scriptPreview = fs.readFileSync(scriptPath, "utf8");
+  const creativeBrief = buildCreativeBrief({
+    slug,
+    title,
+    topic,
+    format,
+    category: compact.category || "",
+    scriptText: scriptPreview,
+  });
+  fs.writeFileSync(briefPath, JSON.stringify(creativeBrief, null, 2), "utf8");
+
   // 1. Voz + directivas
-  run(
+  timedRun(
     "python",
     ["scripts/generar_voz.py", "--slug", slug, "--text-file", scriptPath, "--rate=+6%"],
     "1/8 Voz edge-tts + timestamps"
@@ -106,18 +150,18 @@ function main() {
 
   // 2. Compilar storyboard compacto si existe
   if (fs.existsSync(compactPath)) {
-    run("node", ["scripts/compile_storyboard.mjs", "--slug", slug], "2/8 Compilar storyboard compacto");
+    timedRun("node", ["scripts/compile_storyboard.mjs", "--slug", slug], "2/8 Compilar storyboard compacto");
   }
 
   // 3. Validación estricta pre-render adaptativa por perfil
-  run(
+  timedRun(
     "node",
     ["scripts/validate_scenes.mjs", "--slug", slug, "--strict-rhythm", "--profile", profile],
     `3/8 Gate pre-render (perfil ${profile})`
   );
 
   // 4. Audio profesional multicapa (música + ambiente + foley/SFX + ducking)
-  run(
+  timedRun(
     "python",
     [
       "scripts/audio_engine.py",
@@ -169,7 +213,10 @@ function main() {
       music_mood: mood,
       audio_mix_path: `/proyectos/${slug}/audio_mix.mp3`,
       duration_ms: ts.durationMs,
-      engine_version: "3.0-eco",
+      engine_version: "4.0-studio",
+      category: creativeBrief.category,
+      creative_brief: creativeBrief,
+      asset_manifest: assetManifest,
     },
   };
   fs.writeFileSync(path.join(dir, "_project.json"), JSON.stringify(projectPayload, null, 2), "utf8");
@@ -181,6 +228,8 @@ function main() {
     durationInFrames,
     aspectRatio,
     subtitleStyle,
+    ...(visualStylePreset ? { visualStylePreset } : {}),
+    ...(showPodcastVisualizer ? { showPodcastVisualizer: true } : {}),
   };
   fs.writeFileSync(path.join(dir, "_render_props.json"), JSON.stringify(renderProps, null, 2), "utf8");
 
@@ -244,40 +293,85 @@ function main() {
         "6/8 Remotion render final.mp4"
       );
     }
-    run(
-      "npx",
-      [
-        "remotion",
-        "still",
-        "src/remotion/index.ts",
-        comp,
-        thumbPath,
-        "--frame=45",
-        `--props=${propsFile}`,
-      ],
-      "6/8 Remotion still thumbnail.png"
-    );
+    // 7b. Thumbnail Studio: 3 variantes distintas en PNG (fallback a still simple si falla)
+    const thumbsJsonPath = path.join(dir, "thumbnails", "thumbnails.json");
+    let thumbnailsState = null;
+    try {
+      timedRun(
+        "node",
+        [
+          "scripts/generate_thumbnails.mjs",
+          "--slug",
+          slug,
+          "--format",
+          thumbnailFormat,
+          "--category",
+          String(creativeBrief.category || "science"),
+        ],
+        "6b/8 Thumbnail Studio (3 variantes)"
+      );
+      if (fs.existsSync(thumbsJsonPath)) {
+        thumbnailsState = JSON.parse(fs.readFileSync(thumbsJsonPath, "utf8"));
+      }
+    } catch (thumbErr) {
+      console.warn(`⚠️ Thumbnail Studio fallback: ${thumbErr instanceof Error ? thumbErr.message : String(thumbErr)}`);
+      run(
+        "npx",
+        ["remotion", "still", "src/remotion/index.ts", comp, thumbPath, "--frame=45", `--props=${propsFile}`],
+        "6/8 Remotion still fallback thumbnail.png"
+      );
+    }
 
-    // 8. QC post-render (7 ejes adaptativo por perfil)
-    run(
+    // 7c. Retention & Content Intelligence (estimación heurística pre-publicación)
+    const retentionReport = analyzeProjectRetention({
+      scenes,
+      captions: ts.words ?? [],
+      scriptText,
+      audioReport,
+      qcReport: { visual: { thumbnailExists: fs.existsSync(thumbPath) } },
+      format: profile,
+    });
+    fs.writeFileSync(path.join(dir, "retention_report.json"), JSON.stringify(retentionReport, null, 2), "utf8");
+
+    // 8. QC post-render (12 dimensiones + 7 ejes)
+    timedRun(
       "python",
       ["scripts/qc_video.py", "--slug", slug, "--aspect-ratio", aspectRatio, "--profile", profile],
-      `7/8 QC post-render 7 ejes (${profile})`
+      `7/8 QC post-render 12D (${profile})`
     );
 
-    // Persistir qc_status, qc_report_json, thumbnail_path y publishing_package_json en Supabase
+    const productionMetrics = {
+      version: "4.0",
+      totalPipelineMs: Date.now() - startedAtMs,
+      stageTimingsMs,
+      externalApiCostUsd: 0,
+      tokensMeasured: null,
+      tokensNote: "Antigravity gestiona tokens en sesión; sin APIs externas facturables.",
+      assetsCount: Array.isArray(assetManifest?.assets) ? assetManifest.assets.length : 0,
+      measuredAt: new Date().toISOString(),
+    };
+    fs.writeFileSync(path.join(dir, "production_metrics.json"), JSON.stringify(productionMetrics, null, 2), "utf8");
+
+    // Persistir qc_status, qc_report_json, thumbnail_path, portadas, retención y métricas en Supabase
     const qcReportPath = path.join(dir, "qc_report.json");
     if (fs.existsSync(qcReportPath)) {
       const qcRep = JSON.parse(fs.readFileSync(qcReportPath, "utf8"));
       const postProjectPayload = {
         ...projectPayload,
+        status: qcRep.passed && fs.existsSync(mp4Path) ? "renderizado" : projectPayload.status,
         thumbnail_path: fs.existsSync(thumbPath) ? `/proyectos/${slug}/thumbnail.png` : null,
         qc_status: qcRep.passed ? "passed" : "failed",
         qc_report_json: qcRep,
         publishing_package_json: pkg,
+        metadata_json: {
+          ...projectPayload.metadata_json,
+          thumbnails: thumbnailsState,
+          retention_report: retentionReport,
+          production_metrics: productionMetrics,
+        },
       };
       fs.writeFileSync(path.join(dir, "_project.json"), JSON.stringify(postProjectPayload, null, 2), "utf8");
-      run("node", ["scripts/db_helper.mjs", "upsert-project", "--file", path.join(dir, "_project.json")], "7/8 Supabase persist QC 7 ejes");
+      run("node", ["scripts/db_helper.mjs", "upsert-project", "--file", path.join(dir, "_project.json")], "7/8 Supabase persist QC 12D + portadas");
     }
 
     // 9. Subida opcional a Supabase Storage para ver/reproducir en Vercel

@@ -309,6 +309,19 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
           </g>
         );
       }
+      case "waving": {
+        const wave = Math.sin(sceneFrame * 0.48 + seed) * 26;
+        const handX = 216 + wave * 0.7;
+        const handY = 98 + Math.abs(wave) * 0.2;
+        return (
+          <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <polyline points={`94,186 72,${224 + talkSwing * 0.4} ${68 - talkSwing * 0.5},${254 + talkSwing * 0.4}`} />
+            <polyline points={`166,184 202,${148 - wave * 0.15} ${handX},${handY}`} />
+            <path d={`M${handX + 20},${handY - 12} Q${handX + 28},${handY} ${handX + 20},${handY + 12}`} stroke="#FDE047" strokeWidth="4" opacity="0.85" />
+            <path d={`M${handX - 22},${handY - 10} Q${handX - 30},${handY} ${handX - 22},${handY + 10}`} stroke="#FDE047" strokeWidth="4" opacity="0.7" />
+          </g>
+        );
+      }
       case "lying":
         return (
           <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
@@ -462,6 +475,41 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
           <path d="M84,78 Q130,28 176,78 Z" fill="#1E293B" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
           <rect x="74" y="72" width="112" height="14" rx="7" fill="#1E293B" stroke={INK} strokeWidth="5" />
           <rect x="94" y="64" width="72" height="8" rx="3" fill="#FACC15" />
+        </g>
+      );
+    }
+    if (character.accessory === "santa_hat") {
+      const pomBob = Math.sin(sceneFrame * 0.28 + seed) * 5 + bodyLeanDeg * 0.35;
+      const tipX = 194 - bodyLeanDeg * 0.6;
+      const tipY = 74 + pomBob;
+      return (
+        <g>
+          <path
+            d={`M84,78 C98,28 158,20 ${tipX},${tipY} C176,66 154,60 174,78 Z`}
+            fill="#DC2626"
+            stroke={INK}
+            strokeWidth="6"
+            strokeLinejoin="round"
+          />
+          <rect
+            x="76"
+            y="68"
+            width="108"
+            height="19"
+            rx="10"
+            fill="#F8FAFC"
+            stroke={INK}
+            strokeWidth="5.5"
+          />
+          <circle
+            cx={tipX + 4}
+            cy={tipY + 2}
+            r="14"
+            fill="#F8FAFC"
+            stroke={INK}
+            strokeWidth="5.5"
+          />
+          <path d="M104,58 C122,40 144,38 164,46" stroke="rgba(255,255,255,0.35)" strokeWidth="4.5" strokeLinecap="round" fill="none" />
         </g>
       );
     }
@@ -646,6 +694,14 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
           fill={`rgba(15, 23, 42, ${isJumping ? 0.14 : 0.24})`}
         />
         <g transform={`translate(0, ${walkBounce}) rotate(${bodyLeanDeg}, 130, 320)`}>
+          {isRunning ? (
+            <g stroke="rgba(224,242,254,0.65)" strokeWidth="5.5" strokeLinecap="round">
+              <line x1={-18 - ((sceneFrame * 9) % 24)} y1="120" x2={56 - ((sceneFrame * 9) % 18)} y2="120" />
+              <line x1={-36 - ((sceneFrame * 11) % 30)} y1="184" x2={48 - ((sceneFrame * 11) % 20)} y2="184" opacity="0.85" />
+              <line x1={-24 - ((sceneFrame * 10) % 22)} y1="248" x2={54 - ((sceneFrame * 10) % 16)} y2="248" opacity="0.72" />
+              <line x1={-40 - ((sceneFrame * 8) % 28)} y1="306" x2={34 - ((sceneFrame * 8) % 14)} y2="306" opacity="0.58" />
+            </g>
+          ) : null}
           {renderLegs()}
           <g transform={`translate(0, ${breathY})`}>
             {renderArms()}

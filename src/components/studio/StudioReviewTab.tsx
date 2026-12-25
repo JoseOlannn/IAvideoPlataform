@@ -51,15 +51,29 @@ export const StudioReviewTab: React.FC<StudioReviewTabProps> = ({
   contactSheetUrl,
   relatedVersions,
 }) => {
+  const dim12 = (qcReport as (QualityControlReport & { dimensions12?: Record<string, number> }) | null)?.dimensions12;
+  const retReport = project.metadata_json?.retention_report as
+    | {
+        estimatedScore?: number;
+        isEstimate?: boolean;
+        observations?: {
+          timestamp: string;
+          severity: "high" | "medium" | "low";
+          message: string;
+          suggestedFix: string;
+        }[];
+      }
+    | undefined;
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-            Revisión Audiovisual · Control de Calidad 7 Ejes
+            Revisión Audiovisual · Control de Calidad 12 Dimensiones &amp; Retención
           </h2>
           <p className="text-xs text-[var(--text-muted)]">
-            Evalúa técnica, imagen, audio, narrativa, subtítulos, edición y preparación social.
+            Integridad, res/FPS, audio, subtítulos, sync, movimiento, composición, consistencia, ritmo, continuidad, portada y retención estimada.
           </p>
         </div>
         <button
@@ -68,9 +82,50 @@ export const StudioReviewTab: React.FC<StudioReviewTabProps> = ({
           onClick={onRunQc}
           className="rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-bold text-[var(--accent-fg)] hover:opacity-90 disabled:opacity-45"
         >
-          {runningQc ? "Analizando MP4..." : "Ejecutar QC 7 ejes"}
+          {runningQc ? "Analizando MP4..." : "Ejecutar QC 12D"}
         </button>
       </div>
+
+      {dim12 ? (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          {Object.entries(dim12).map(([key, val]) => (
+            <div key={key} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2 text-[11px]">
+              <div className="truncate capitalize text-[var(--text-muted)]">
+                {key.replace(/_/g, " ")}
+              </div>
+              <div className="mt-0.5 font-mono text-sm font-black text-[var(--text-primary)]">
+                {val}/100{key === "retention_estimate" ? "*" : ""}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {retReport ? (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <strong className="font-bold text-[var(--text-primary)]">
+              Retención estimada pre-publicación (no real)
+            </strong>
+            <span className="rounded-md bg-amber-400 px-2 py-0.5 font-mono text-[11px] font-black text-slate-950">
+              {retReport.estimatedScore ?? "—"}/100 Est.
+            </span>
+          </div>
+          {Array.isArray(retReport.observations) && retReport.observations.length > 0 ? (
+            <ul className="mt-2.5 flex flex-col gap-1.5">
+              {retReport.observations.map((obs, idx) => (
+                <li key={idx} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 py-1.5 text-[11px]">
+                  <span className="mr-2 font-mono font-bold text-amber-300">{obs.timestamp}</span>
+                  <span className="text-[var(--text-primary)]">{obs.message}</span>
+                  <span className="block text-[10px] text-[var(--text-muted)]">Fix: {obs.suggestedFix}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 text-[11px] text-emerald-300">Sin alertas de retención estimada.</p>
+          )}
+        </div>
+      ) : null}
 
       {subtitleStatus.hasWarning ? (
         <div className="rounded-xl border border-rose-500/40 bg-[var(--badge-err-bg)] p-3.5 text-xs text-[var(--badge-err-fg)]">

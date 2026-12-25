@@ -1,8 +1,38 @@
 import React from "react";
-import { Composition } from "remotion";
+import { Composition, Still } from "remotion";
 import { DEMO_VIDEO_PROPS } from "./demoProps";
 import { VIDEO_FORMATS } from "./formats";
 import { MainVideo } from "./MainVideo";
+import {
+  ThumbnailCover,
+  type ThumbnailCoverProps,
+} from "./components/ThumbnailCover";
+
+const DEFAULT_THUMBNAIL_PROPS: ThumbnailCoverProps = {
+  variant: {
+    id: "preview",
+    label: "Demo",
+    style: "viral",
+    format: "1080x1920",
+    layout: "center_hero",
+    headline: "¿Y SI LA TIERRA FRENA?",
+    kicker: "STICKMAN EXPLICA",
+    accentColor: "#FACC15",
+    textColor: "#FFFFFF",
+    shadowStrength: 1,
+    textX: 50,
+    textY: 26,
+    textScale: 1,
+    sceneIndex: 0,
+    backgroundId: "sim_earth_3d_orbit",
+    showCharacter: true,
+    showLogo: true,
+    createdAt: "2026-12-25T00:00:00.000Z",
+    status: "draft",
+  },
+  character: null,
+  sceneFrame: 28,
+};
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -42,6 +72,35 @@ export const RemotionRoot: React.FC = () => {
         calculateMetadata={({ props }) => ({
           durationInFrames: Math.max(1, Math.round(props.durationInFrames || 150)),
         })}
+      />
+
+      {/* Thumbnail & Cover Studio 4.0 */}
+      <Still
+        id="ThumbnailYouTube"
+        component={ThumbnailCover}
+        width={1280}
+        height={720}
+        defaultProps={{
+          ...DEFAULT_THUMBNAIL_PROPS,
+          variant: { ...DEFAULT_THUMBNAIL_PROPS.variant, format: "1280x720", textY: 50 },
+        }}
+      />
+      <Still
+        id="ThumbnailVertical"
+        component={ThumbnailCover}
+        width={1080}
+        height={1920}
+        defaultProps={DEFAULT_THUMBNAIL_PROPS}
+      />
+      <Still
+        id="ThumbnailSquare"
+        component={ThumbnailCover}
+        width={1080}
+        height={1080}
+        defaultProps={{
+          ...DEFAULT_THUMBNAIL_PROPS,
+          variant: { ...DEFAULT_THUMBNAIL_PROPS.variant, format: "1080x1080", textY: 28 },
+        }}
       />
     </>
   );

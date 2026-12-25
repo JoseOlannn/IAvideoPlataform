@@ -150,21 +150,28 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
           </span>
 
           <div className="absolute inset-x-3 bottom-3 z-20 flex items-center justify-between gap-2">
-            {qc.tone !== "none" ? (
-              <span
-                className={`rounded-md px-2 py-0.5 text-[10px] font-black tracking-wide backdrop-blur-md ${
-                  qc.tone === "ok"
-                    ? "bg-emerald-500/90 text-slate-950"
-                    : "bg-rose-500/90 text-white"
-                }`}
-              >
-                {qc.label}
-              </span>
-            ) : (
-              <span className="rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-slate-200 backdrop-blur-md">
-                {qc.label}
-              </span>
-            )}
+            <div className="flex items-center gap-1.5">
+              {qc.tone !== "none" ? (
+                <span
+                  className={`rounded-md px-2 py-0.5 text-[10px] font-black tracking-wide backdrop-blur-md ${
+                    qc.tone === "ok"
+                      ? "bg-emerald-500/90 text-slate-950"
+                      : "bg-rose-500/90 text-white"
+                  }`}
+                >
+                  {qc.label}
+                </span>
+              ) : (
+                <span className="rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-slate-200 backdrop-blur-md">
+                  {qc.label}
+                </span>
+              )}
+              {typeof (project.metadata_json?.retention_report as { estimatedScore?: number } | undefined)?.estimatedScore === "number" ? (
+                <span className="rounded-md bg-amber-400/90 px-1.5 py-0.5 text-[10px] font-black text-slate-950 backdrop-blur-md">
+                  Est. {(project.metadata_json?.retention_report as { estimatedScore: number }).estimatedScore}
+                </span>
+              ) : null}
+            </div>
             {durationLabel ? (
               <span className="rounded-md bg-black/75 px-2 py-0.5 font-mono text-[10px] font-bold text-white backdrop-blur-md">
                 {durationLabel}

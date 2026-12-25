@@ -1,18 +1,21 @@
 ---
 name: camara-y-transiciones
-description: Aplica push-in constante (1.0 -> 1.08), alterna planos medio/closeup/extreme_closeup, limita planos lejanos a <=2 s y sincroniza cortes con SFX (STYLE.md v4.0).
+description: Aplica cámaras cinematográficas (push_in_lento, zoom_in, dolly_out, handheld, whip_pan, rack_focus, orbit_drift, shake_suave) y FX (film_grain, bloom, rain, snowfall, electricity) motivados por la narrativa.
 ---
 
-# Skill: `camara-y-transiciones` (Sistema 4.0)
+# Skill: `camara-y-transiciones` (IAVideo Platform 4.0)
 
-## Reglas 4.0 Obligatorias
-1. **Push-in constante**: por defecto (`static` o `push_in_lento`) la cámara acerca suavemente (`1.0 → 1.08`) hacia el sujeto.
-2. **Escalas de plano (`SHOT_SCALE` 4.0)**:
-   - `establishing` (`1.0×`) y `wide` (`1.04×`): **máximo `2 000 ms`**.
-   - `medium` (`1.14×`), `closeup` (`1.26×`) y `extreme_closeup` (`1.40×`, foco en rostro/torso): cortes obligatorios cada **2 – 3 s**.
-3. **Movimientos y transiciones**: `zoom_in`, `zoom_out`, `pan_left`, `pan_right`, `push_in_lento`, `shake_suave` (en tensión), `orbit_drift`; transiciones `hard_cut` en giros, `flash_white` en impactos, `cross_dissolve` / `slide_left` estándar, con `whoosh`/`impact` sincronizado.
+## Catálogo de Cámaras
+- `push_in_lento` (`1.0 → 1.08`), `zoom_in`, `zoom_out`, `dolly_out` (revelación gradual).
+- `pan_left`, `pan_right`, `whip_pan` (barrido energético con easing).
+- `orbit_drift` (movimiento sutil 3D), `handheld` (respiración orgánica de cámara en mano).
+- `rack_focus` (transición suave de foco entre fondo y sujeto), `shake_suave` (impactos/tensión).
 
-## Checklist
-- [ ] ¿Ningún plano `wide`/`establishing` supera `2 000 ms`?
-- [ ] ¿Se alterna `medium` / `closeup` / `extreme_closeup` con cortes cada `2–3 s`?
-- [ ] ¿Los giros usan `hard_cut`/`flash_white` + `shake_suave` + SFX?
+## Efectos Atmosféricos (FX)
+- `floating_particles`, `speed_lines`, `grid_pulse`, `spotlight`, `volumetric_rays`, `atmospheric_fog`, `shockwave_rings`, `wind_debris`, `ember_storm`, `snowfall`, `snow_sparks`.
+- **Nuevos 4.0:** `film_grain`, `bloom`, `rain`, `electricity`.
+
+## Reglas de Dirección
+1. Cada movimiento responde a la emoción de la frase; evitar exageración aleatoria.
+2. Alternar planos `medium` / `closeup` / `extreme_closeup`; limitar `establishing`/`wide` según perfil (`short <= 2.2 s`, `story <= 4.2 s`, `documentary <= 5.5 s`).
+3. Sincronizar transiciones (`cross_dissolve`, `hard_cut`, `slide_left`, `zoom_in`, `flash_white`) con SFX (`whoosh`, `impact`, `sub_drop`).

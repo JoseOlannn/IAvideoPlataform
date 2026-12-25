@@ -1,46 +1,35 @@
 ---
 name: crear-video
-description: Fábrica autónoma IAvideo Studio 3.0 (COSTO $0, Modo Eco -80% tokens): genera videos verticales 9:16 con 1 guion + storyboard compacto, render Remotion, QC ffprobe y sync a Supabase Storage para Vercel.
+description: Coordinador maestro IAvideo Platform 4.0 + Command Center 6.0 (COSTO $0): soporta 13 tipos, modo auto, lenguaje natural, duración personalizada, 14 estilos visuales, múltiples formatos, Thumbnail Studio y QC 12D.
 ---
 
-# Skill Orquestador: `crear-video` (Sistema 3.0 · Modo Eco · COSTO $0)
+# Skill Coordinador: `crear-video` (IAvideo Platform 4.0 + Command Center 6.0 · COSTO \$0)
 
-## Uso
+## Comandos Soportados
+```bash
+/crear-video "<tema>" <short|short-extendido|story|story-long|documentary|documentary-long|educational|explainer|cinematic|mystery|facts|news|podcast|auto>
+/crear-video "<tema>" --type story --duration 10m --style storytime-cartoon --aspect 9:16
+/crear-video "<tema>" --type documentary --duration 12m --style cinematic-3d --aspect 16:9
 ```
-/crear-video "<tema>" [short|long|historia] [9:16|16:9|1:1]
-```
+También acepta **solicitudes en lenguaje natural** (ej. *"Quiero una historia animada de 10 minutos sobre un misterio en un hospital, con personajes caricaturescos, narrador y subtítulos amarillos"*).
 
-## Flujo Rápido Modo Eco (~75–80 % menos tokens, misma calidad visual)
+Ver referencia completa de los 13 tipos, 14 estilos visuales y 7 presets de distribución en [`docs/COMMAND_CENTER_6_0.md`](../../../docs/COMMAND_CENTER_6_0.md).
 
-En lugar de escribir un `scenes.json` gigante a mano (miles de tokens) ni correr 8 turnos separados, la IA solo escribe **2 archivos pequeños**:
-
-1. **`public/proyectos/<slug>/script.txt`** (siguiendo [`guionista-viral`](../guionista-viral/SKILL.md)):
-   - Gancho `< 3 s`, frases cortas, cierre con pregunta, marcas `[PAUSA]`, `[BANNER]`, `[SFX]`, `[MUSICA]`.
-2. **`public/proyectos/<slug>/storyboard.compact.json`** (~30–40 líneas):
-   ```json
-   {
-     "slug": "<slug>",
-     "title": "<título>",
-     "topic": "<resumen>",
-     "mood": "tension",
-     "format": "short",
-     "aspect_ratio": "9:16",
-     "protagonist": { "id": "narrador", "outfit": "casual", "accessory": "glasses", "age_stage": "adult", "hair_style": "short" },
-     "beats": [
-       { "bg": "espacio", "expr": "shocked", "pose": "hands_up", "banner": "1,670 KM/H", "bStyle": "alert", "sfx": "frenazo", "props": ["reloj@80,32:pulse"] },
-       { "bg": "ciudad", "expr": "scared", "weight": 2, "props": ["autos@72,74:enter_right", "avion@70,32:float"] }
-     ]
-   }
-   ```
-   El compilador [`scripts/compile_storyboard.mjs`](../../../scripts/compile_storyboard.mjs) expande automáticamente cámara, shot, transiciones, rig consistente `scale >= 1.08`, clamping de props en zona segura y auto-división de beats `> 4.3 s`.
-3. **Un solo comando ejecuta TODO** (voz → compilación → validación estricta → audio → Supabase → render → QC → subida a Supabase Storage para Vercel):
+## Flujo Completo (COSTO \$0)
+1. **Resolver configuración estructurada:**
    ```bash
-   node scripts/produce_video.mjs --slug <slug> --sync-cloud
+   node scripts/create_video_command.mjs --topic "<tema>" --type <tipo> --duration <dur> --style <estilo> --aspect <9:16|16:9|1:1>
+   # o desde texto natural:
+   node scripts/create_video_command.mjs --prompt "<solicitud natural>"
    ```
-4. **Inspección visual**: revisa `public/proyectos/<slug>/contact_sheet.png` con `read_file` y entrega el enlace del estudio (`http://localhost:3000/proyecto/<id>` y `https://iavideo-plataform.vercel.app/proyecto/<id>`).
-
-## Checklist Final
-- [ ] `script.txt` con gancho `< 3 s` y marcas `[PAUSA]`/`[BANNER]`/`[SFX]`/`[MUSICA]`.
-- [ ] `storyboard.compact.json` solo con claves del catálogo cerrado de [`STYLE.md`](../../../STYLE.md) v3.0.
-- [ ] `produce_video.mjs --sync-cloud` termina con `exit 0` (`qc_report.json` → `passed: true`, MP4 comprimido subido a Supabase Storage `iavideo-media`).
-- [ ] `contact_sheet.png` inspeccionado visualmente.
+   Guarda `public/proyectos/<slug>/video_config.json` y `config_history.json`.
+2. **Redactar `script.txt` y `storyboard.compact.json`** activando **solo** los skills listados en `video_config.activatedSkills`.
+   - En `news` / `documentary` / `facts`: verificar datos y fuentes reales; prohibido inventar hechos o citas.
+   - En `podcast`: usar marcas `[VOZ: es-MX-JorgeNeural]` / `[VOZ: es-MX-DaliaNeural]` (activa visualizador de audio).
+3. **Ejecutar fábrica local:**
+   ```bash
+   node scripts/produce_video.mjs --slug <slug> [--segmented] [--sync-cloud]
+   ```
+   Produce voz, compilación, validación pre-render, mezcla multicapa, render (segmentado con checkpoints si `> 95 s`), 3 portadas en `thumbnails/`, `retention_report.json` (`isEstimate: true`), `qc_report.json` (12D) y `production_metrics.json`.
+4. **Ciclo obligatorio:** `RENDER → INSPECT (read_file contact_sheet.png + thumbnails/) → FIX → RENDER AGAIN → VERIFY`.
+5. Entrega `http://localhost:3000/proyecto/<id>` y `https://iavideo-plataform.vercel.app/proyecto/<id>`.

@@ -23,18 +23,35 @@ import type {
 } from "@/types/video";
 import { AppShell } from "./AppShell";
 import { STATUS_META } from "./statusConfig";
+import { StudioAssetsTab } from "./studio/StudioAssetsTab";
+import { StudioAudioTab } from "./studio/StudioAudioTab";
 import { StudioNotesTab } from "./studio/StudioNotesTab";
+import { StudioOverviewTab } from "./studio/StudioOverviewTab";
 import { StudioPackageTab } from "./studio/StudioPackageTab";
 import { StudioPlayerColumn } from "./studio/StudioPlayerColumn";
 import { StudioReviewTab } from "./studio/StudioReviewTab";
 import { StudioScenesTab } from "./studio/StudioScenesTab";
 import { StudioScriptTab } from "./studio/StudioScriptTab";
+import { StudioStoryboardTab } from "./studio/StudioStoryboardTab";
+import { StudioSubtitlesTab } from "./studio/StudioSubtitlesTab";
+import { StudioThumbnailsTab } from "./studio/StudioThumbnailsTab";
 
 type ProjectStudioProps = {
   bundle: ProjectBundle;
 };
 
-type StudioTab = "script" | "scenes" | "notes" | "review" | "package";
+type StudioTab =
+  | "overview"
+  | "script"
+  | "storyboard"
+  | "scenes"
+  | "assets"
+  | "audio"
+  | "subtitles"
+  | "thumbnails"
+  | "review"
+  | "notes"
+  | "package";
 
 function formatMs(ms: number): string {
   return `${(ms / 1000).toFixed(1)}s`;
@@ -88,7 +105,7 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
     bundle.project.video_path ? "mp4" : "live"
   );
   const [activeTab, setActiveTab] = useState<StudioTab>(
-    bundle.project.status === "correccion" ? "notes" : "scenes"
+    bundle.project.status === "correccion" ? "notes" : "overview"
   );
   const [selectedSceneIndex, setSelectedSceneIndex] = useState(0);
   const [scriptDraft, setScriptDraft] = useState(bundle.project.script_text);
@@ -107,11 +124,20 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
   const [deletingProject, setDeletingProject] = useState(false);
   const [freeingCloud, setFreeingCloud] = useState(false);
   const [syncingCloud, setSyncingCloud] = useState(false);
+  const [isRemoteHost, setIsRemoteHost] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     kind: "ok" | "error";
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setIsRemoteHost(!/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname));
+    }
+  }, []);
+
+  const hasMp4 = Boolean(project.video_path && project.video_path.trim());
 
   const showNotice = (kind: "ok" | "error", text: string) => {
     setFeedback({ kind, text });
@@ -529,31 +555,37 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
 
   const statusMeta = STATUS_META[project.status];
   const tabs: { id: StudioTab; label: string; badge?: React.ReactNode }[] = [
+    { id: "overview", label: "Resumen" },
     { id: "script", label: "Guion" },
+    { id: "storyboard", label: "Storyboard" },
     { id: "scenes", label: `Escenas (${scenes.length})` },
-    {
-      id: "notes",
-      label: "Notas",
-      badge:
-        pendingNotesCount > 0 ? (
-          <span className="ml-2 rounded-full bg-[var(--badge-err-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--badge-err-fg)]">
-            {pendingNotesCount}
-          </span>
-        ) : null,
-    },
+    { id: "assets", label: "Recursos" },
+    { id: "audio", label: "Audio" },
+    { id: "subtitles", label: "Subtítulos" },
+    { id: "thumbnails", label: "Portadas" },
     {
       id: "review",
       label: "Revisión QC",
       badge:
         typeof qcReport?.overallScore === "number" ? (
           <span
-            className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+            className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
               qcReport.passed
                 ? "bg-[var(--badge-ok-bg)] text-[var(--badge-ok-fg)]"
                 : "bg-[var(--badge-err-bg)] text-[var(--badge-err-fg)]"
             }`}
           >
             {qcReport.overallScore}
+          </span>
+        ) : null,
+    },
+    {
+      id: "notes",
+      label: "Notas IA",
+      badge:
+        pendingNotesCount > 0 ? (
+          <span className="ml-1.5 rounded-full bg-[var(--badge-err-bg)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--badge-err-fg)]">
+            {pendingNotesCount}
           </span>
         ) : null,
     },
@@ -582,11 +614,30 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
           </button>
           <button
             type="button"
-            disabled={startingRender || isRendering || scenes.length === 0}
+            disabled={startingRender || isRendering || isRemoteHost || scenes.length === 0}
+            title={
+              isRemoteHost
+                ? "El render pesado corre en tu PC local (localhost:3000)."
+                : hasMp4
+                  ? "Volver a renderizar final.mp4 localmente"
+                  : "Renderizar final.mp4 localmente"
+            }
             onClick={handleStartRender}
-            className="min-h-[38px] rounded-xl bg-[var(--accent)] px-4 py-1.5 text-xs font-black text-[var(--accent-fg)] transition-opacity hover:opacity-90 disabled:opacity-50"
+            className={`min-h-[38px] rounded-xl px-4 py-1.5 text-xs transition-opacity hover:opacity-90 disabled:opacity-50 ${
+              hasMp4
+                ? "border border-[var(--border-strong)] bg-[var(--bg-card)] font-bold text-[var(--text-primary)]"
+                : "bg-[var(--accent)] font-black text-[var(--accent-fg)]"
+            }`}
           >
-            {isRendering ? `Render (${activeJob?.progress ?? 0}%)...` : "Renderizar MP4"}
+            {isRendering
+              ? `Render (${activeJob?.progress ?? 0}%)...`
+              : isRemoteHost
+                ? hasMp4
+                  ? "Re-render (Solo PC)"
+                  : "Render (Solo PC)"
+                : hasMp4
+                  ? "Re-renderizar MP4"
+                  : "Renderizar MP4"}
           </button>
         </div>
       }
@@ -619,17 +670,29 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
               ) : null}
               {project.video_path ? (
                 <a href={project.video_path} target="_blank" rel="noreferrer" className="rounded-md bg-[var(--badge-ok-bg)] px-2.5 py-1 text-[10px] font-bold text-[var(--badge-ok-fg)]">
-                  Ver / Descargar MP4
+                  {hasCloudMedia ? "MP4 en nube · Ver / Descargar" : "MP4 listo · Ver / Descargar"}
                 </a>
               ) : null}
               <button
                 type="button"
-                disabled={syncingCloud}
+                disabled={syncingCloud || isRemoteHost}
                 onClick={handleSyncCloud}
-                title="Comprime el MP4 local a 720p y lo sube a Supabase Storage para verlo en Vercel"
+                title={
+                  isRemoteHost
+                    ? "Esta acción comprime y sube el MP4 desde tu PC local (localhost:3000)."
+                    : "Comprime el MP4 local a 720p y lo sube a Supabase Storage para verlo en Vercel"
+                }
                 className="rounded-md border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-[10px] font-bold text-sky-400 hover:bg-sky-500/20 disabled:opacity-45"
               >
-                {syncingCloud ? "Comprimiendo y subiendo..." : hasCloudMedia ? "Actualizar nube (720p)" : "Subir a nube (720p)"}
+                {syncingCloud
+                  ? "Comprimiendo y subiendo..."
+                  : isRemoteHost
+                    ? hasCloudMedia
+                      ? "Nube al día (subir en PC)"
+                      : "Subir en PC local"
+                    : hasCloudMedia
+                      ? "Actualizar nube (720p)"
+                      : "Subir a nube (720p)"}
               </button>
               {hasCloudMedia ? (
                 <>
@@ -721,6 +784,14 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
           </nav>
 
           <div className="flex-1 p-5">
+            {activeTab === "overview" ? (
+              <StudioOverviewTab
+                project={project}
+                scenes={scenes}
+                cloudBytes={cloudBytes}
+              />
+            ) : null}
+
             {activeTab === "script" ? (
               <StudioScriptTab
                 project={project}
@@ -728,6 +799,16 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                 onScriptChange={setScriptDraft}
                 savingScript={savingScript}
                 onSaveScript={handleSaveScript}
+              />
+            ) : null}
+
+            {activeTab === "storyboard" ? (
+              <StudioStoryboardTab
+                scenes={scenes}
+                onSelectScene={(idx) => {
+                  handleSelectScene(idx);
+                  setActiveTab("scenes");
+                }}
               />
             ) : null}
 
@@ -740,6 +821,44 @@ export const ProjectStudio: React.FC<ProjectStudioProps> = ({ bundle }) => {
                 onPatchScene={patchLocalScene}
                 onPatchCharacter={patchLocalCharacter}
                 onSaveScene={handleSaveScene}
+              />
+            ) : null}
+
+            {activeTab === "assets" ? (
+              <StudioAssetsTab project={project} />
+            ) : null}
+
+            {activeTab === "audio" ? (
+              <StudioAudioTab
+                musicMood={musicMood}
+                onChangeMood={setMusicMood}
+                mixingAudio={mixingAudio}
+                onMixAudio={handleMixAudio}
+                audioMixPath={audioMixPath}
+                audioReport={audioReport}
+              />
+            ) : null}
+
+            {activeTab === "subtitles" ? (
+              <StudioSubtitlesTab
+                subtitleStyle={subtitleStyle}
+                onChangeStyle={setSubtitleStyle}
+                captions={bundle.captions}
+                onSeekToMs={(ms) => {
+                  setViewerMode("live");
+                  playerRef.current?.seekTo(Math.floor((ms / 1000) * 30));
+                }}
+              />
+            ) : null}
+
+            {activeTab === "thumbnails" ? (
+              <StudioThumbnailsTab
+                projectId={project.id}
+                slug={project.slug}
+                scenes={scenes}
+                initialState={(project.metadata_json?.thumbnails as import("@/types/video").ThumbnailStudioState | undefined) ?? null}
+                onNotice={showNotice}
+                onMainThumbnailUpdated={(url) => setThumbnailUrl(url)}
               />
             ) : null}
 

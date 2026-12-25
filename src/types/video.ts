@@ -17,7 +17,11 @@ export type CameraMotion =
   | "pan_right"
   | "push_in_lento"
   | "shake_suave"
-  | "orbit_drift";
+  | "orbit_drift"
+  | "handheld"
+  | "whip_pan"
+  | "rack_focus"
+  | "dolly_out";
 
 export type SceneTransition =
   | "fade"
@@ -72,7 +76,13 @@ export type SceneEffect =
   | "atmospheric_fog"
   | "shockwave_rings"
   | "wind_debris"
-  | "ember_storm";
+  | "ember_storm"
+  | "snowfall"
+  | "snow_sparks"
+  | "film_grain"
+  | "bloom"
+  | "rain"
+  | "electricity";
 
 export type BannerStyle = "default" | "info" | "alert" | "money" | "time";
 
@@ -80,7 +90,10 @@ export type SubtitleStyle =
   | "viral_yellow"
   | "cinematic_glow"
   | "neon_cyan"
-  | "editorial_clean";
+  | "editorial_clean"
+  | "minimalist"
+  | "podcast"
+  | "kinetic";
 
 export type MusicMood =
   | "none"
@@ -158,7 +171,8 @@ export type CharacterPose =
   | "running"
   | "jumping"
   | "bracing"
-  | "reacting";
+  | "reacting"
+  | "waving";
 
 export type AgeStage = "young" | "adult" | "senior";
 
@@ -177,7 +191,8 @@ export type CharacterAccessory =
   | "glasses"
   | "hat"
   | "chain"
-  | "stethoscope";
+  | "stethoscope"
+  | "santa_hat";
 
 export type BackgroundId =
   | "room"
@@ -225,6 +240,13 @@ export type BackgroundId =
   | "sim_history_timeline_3d"
   | "sim_tech_ai_matrix_3d"
   | "sim_weather_storm_3d"
+  | "sim_christmas_clock_3d"
+  | "sim_christmas_rooftops_whip_3d"
+  | "sim_santa_sleigh_hypersonic_3d"
+  | "sim_reindeer_airwall_3d"
+  | "sim_christmas_magic_calm_3d"
+  | "sim_christmas_finale_3d"
+  | "sim_mystery_lighthouse_3d"
   | (string & {});
 
 export type PropType =
@@ -443,4 +465,61 @@ export type MainVideoProps = {
   aspectRatio?: AspectRatio;
   subtitleStyle?: SubtitleStyle;
   colorGrade?: ColorGrade;
+  visualStylePreset?: string;
+  showPodcastVisualizer?: boolean;
+};
+
+/* ---------- Thumbnail & Cover Studio 4.0 ---------- */
+
+export type ThumbnailStyle =
+  | "cinematic"
+  | "mystery"
+  | "science"
+  | "documentary"
+  | "educational"
+  | "history"
+  | "viral"
+  | "minimalist"
+  | "realistic"
+  | "3d_illustration"
+  | "editorial";
+
+export type ThumbnailFormat = "1280x720" | "1080x1920" | "1080x1080";
+
+export type ThumbnailLayout = "bold_left" | "center_hero" | "split_dramatic";
+
+export type ThumbnailVariant = {
+  id: string;
+  label: string;
+  style: ThumbnailStyle;
+  format: ThumbnailFormat;
+  layout: ThumbnailLayout;
+  headline: string;
+  kicker?: string;
+  accentColor: string;
+  textColor: string;
+  bgTint?: string;
+  shadowStrength?: number;
+  textX: number;
+  textY: number;
+  textScale: number;
+  sceneIndex: number;
+  backgroundId: BackgroundId;
+  showCharacter: boolean;
+  showLogo: boolean;
+  customImageUrl?: string | null;
+  brief?: string;
+  imagePath?: string | null;
+  cloudUrl?: string | null;
+  isFavorite?: boolean;
+  createdAt: string;
+  status: "draft" | "rendered" | "synced";
+};
+
+export type ThumbnailStudioState = {
+  activeVariantId: string | null;
+  lockedFavoriteId: string | null;
+  variants: ThumbnailVariant[];
+  history: { at: string; action: string; variantId: string; note?: string }[];
+  updatedAt: string;
 };

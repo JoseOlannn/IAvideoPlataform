@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { AppShell } from "./AppShell";
+import { GrowthMonetizationPanel } from "./growth/GrowthMonetizationPanel";
 
 type AnalyticsSummary = {
   videosProduced: number;
@@ -98,6 +99,7 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
             </p>
           </div>
         </div>
+        <GrowthMonetizationPanel />
         {migrationRequired ? (
           <div className="rounded-xl border border-[var(--accent)] bg-amber-500/10 p-4 text-xs text-[var(--accent)]">
             Para registrar métricas históricas y costos en Supabase, aplica{" "}

@@ -86,6 +86,13 @@ export const BACKGROUND_OPTIONS: { value: string; label: string }[] = [
   { value: "sim_history_timeline_3d", label: "3D Historia y línea temporal" },
   { value: "sim_tech_ai_matrix_3d", label: "3D Tecnología e IA" },
   { value: "sim_weather_storm_3d", label: "3D Fenómenos / huracán" },
+  { value: "sim_mystery_lighthouse_3d", label: "3D Faro nocturno (misterio)" },
+  { value: "sim_christmas_clock_3d", label: "3D Reloj navideño gigante" },
+  { value: "sim_christmas_rooftops_whip_3d", label: "3D Casas nevadas (whip pan)" },
+  { value: "sim_santa_sleigh_hypersonic_3d", label: "3D Trineo hipersónico" },
+  { value: "sim_reindeer_airwall_3d", label: "3D Muro de aire y renos" },
+  { value: "sim_christmas_magic_calm_3d", label: "3D Noche cálida navideña" },
+  { value: "sim_christmas_finale_3d", label: "3D Cierre festivo bokeh" },
   { value: "earth_space_spin", label: "Tierra girando (espacio)" },
   { value: "earth_sudden_brake", label: "Tierra frenando (shockwave)" },
   { value: "earth_oceans_poles", label: "Océanos migrando a los polos" },
@@ -123,6 +130,10 @@ export const CAMERA_MOTION_OPTIONS: { value: CameraMotion; label: string }[] = [
   { value: "push_in_lento", label: "Push-in lento" },
   { value: "shake_suave", label: "Shake suave (tensión)" },
   { value: "orbit_drift", label: "Órbita flotante" },
+  { value: "handheld", label: "Cámara en mano" },
+  { value: "whip_pan", label: "Whip pan (barrido rápido)" },
+  { value: "rack_focus", label: "Rack focus (enfoque)" },
+  { value: "dolly_out", label: "Dolly out (revelación)" },
 ];
 
 export const TRANSITION_OPTIONS: { value: SceneTransition; label: string }[] = [
@@ -147,6 +158,9 @@ export const SUBTITLE_STYLE_OPTIONS: { value: SubtitleStyle; label: string }[] =
   { value: "cinematic_glow", label: "Cinemático glow" },
   { value: "neon_cyan", label: "Neón cian (ciencia)" },
   { value: "editorial_clean", label: "Editorial limpio" },
+  { value: "minimalist", label: "Minimalista" },
+  { value: "podcast", label: "Podcast" },
+  { value: "kinetic", label: "Kinetic typography" },
 ];
 
 export const MUSIC_MOOD_OPTIONS: { value: MusicMood; label: string }[] = [
@@ -170,6 +184,12 @@ export const EFFECT_OPTIONS: { value: SceneEffect; label: string }[] = [
   { value: "shockwave_rings", label: "Ondas de choque" },
   { value: "wind_debris", label: "Escombros y viento Mach" },
   { value: "ember_storm", label: "Tormenta de brasas" },
+  { value: "snowfall", label: "Nieve en partículas" },
+  { value: "snow_sparks", label: "Nieve y chispas Mach" },
+  { value: "film_grain", label: "Grano de película" },
+  { value: "bloom", label: "Bloom luminoso" },
+  { value: "rain", label: "Lluvia atmosférica" },
+  { value: "electricity", label: "Arcos eléctricos" },
 ];
 
 export const EXPRESSION_OPTIONS: { value: CharacterExpression; label: string }[] = [
@@ -199,6 +219,7 @@ export const POSE_OPTIONS: { value: CharacterPose; label: string }[] = [
   { value: "jumping", label: "Saltando" },
   { value: "bracing", label: "Aguantando viento" },
   { value: "reacting", label: "Reaccionando (impacto)" },
+  { value: "waving", label: "Saludando" },
 ];
 
 export const OUTFIT_OPTIONS: { value: CharacterOutfit; label: string }[] = [
@@ -216,4 +237,5 @@ export const ACCESSORY_OPTIONS: { value: CharacterAccessory; label: string }[] =
   { value: "hat", label: "Sombrero" },
   { value: "chain", label: "Cadena" },
   { value: "stethoscope", label: "Estetoscopio" },
+  { value: "santa_hat", label: "Gorro navideño" },
 ];

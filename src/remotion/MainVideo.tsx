@@ -11,6 +11,8 @@ import {
 import type { MainVideoProps, SceneRecord, WordTimestamp } from "../types/video";
 import { AnimatedCaptions } from "./components/AnimatedCaptions";
 import { ColorGradeLayer } from "./components/ColorGradeLayer";
+import { PodcastVisualizer } from "./components/PodcastVisualizer";
+import { VisualStyleLayer } from "./components/VisualStyleLayer";
 import { MotionGraphicOverlay } from "./components/MotionGraphicOverlay";
 import { MotionGraphics } from "./components/MotionGraphics";
 import { ProceduralEffects } from "./components/ProceduralEffects";
@@ -216,6 +218,8 @@ export const MainVideo: React.FC<MainVideoProps> = ({
   captions,
   durationInFrames,
   subtitleStyle = "viral_yellow",
+  visualStylePreset,
+  showPodcastVisualizer = false,
 }) => {
   const { fps } = useVideoConfig();
   const sortedScenes = [...scenes].sort((a, b) => a.scene_order - b.scene_order);
@@ -297,6 +301,10 @@ export const MainVideo: React.FC<MainVideoProps> = ({
           </Sequence>
         );
       })}
+
+      <VisualStyleLayer preset={visualStylePreset} />
+
+      {showPodcastVisualizer ? <PodcastVisualizer captions={captions} /> : null}
 
       <AnimatedCaptions captions={captions} subtitleStyle={subtitleStyle} />
     </AbsoluteFill>

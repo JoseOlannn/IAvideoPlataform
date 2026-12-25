@@ -50,6 +50,13 @@ export const VALID_BACKGROUNDS = new Set([
   "sim_history_timeline_3d",
   "sim_tech_ai_matrix_3d",
   "sim_weather_storm_3d",
+  "sim_christmas_clock_3d",
+  "sim_christmas_rooftops_whip_3d",
+  "sim_santa_sleigh_hypersonic_3d",
+  "sim_reindeer_airwall_3d",
+  "sim_christmas_magic_calm_3d",
+  "sim_christmas_finale_3d",
+  "sim_mystery_lighthouse_3d",
 ]);
 
 export const VALID_CAMERA_MOTIONS = new Set([
@@ -61,6 +68,10 @@ export const VALID_CAMERA_MOTIONS = new Set([
   "push_in_lento",
   "shake_suave",
   "orbit_drift",
+  "handheld",
+  "whip_pan",
+  "rack_focus",
+  "dolly_out",
 ]);
 
 export const VALID_TRANSITIONS = new Set([
@@ -83,6 +94,12 @@ export const VALID_EFFECTS = new Set([
   "shockwave_rings",
   "wind_debris",
   "ember_storm",
+  "snowfall",
+  "snow_sparks",
+  "film_grain",
+  "bloom",
+  "rain",
+  "electricity",
 ]);
 
 export const VALID_BANNER_STYLES = new Set([
@@ -120,6 +137,7 @@ export const VALID_POSES = new Set([
   "jumping",
   "bracing",
   "reacting",
+  "waving",
 ]);
 
 export const VALID_OUTFITS = new Set([
@@ -137,6 +155,7 @@ export const VALID_ACCESSORIES = new Set([
   "hat",
   "chain",
   "stethoscope",
+  "santa_hat",
 ]);
 
 export const VALID_PROPS = new Set([

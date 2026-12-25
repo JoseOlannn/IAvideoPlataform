@@ -123,3 +123,99 @@ declare module "@/lib/auth/core.mjs" {
   export function isAuthApiPath(pathname: string): boolean;
   export function isOAuthCallbackPath(pathname: string): boolean;
 }
+
+declare module "@/lib/thumbnails/core.mjs" {
+  export const THUMBNAIL_STYLE_IDS: string[];
+  export const STYLE_PRESETS: Record<
+    string,
+    {
+      id: string;
+      label: string;
+      accentColor: string;
+      textColor: string;
+      bgOverlay: string;
+      kickerBg: string;
+      kickerText: string;
+      fontFamily: string;
+      shadow: string;
+      layout: string;
+    }
+  >;
+  export const FORMAT_PRESETS: Record<
+    string,
+    {
+      id: string;
+      label: string;
+      compositionId: string;
+      width: number;
+      height: number;
+      safeMarginX: number;
+      safeMarginY: number;
+      headlineSize: number;
+      kickerSize: number;
+    }
+  >;
+  export function shortenHeadline(rawTitle: string, maxWords?: number): string;
+  export function proposeThumbnailVariants(input: {
+    slug: string;
+    title: string;
+    topic?: string;
+    scenes?: Record<string, unknown>[];
+    category?: string;
+    format?: string;
+  }): Record<string, unknown>;
+  export function applyThumbnailSelection(
+    state: Record<string, unknown>,
+    variantId: string,
+    opts?: { confirmOverwrite?: boolean }
+  ): {
+    ok: boolean;
+    requiresConfirmation: boolean;
+    message?: string;
+    state?: Record<string, unknown>;
+  };
+}
+
+declare module "@/lib/creative/brief.mjs" {
+  export function buildCreativeBrief(input: Record<string, unknown>): Record<string, unknown>;
+}
+
+declare module "@/lib/retention/analyzer.mjs" {
+  export function analyzeProjectRetention(input: Record<string, unknown>): {
+    estimatedScore: number;
+    isEstimate: boolean;
+    provenance: string;
+    format: string;
+    checkedAt: string;
+    signals: Record<string, unknown>;
+    observations: {
+      timestamp: string;
+      startMs: number;
+      severity: "high" | "medium" | "low";
+      category: string;
+      message: string;
+      suggestedFix: string;
+    }[];
+  };
+}
+
+declare module "@/lib/validation/orthography.mjs" {
+  export function checkSpanishOrthography(text: string): {
+    valid: boolean;
+    issues: { kind: string; excerpt: string; suggestion: string }[];
+  };
+}
+
+declare module "@/lib/command-center/core.mjs" {
+  export const CONTENT_TYPES: Record<string, { id: string; label: string; minSec: number; maxSec: number; defaultSec: number; defaultAspect: string; defaultStyle: string; defaultDistribution: string; workflow: string[]; skills: string[]; requiresSourceVerification: boolean; enableWaveformVisualizer: boolean }>;
+  export const VISUAL_STYLES: Record<string, { id: string; label: string; colorGrade: string; subtitleStyle: string; defaultEffect: string; defaultTransition: string; thumbnailStyle: string; continuityRule: string }>;
+  export const DISTRIBUTION_PRESETS: Record<string, { id: string; label: string; aspectRatio: string; width: number; height: number; thumbnailFormat: string }>;
+  export function normalizeVisualStyle(raw: unknown): string | null;
+  export function normalizeContentType(raw: unknown): string | null;
+  export function parseDurationToSeconds(raw: unknown): number | null;
+  export function inferContentTypeFromTopic(topic: string): string;
+  export function parseNaturalRequest(promptText: string): Record<string, unknown>;
+  export function calculateProductionPlan(input: { contentType: string; durationSec?: number | null; aspectRatio?: string }): Record<string, unknown>;
+  export function resolveVideoCommand(input: Record<string, unknown>): Record<string, unknown>;
+  export function appendConfigVersion(currentMeta: Record<string, unknown>, nextConfig: Record<string, unknown>, reason?: string): Record<string, unknown>;
+}

@@ -1,20 +1,22 @@
 ---
 name: subtitulos-y-banners
-description: Configura banners y tarjetas de datos gigantes al 90% del ancho y subtítulos de 72 px con palabra activa amarilla sin tapar el rostro (STYLE.md v4.0).
+description: Configura banners/tarjetas gigantes (90% ancho), 7 presets de subtítulos (viral_yellow, cinematic_glow, neon_cyan, editorial_clean, minimalist, podcast, kinetic) y chequeo ortográfico en español.
 ---
 
-# Skill: `subtitulos-y-banners` (Sistema 4.0)
+# Skill: `subtitulos-y-banners` (IAVideo Platform 4.0)
 
-## Reglas 4.0 Obligatorias
-1. **Banners gigantes (`90 %` de ancho, máximo 6 palabras)**:
-   - Entrada/salida `spring`, `fontSize: 54 px` (`42 px` largos), padding lateral `54 px`.
-   - Tipos: `info` (azul), `alert` (rojo), `money` (verde), `time` (amarillo), `default` (blanco + amarillo).
-2. **Tarjetas de datos gigantes (`90 %` de ancho, máximo 2 datos)**:
-   - `counter` con número de `112 px`, `comparison` de `60 px` por lado, `bar_chart`/`timeline` máximo **2 items/pasos**.
-   - Nunca combines tarjeta + prop + banner si supera **3 elementos visuales** en la escena.
-3. **Subtítulos (`72 px`, zona segura inferior)**:
-   - Mayúsculas, fuente bold `900`, borde negro grueso, `2–3` palabras por golpe, palabra activa `#FACC15`, `bottom: 220 px` sin cubrir el rostro del personaje.
+## 7 Presets de Subtítulos
+- `viral_yellow`: píldora amarilla de alto contraste para Shorts/TikTok.
+- `cinematic_glow`: brillo cinematográfico sutil para historias y ciencia épica.
+- `neon_cyan`: estética tecnológica / física / IA.
+- `editorial_clean`: fondo oscuro limpio tipo documental editorial.
+- `minimalist`: tipografía blanca fina con sombra suave, cero caja saturada.
+- `podcast`: bloques limpios centrados de alta legibilidad con acento cálido.
+- `kinetic`: escala y entrada elástica por palabra para ganchos de impacto.
 
-## Checklist
-- [ ] ¿Banners y tarjetas miden `90 %` del ancho con ≤ 6 palabras / ≤ 2 datos?
-- [ ] ¿Subtítulos legibles incluso en miniatura móvil sin tapar la cara?
+## Reglas Obligatorias
+1. **Nunca partir palabras largas:** usar `whiteSpace: "nowrap"`, `wordBreak: "keep-all"` y ajuste automático de tamaño para palabras `>= 11` caracteres.
+2. **Banners gigantes (`90 %` de ancho, máximo 6 palabras)** con entrada `spring`.
+3. **Tarjetas de datos (`90 %` de ancho, máximo 2 datos)** con `tabular-nums`.
+4. **Ortografía en español:** validar signos `¿?` / `¡!` abiertos, sin dobles espacios ni guiones largos (`—`) en pantalla (`src/lib/validation/orthography.mjs`).
+5. **Safe areas por formato:** `9:16`, `16:9` y `1:1` sin tapar el rostro del personaje.

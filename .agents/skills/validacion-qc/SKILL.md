@@ -1,26 +1,35 @@
 ---
 name: validacion-qc
-description: Valida escenas contra Sistema 4.0 (personaje >=50%, prop >=60%, <=3 elementos, plano lejano <=2s, ritmo <=3.2s, banners <=6 palabras, tarjetas <=2 datos) y el MP4 final con ffprobe.
+description: QC profesional de 12 dimensiones (integridad, res/FPS, audio, subtítulos, sync, movimiento, composición, consistencia, ritmo, continuidad, portada, retención estimada) + inspección visual obligatoria.
 ---
 
-# Skill: `validacion-qc` (Sistema 4.0)
+# Skill: `validacion-qc` (IAVideo Platform 4.0)
+
+## Ciclo Obligatorio
+`RENDER → INSPECT → IDENTIFY ISSUES → FIX → RENDER AGAIN → VERIFY`
+
+Un `PASS` técnico de FFmpeg **NO** equivale a un video profesional.
 
 ## Gates Obligatorios
-1. **Pre-render (`exit 0` obligatorio)**:
+1. **Pre-render (`exit 0` obligatorio):**
    ```bash
-   node scripts/validate_scenes.mjs --slug <slug> --strict-rhythm
+   node scripts/validate_scenes.mjs --slug <slug> --strict-rhythm [--profile short|story|documentary]
    ```
-   Rechaza escenas con:
-   - Huecos/traslapes de tiempo o desfase `> 500 ms` del audio.
-   - Valores fuera del catálogo cerrado `STYLE.md` v4.0 (incluyendo 26 props con `tierra` y `cerebro`).
-   - Personaje parlante **`< 50 %` del alto** (`scale < 0.98`).
-   - Prop clave **`< 60 %` del ancho** (`scale < 0.94`).
-   - **Más de 3 elementos visuales** (`personajes + props + banner + tarjeta > 3`).
-   - Plano `wide`/`establishing` **`> 2 000 ms`** (`--strict-rhythm`).
-   - Escena **`> 3 200 ms`** (`--strict-rhythm`) o escena estática `> 3 000 ms`.
-   - Banner `> 6` palabras o tarjeta `> 2` datos/pasos.
-2. **Post-render (`exit 0` obligatorio)**:
+2. **Post-render (12 dimensiones + `contact_sheet.png`):**
    ```bash
-   python scripts/qc_video.py --slug <slug> --aspect-ratio 9:16
+   python scripts/qc_video.py --slug <slug> --aspect-ratio <9:16|16:9|1:1> [--profile short|story|documentary]
    ```
-   Inspecciona `contact_sheet.png` con `read_file`: prueba de miniatura móvil (sujeto gigante, prop claro, cero espacio muerto).
+   Evalúa los 7 ejes históricos (`scores`) más las **12 dimensiones (`dimensions12`)**:
+   1. `integrity` (MP4 no vacío, decodificable)
+   2. `resolution_fps` (dimensiones exactas + 30 fps)
+   3. `audio` (stream AAC, volumen sano, música/ambiente/SFX, sin clipping)
+   4. `subtitles` (palabras presentes, monotónicas, píxeles visibles)
+   5. `sync` (duración video ≈ audio ±0.5 s)
+   6. `motion` (sin cuadros congelados ni fotogramas negros)
+   7. `composition` (contraste/exposición/luma, inspirado en `grade-critic`)
+   8. `visual_consistency` (variación sin repetición excesiva)
+   9. `rhythm` (cortes adaptativos por perfil)
+   10. `continuity` (sin huecos temporales ni cambios no justificados)
+   11. `thumbnail` (portada `thumbnail.png` presente, no negra y resolución válida)
+   12. `retention_estimate` (score heurístico pre-publicación desde `retention_report.json`)
+3. **Inspección visual humana/agente:** revisar `contact_sheet.png` y `thumbnails/var-*.png` con `read_file` antes de aprobar.

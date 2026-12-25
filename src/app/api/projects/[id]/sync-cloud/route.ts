@@ -72,6 +72,14 @@ export async function POST(
     }
 
     const supabase = getSupabaseServerClient();
+    await supabase
+      .from("projects")
+      .update({
+        status: "renderizado",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id);
+
     const { data: updatedProject } = await supabase
       .from("projects")
       .select("*")

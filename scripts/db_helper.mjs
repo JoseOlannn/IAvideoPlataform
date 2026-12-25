@@ -327,11 +327,44 @@ async function cmdReplaceScenes(flags) {
     .eq("project_id", projectId);
   if (deleteError) throw new Error(deleteError.message);
 
-  const { data, error: insertError } = await supabase
+  let { data, error: insertError } = await supabase
     .from("scenes")
     .insert(rows)
     .select("*")
     .order("scene_order", { ascending: true });
+
+  if (insertError && /check constraint/i.test(insertError.message)) {
+    const camMap = {
+      handheld: "shake_suave",
+      whip_pan: "pan_right",
+      rack_focus: "zoom_in",
+      dolly_out: "zoom_out",
+      orbit_drift: "pan_left",
+      push_in_lento: "zoom_in",
+      shake_suave: "zoom_in",
+    };
+    const fxMap = {
+      film_grain: "none",
+      bloom: "spotlight",
+      rain: "floating_particles",
+      electricity: "speed_lines",
+      snowfall: "floating_particles",
+      snow_sparks: "speed_lines",
+    };
+    console.warn(
+      "[db_helper] Constraint 4.0 pendiente en Supabase DB — aplicando fallback de enum solo para registro en tabla (aplica supabase/migrations/20261225_platform_4_0_constraints.sql)."
+    );
+    const compatRows = rows.map((r) => ({
+      ...r,
+      camera_motion: camMap[r.camera_motion] || r.camera_motion,
+      effect_id: fxMap[r.effect_id] || r.effect_id,
+    }));
+    ({ data, error: insertError } = await supabase
+      .from("scenes")
+      .insert(compatRows)
+      .select("*")
+      .order("scene_order", { ascending: true }));
+  }
 
   if (insertError) throw new Error(insertError.message);
   printJson(data ?? []);

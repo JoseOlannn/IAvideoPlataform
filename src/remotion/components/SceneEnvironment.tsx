@@ -560,13 +560,15 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
   let camScale = baseShotScale;
   let camX = 0;
   let camY = 0;
+  let rackBlurPx = 0;
 
   switch (cameraMotion) {
     case "zoom_in":
       camScale = baseShotScale * interpolate(progress, [0, 1], [1.0, 1.12]);
       break;
     case "zoom_out":
-      camScale = baseShotScale * interpolate(progress, [0, 1], [1.12, 1.0]);
+    case "dolly_out":
+      camScale = baseShotScale * interpolate(progress, [0, 1], [1.16, 1.0]);
       break;
     case "push_in_lento":
       camScale = baseShotScale * interpolate(progress, [0, 1], [1.0, 1.08]);
@@ -578,6 +580,26 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
     case "pan_right":
       camScale = baseShotScale * 1.08;
       camX = interpolate(progress, [0, 1], [-panRange, panRange]);
+      break;
+    case "whip_pan":
+      camScale = baseShotScale * 1.12;
+      camX = interpolate(progress, [0, 0.22, 1], [panRange * 2.4, -panRange * 0.25, 0], {
+        easing: Easing.out(Easing.cubic),
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      });
+      break;
+    case "handheld":
+      camScale = baseShotScale * 1.06;
+      camX = Math.sin(sceneFrame * 0.21) * 7 + Math.cos(sceneFrame * 0.37) * 4;
+      camY = Math.cos(sceneFrame * 0.19) * 6 + Math.sin(sceneFrame * 0.43) * 3;
+      break;
+    case "rack_focus":
+      camScale = baseShotScale * interpolate(progress, [0, 1], [1.03, 1.09]);
+      rackBlurPx = interpolate(progress, [0, 0.35, 1], [6, 0.5, 0], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      });
       break;
     case "shake_suave":
       camScale = baseShotScale * 1.05;
@@ -680,7 +702,11 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
             position: "absolute",
             inset: 0,
             transform: isSimWorld ? "scale(1.02)" : "scale(1.04)",
-            filter: isSimWorld ? undefined : "blur(3px) brightness(0.76) saturate(0.92)",
+            filter: isSimWorld
+              ? rackBlurPx > 0.2
+                ? `blur(${rackBlurPx.toFixed(1)}px)`
+                : undefined
+              : `blur(${(3 + rackBlurPx).toFixed(1)}px) brightness(0.76) saturate(0.92)`,
           }}
         >
           {renderBackground()}
