@@ -10,6 +10,7 @@ import {
 } from "remotion";
 import type { MainVideoProps, SceneRecord, WordTimestamp } from "../types/video";
 import { AnimatedCaptions } from "./components/AnimatedCaptions";
+import { ColorGradeLayer } from "./components/ColorGradeLayer";
 import { MotionGraphicOverlay } from "./components/MotionGraphicOverlay";
 import { MotionGraphics } from "./components/MotionGraphics";
 import { ProceduralEffects } from "./components/ProceduralEffects";
@@ -73,10 +74,34 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
         ? `scale(${1.1 - t * 0.1})`
         : undefined;
 
-  const isAnyWordActive =
+  // Motion blur condicional solo durante los primeros 4 frames de transiciones rápidas
+  const transitionBlurPx =
+    !isFirst && (transition === "slide_left" || transition === "zoom_in") && localFrame < 4
+      ? (1 - localFrame / 4) * 5
+      : 0;
+
+  const activeWordObj =
     captions.length > 0
-      ? captions.some((w) => globalMs >= w.startMs - 20 && globalMs <= w.endMs + 40)
-      : true;
+      ? captions.find((w) => globalMs >= w.startMs - 20 && globalMs <= w.endMs + 40) ?? null
+      : null;
+  const isAnyWordActive = captions.length > 0 ? Boolean(activeWordObj) : true;
+  const activeWordProgress = activeWordObj
+    ? Math.max(
+        0,
+        Math.min(
+          1,
+          (globalMs - activeWordObj.startMs) /
+            Math.max(1, activeWordObj.endMs - activeWordObj.startMs)
+        )
+      )
+    : 0.5;
+  const dialogueContext =
+    captions.length > 0
+      ? captions
+          .filter((w) => w.startMs >= scene.start_ms - 500 && w.endMs <= scene.end_ms + 500)
+          .map((w) => w.word)
+          .join(" ")
+      : "";
 
   const characters = Array.isArray(scene.characters_json)
     ? scene.characters_json
@@ -86,7 +111,13 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
     characters.find((c) => c.speaking === true) ?? characters[0];
 
   return (
-    <AbsoluteFill style={{ opacity: isFlashWhite ? 1 : t, transform: layerTransform }}>
+    <AbsoluteFill
+      style={{
+        opacity: isFlashWhite ? 1 : t,
+        transform: layerTransform,
+        filter: transitionBlurPx > 0.2 ? `blur(${transitionBlurPx.toFixed(1)}px)` : undefined,
+      }}
+    >
       <SceneEnvironment
         backgroundId={scene.background_id}
         cameraMotion={scene.camera_motion}
@@ -94,6 +125,8 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
         sceneDurationFrames={sceneDurationFrames}
         shotType={scene.shot_type}
         lighting={scene.lighting}
+        worldAction={scene.world_action}
+        mediaAsset={scene.media_asset}
         backLayer={
           <PropsLibrary
             propsList={scene.props_json}
@@ -128,6 +161,9 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
               sceneFrame={localFrame}
               sceneDurationFrames={sceneDurationFrames}
               isSpeaking={isSpeaking}
+              activeWord={isSpeaking ? activeWordObj?.word ?? null : null}
+              wordProgress={activeWordProgress}
+              dialogueContext={dialogueContext}
             />
           );
         })}
@@ -158,6 +194,8 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
         calloutText={scene.callout_text}
         sceneFrame={localFrame}
       />
+
+      <ColorGradeLayer grade={scene.color_grade} />
 
       {flashOpacity > 0 ? (
         <AbsoluteFill

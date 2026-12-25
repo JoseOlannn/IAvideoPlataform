@@ -92,7 +92,20 @@ export const MotionGraphics: React.FC<MotionGraphicsProps> = ({
         }}
       >
         {spec.title ? (
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#F8FAFC", textTransform: "uppercase", letterSpacing: "0.08em", textShadow: "0 4px 12px rgba(0,0,0,0.6)" }}>
+          <div
+            style={{
+              fontSize: 26,
+              fontWeight: 900,
+              color: "#FEF08A",
+              backgroundColor: "rgba(2, 6, 23, 0.88)",
+              border: "2px solid rgba(250, 204, 21, 0.55)",
+              borderRadius: 999,
+              padding: "8px 24px",
+              textTransform: "uppercase",
+              letterSpacing: "0.08em",
+              boxShadow: "0 8px 20px rgba(0,0,0,0.5)",
+            }}
+          >
             {spec.title}
           </div>
         ) : null}

@@ -118,6 +118,18 @@ export function buildAnalyticsSummary({
     0
   );
 
+  const avgWatchTimeSeconds =
+    views > 0 ? Number((watchTimeSeconds / views).toFixed(2)) : null;
+  const avgCompletionRatePct =
+    retentionCount > 0
+      ? Number(Math.min(100, (retentionSum / retentionCount) * 1.0).toFixed(2))
+      : null;
+  const engagementRatePct =
+    views > 0 ? Number((((likes + comments + shares) / views) * 100).toFixed(2)) : null;
+
+  const realSnapshotsCount = snapshots.filter((s) => s.source === "official_api").length;
+  const manualSnapshotsCount = snapshots.filter((s) => s.source !== "official_api").length;
+
   const calendar = publishingRecords
     .filter((r) => r.scheduled_for || r.published_at)
     .map((r) => ({
@@ -142,10 +154,21 @@ export function buildAnalyticsSummary({
       comments,
       shares,
       watchTimeSeconds,
+      avgWatchTimeSeconds,
+      avgCompletionRatePct,
+      engagementRatePct,
       followersGained,
       avgRetentionPct:
         retentionCount > 0 ? Number((retentionSum / retentionCount).toFixed(2)) : null,
       snapshotCount: snapshots.length,
+    },
+    metricProvenance: {
+      realApiSnapshotsCount: realSnapshotsCount,
+      manualVerifiedSnapshotsCount: manualSnapshotsCount,
+      hasEstimatedRevenue: hasEstimatedRevenue,
+      hasActualRevenue: hasActualRevenue,
+      fabricatedData: false,
+      officialApisPlanned: ["youtube_analytics_api", "tiktok_research_display_api", "meta_graph_insights"],
     },
     financials: {
       totalProductionCostUsd: Number(totalProductionCostUsd.toFixed(4)),

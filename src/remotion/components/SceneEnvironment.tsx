@@ -4,7 +4,9 @@ import type {
   BackgroundId,
   CameraMotion,
   LightingMood,
+  MediaAssetSpec,
   ShotType,
+  WorldAction,
 } from "../../types/video";
 import {
   CinematicCanvas3D,
@@ -18,6 +20,8 @@ type SceneEnvironmentProps = {
   sceneDurationFrames: number;
   shotType?: ShotType;
   lighting?: LightingMood;
+  worldAction?: WorldAction;
+  mediaAsset?: MediaAssetSpec | null;
   backLayer?: React.ReactNode;
   frontLayer?: React.ReactNode;
   children?: React.ReactNode;
@@ -537,6 +541,8 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
   sceneDurationFrames,
   shotType = "wide",
   lighting = "neutral",
+  worldAction = "idle",
+  mediaAsset = null,
   backLayer,
   frontLayer,
   children,
@@ -596,6 +602,7 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
           backgroundId={backgroundId}
           sceneFrame={sceneFrame}
           sceneDurationFrames={sceneDurationFrames}
+          worldAction={worldAction}
         />
       );
     }
@@ -677,6 +684,21 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
           }}
         >
           {renderBackground()}
+          {mediaAsset?.src ? (
+            <img
+              src={mediaAsset.src}
+              alt=""
+              style={{
+                position: "absolute",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                opacity: mediaAsset.opacity ?? 0.32,
+                pointerEvents: "none",
+              }}
+            />
+          ) : null}
         </div>
         {backLayer}
       </div>

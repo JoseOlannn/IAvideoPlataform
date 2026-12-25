@@ -77,10 +77,12 @@ if (fs.existsSync(timestampsPath)) {
 
 const result = validateScenesAgainstStyle(scenes, expectedDurationMs, {
   strictRhythm: Boolean(flags["strict-rhythm"]),
+  profile: typeof flags.profile === "string" ? flags.profile : undefined,
 });
 
 const report = {
   slug,
+  profile: typeof flags.profile === "string" ? flags.profile : "short",
   scenesFile: path.relative(PROJECT_ROOT, scenesPath).replace(/\\/g, "/"),
   strictRhythm: Boolean(flags["strict-rhythm"]),
   sceneCount: Array.isArray(scenes) ? scenes.length : 0,

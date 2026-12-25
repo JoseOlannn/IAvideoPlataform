@@ -1,6 +1,10 @@
 import React from "react";
 import { Easing, interpolate, spring, useVideoConfig } from "remotion";
 import type { SceneCharacter } from "../../types/video";
+import {
+  classifyMouthViseme,
+  inferDialoguePerformance,
+} from "../../lib/character/performance.mjs";
 import { getLayoutMetrics } from "../formats";
 
 const INK = "#111827";
@@ -11,6 +15,9 @@ type StickCharacterProps = {
   sceneFrame: number;
   sceneDurationFrames?: number;
   isSpeaking: boolean;
+  activeWord?: string | null;
+  wordProgress?: number;
+  dialogueContext?: string;
 };
 
 function hashSeed(input: string): number {
@@ -33,6 +40,9 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
   sceneFrame,
   sceneDurationFrames = 90,
   isSpeaking,
+  activeWord = null,
+  wordProgress = 0.5,
+  dialogueContext = "",
 }) => {
   const { fps, width: canvasW, height: canvasH } = useVideoConfig();
   const metrics = getLayoutMetrics(canvasW, canvasH);
@@ -104,15 +114,17 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
           ? -4
           : 0;
 
-  // Parpadeo determinista + mirada viva
+  // Parpadeo determinista + mirada viva guiada por significado del diálogo
+  const perf = inferDialoguePerformance(activeWord, dialogueContext);
+  const viseme = isSpeaking ? classifyMouthViseme(activeWord, wordProgress) : "closed";
   const blinkCycle = (sceneFrame + seed * 7) % 98;
   const isBlinking = character.expression !== "shocked" && blinkCycle >= 94;
-  const gazeX = Math.sin((sceneFrame + seed) * 0.05) * 2.2;
+  const gazeX = Math.sin((sceneFrame + seed) * 0.05) * 2.0 + perf.gazeBiasX;
 
   // Habla y micro-movimientos
   const mouthOpen = isSpeaking ? Math.abs(Math.sin(sceneFrame * 0.65)) : 0;
   const headTilt = isSpeaking
-    ? Math.sin(sceneFrame * 0.28 + seed) * 3.2
+    ? Math.sin(sceneFrame * 0.28 + seed) * 3.0 + perf.headTiltBoost
     : character.expression === "thinking"
       ? -7
       : character.expression === "tired"
@@ -550,6 +562,28 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
     };
 
     const renderMouth = () => {
+      if (isSpeaking && activeWord) {
+        if (viseme === "wide_a") {
+          return <ellipse cx="130" cy="129" rx="12" ry={9 + mouthOpen * 5} fill={INK} />;
+        }
+        if (viseme === "round_o") {
+          return <ellipse cx="130" cy="129" rx="8.5" ry={9 + mouthOpen * 4} fill={INK} />;
+        }
+        if (viseme === "smile_e") {
+          return (
+            <path
+              d="M114,125 Q130,140 146,125 Q130,130 114,125 Z"
+              fill={INK}
+              stroke={INK}
+              strokeWidth="3"
+            />
+          );
+        }
+        if (viseme === "narrow_f") {
+          return <rect x="118" y="126" width="24" height="6" rx="3" fill={INK} />;
+        }
+        return <line x1="118" y1="128" x2="142" y2="128" stroke={INK} strokeWidth="5.5" strokeLinecap="round" />;
+      }
       if (isSpeaking && mouthOpen > 0.22) {
         return <ellipse cx="130" cy="128" rx={11} ry={4 + mouthOpen * 9} fill={INK} />;
       }

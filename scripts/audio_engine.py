@@ -87,7 +87,72 @@ SFX_ALIASES: dict[str, str] = {
     "rayo": "electric_zap",
     "energia": "electric_zap",
     "energía": "electric_zap",
+    "footsteps": "footsteps",
+    "pasos": "footsteps",
+    "paper_flip": "paper_flip",
+    "papel": "paper_flip",
+    "keyboard": "keyboard",
+    "teclado": "keyboard",
+    "water_splash": "water_splash",
+    "agua": "water_splash",
+    "thunder": "thunder",
+    "trueno": "thunder",
+    "clock_tick": "clock_tick",
+    "reloj": "clock_tick",
 }
+
+AMBIENT_ALIASES: dict[str, str] = {
+    "none": "none",
+    "ninguno": "none",
+    "espacio": "espacio",
+    "space": "espacio",
+    "ciudad": "ciudad",
+    "city": "ciudad",
+    "oceano": "oceano",
+    "ocean": "oceano",
+    "tormenta": "tormenta",
+    "storm": "tormenta",
+    "laboratorio": "laboratorio",
+    "lab": "laboratorio",
+    "hospital": "hospital",
+    "bosque": "bosque",
+    "forest": "bosque",
+}
+
+
+def build_ambient_bed(n_samples: int, ambient_name: str) -> np.ndarray:
+    kind = AMBIENT_ALIASES.get((ambient_name or "none").strip().lower(), "none")
+    if kind == "none" or n_samples <= 0:
+        return np.zeros((n_samples, 2), dtype=np.float32)
+
+    rng = np.random.default_rng(77)
+    t = np.arange(n_samples, dtype=np.float32) / SAMPLE_RATE
+    if kind == "espacio":
+        drone = np.sin(2.0 * np.pi * 48.0 * t) * 0.3 + np.sin(2.0 * np.pi * 72.5 * t) * 0.2
+        shimmer = smooth_moving_avg(rng.normal(0, 1, n_samples).astype(np.float32), 220) * 0.4
+        left = (drone + shimmer) * 0.45
+        right = (drone + np.roll(shimmer, 400)) * 0.45
+        return np.stack([left, right], axis=1)
+    if kind == "tormenta":
+        rain = smooth_moving_avg(rng.normal(0, 1, n_samples).astype(np.float32), 18) * 0.32
+        wind = smooth_moving_avg(rng.normal(0, 1, n_samples).astype(np.float32), 120) * (0.4 + 0.3 * np.sin(2.0 * np.pi * 0.12 * t))
+        return np.stack([rain + wind, np.roll(rain, 220) + wind * 0.9], axis=1)
+    if kind == "oceano":
+        swell = 0.35 + 0.35 * np.sin(2.0 * np.pi * 0.11 * t)
+        surf = smooth_moving_avg(rng.normal(0, 1, n_samples).astype(np.float32), 55) * swell * 0.55
+        return np.stack([surf, np.roll(surf, 600)], axis=1)
+    if kind == "bosque":
+        breeze = smooth_moving_avg(rng.normal(0, 1, n_samples).astype(np.float32), 90) * 0.28
+        chirp_env = np.maximum(0.0, np.sin(2.0 * np.pi * 0.35 * t)) ** 24
+        chirp = np.sin(2.0 * np.pi * (2400 + 300 * np.sin(2.0 * np.pi * 12 * t)) * t) * chirp_env * 0.08
+        return np.stack([breeze + chirp, breeze + np.roll(chirp, 1500)], axis=1)
+    if kind in ("laboratorio", "hospital"):
+        hum = (np.sin(2.0 * np.pi * 60.0 * t) * 0.18 + np.sin(2.0 * np.pi * 120.0 * t) * 0.08)
+        air = smooth_moving_avg(rng.normal(0, 1, n_samples).astype(np.float32), 140) * 0.22
+        return np.stack([hum + air, hum + np.roll(air, 300)], axis=1)
+    # ciudad
+    rumble = smooth_moving_avg(rng.normal(0, 1, n_samples).astype(np.float32), 160) * 0.55
+    return np.stack([rumble, np.roll(rumble, 260)], axis=1)
 
 
 def normalize_mood(raw: str | None) -> str:
@@ -447,6 +512,62 @@ def synth_sfx(kind: str) -> np.ndarray:
         mono = np.tanh((carrier * 0.35 + crackle * 1.2) * env) * 0.55
         return np.stack([mono, np.roll(mono, 90)], axis=1)
 
+    if canonical == "footsteps":
+        dur = 0.65
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        step1 = smooth_moving_avg(rng.normal(0, 1, n).astype(np.float32), 12) * np.exp(-t * 24.0)
+        t2 = np.maximum(0.0, t - 0.32)
+        step2 = np.where(t >= 0.32, smooth_moving_avg(rng.normal(0, 1, n).astype(np.float32), 12) * np.exp(-t2 * 24.0), 0.0)
+        mono = (step1 + step2 * 0.9) * 0.65
+        return np.stack([mono, mono], axis=1)
+
+    if canonical == "paper_flip":
+        dur = 0.28
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        crisp = rng.normal(0, 1, n).astype(np.float32)
+        crisp = smooth_moving_avg(crisp, 3) - smooth_moving_avg(crisp, 15)
+        mono = crisp * np.sin(np.pi * (t / dur)) ** 0.9 * 0.5
+        return np.stack([mono, np.roll(mono, 40)], axis=1)
+
+    if canonical == "keyboard":
+        dur = 0.45
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        mono = np.zeros(n, dtype=np.float32)
+        for off in (0.02, 0.11, 0.21, 0.31, 0.39):
+            tt = np.maximum(0.0, t - off)
+            mono += np.where(t >= off, np.sin(2.0 * np.pi * 1650.0 * tt) * np.exp(-tt * 70.0) * 0.25, 0.0)
+        return np.stack([mono, mono], axis=1)
+
+    if canonical == "water_splash":
+        dur = 0.72
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        noise = smooth_moving_avg(rng.normal(0, 1, n).astype(np.float32), 9)
+        mono = noise * np.exp(-t * 4.5) * 0.65
+        return np.stack([mono, np.roll(mono, 110)], axis=1)
+
+    if canonical == "thunder":
+        dur = 1.9
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        crack = smooth_moving_avg(rng.normal(0, 1, n).astype(np.float32), 6) * np.exp(-t * 11.0) * 0.55
+        boom = smooth_moving_avg(rng.normal(0, 1, n).astype(np.float32), 140) * np.exp(-t * 1.4) * 1.4
+        mono = np.tanh((crack + boom) * 0.9) * 0.8
+        return np.stack([mono, np.roll(mono, 260)], axis=1)
+
+    if canonical == "clock_tick":
+        dur = 0.5
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        tick1 = np.sin(2.0 * np.pi * 2100.0 * t) * np.exp(-t * 95.0)
+        t2 = np.maximum(0.0, t - 0.25)
+        tick2 = np.where(t >= 0.25, np.sin(2.0 * np.pi * 1750.0 * t2) * np.exp(-t2 * 95.0), 0.0)
+        mono = (tick1 + tick2) * 0.35
+        return np.stack([mono, mono], axis=1)
+
     # ui_pop
     dur = 0.14
     n = int(dur * SAMPLE_RATE)
@@ -478,6 +599,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--music-db", type=float, default=-14.5)
     parser.add_argument("--sfx-db", type=float, default=-8.0)
+    parser.add_argument("--ambient", default="none", help="Capa ambiente: none, espacio, ciudad, oceano, tormenta, laboratorio, hospital, bosque.")
+    parser.add_argument("--ambient-db", type=float, default=-21.0)
     parser.add_argument("--scenes-file", help="JSON de escenas con cues sfx_cue y transiciones.")
     return parser.parse_args()
 
@@ -536,6 +659,25 @@ def main() -> int:
 
     music_rms_val = rms_db(music_ducked)
 
+    # 2b. Capa de ambiente estéreo (contextual) con ducking suave bajo voz
+    ambient_cues = [c for c in script_cues if c.get("type") == "ambient"]
+    ambient_name = (
+        AMBIENT_ALIASES.get(str(args.ambient).strip().lower(), "none")
+        if args.ambient and str(args.ambient).strip().lower() != "none"
+        else (
+            AMBIENT_ALIASES.get(str(ambient_cues[0].get("value", "none")).strip().lower(), "none")
+            if ambient_cues
+            else "none"
+        )
+    )
+    ambient_bus = build_ambient_bed(n_samples, ambient_name) * (10.0 ** (args.ambient_db / 20.0))
+    ambient_ducked = ambient_bus * (1.0 - 0.35 * speech_active)[:, None]
+    if fade_in_n > 0:
+        ambient_ducked[:fade_in_n] *= np.linspace(0.0, 1.0, fade_in_n, dtype=np.float32)[:, None]
+    if fade_out_n > 0:
+        ambient_ducked[-fade_out_n:] *= np.linspace(1.0, 0.0, fade_out_n, dtype=np.float32)[:, None]
+    ambient_rms_val = rms_db(ambient_ducked)
+
     # 3. SFX sincronizados (script_cues.json + escenas + banner hits)
     sfx_bus = np.zeros_like(narration)
     sfx_gain = 10.0 ** (args.sfx_db / 20.0)
@@ -577,8 +719,8 @@ def main() -> int:
             mix_sfx(sfx_bus, synth_sfx("ui_pop"), start_ms + 220, sfx_gain * 0.5)
             sfx_events.append({"sfx": "ui_pop", "atMs": start_ms + 220, "source": "motion_graphic"})
 
-    # 4. Mezcla final + limitador soft-knee
-    mixed = narration * 1.0 + music_ducked + sfx_bus
+    # 4. Mezcla final multicapa + limitador soft-knee
+    mixed = narration * 1.0 + music_ducked + ambient_ducked + sfx_bus
     mixed = np.tanh(mixed * 1.08) / math.tanh(1.08)
 
     encode_stereo_mp3(ffmpeg_bin, mixed, mix_path)
@@ -623,6 +765,8 @@ def main() -> int:
         "slug": args.slug,
         "checkedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "musicMood": chosen_mood,
+        "ambientBed": ambient_name,
+        "ambientRmsDb": ambient_rms_val,
         "outputPath": f"/proyectos/{args.slug}/audio_mix.mp3",
         "narrationRmsDb": narration_rms_val,
         "musicRmsDb": music_rms_val,
@@ -630,7 +774,15 @@ def main() -> int:
         "sfxEvents": sfx_events,
         "duckingApplied": chosen_mood != "none",
         "hasMusic": chosen_mood != "none" and music_rms_val > -55.0,
+        "hasAmbient": ambient_name != "none" and ambient_rms_val > -65.0,
         "hasSfx": len(sfx_events) > 0,
+        "clippingDetected": final_peak > -0.1,
+        "audioLayers": ["narration", *(["music"] if chosen_mood != "none" else []), *(["ambient"] if ambient_name != "none" else []), *(["sfx_foley"] if len(sfx_events) > 0 else [])],
+        "audioAssetsManifest": [
+            {"id": "narration_tts", "source": "edge-tts local", "license": "Microsoft-Edge-TTS"},
+            *([{"id": f"music_{chosen_mood}", "source": "scripts/audio_engine.py", "license": "Procedural-Original"}] if chosen_mood != "none" else []),
+            *([{"id": f"ambient_{ambient_name}", "source": "scripts/audio_engine.py", "license": "Procedural-Original"}] if ambient_name != "none" else []),
+        ],
         "speechCoveragePct": speech_coverage_pct,
         "maxSilenceGapSec": max_silence_gap_sec,
         "finalMixRmsDb": final_rms,

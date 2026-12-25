@@ -1,6 +1,11 @@
 import React, { useLayoutEffect, useRef } from "react";
 import { useVideoConfig } from "remotion";
 import type { BackgroundId } from "../../types/video";
+import {
+  renderSpecializedWorld,
+  SPECIALIZED_WORLD_IDS,
+  type WorldAction,
+} from "./SpecializedWorlds";
 
 export const CINEMATIC_SIM_BACKGROUNDS = new Set<string>([
   "sim_earth_3d_orbit",
@@ -9,6 +14,7 @@ export const CINEMATIC_SIM_BACKGROUNDS = new Set<string>([
   "sim_ocean_poles_3d",
   "sim_thermal_terminator_3d",
   "sim_magnetic_field_3d",
+  ...SPECIALIZED_WORLD_IDS,
 ]);
 
 export function isCinematicSimBackground(backgroundId: string): boolean {
@@ -19,6 +25,7 @@ type CinematicCanvas3DProps = {
   backgroundId: BackgroundId;
   sceneFrame: number;
   sceneDurationFrames: number;
+  worldAction?: WorldAction;
 };
 
 /* ---------------- Determinista: ruido y placas continentales ---------------- */
@@ -250,7 +257,7 @@ function renderPlanet3D(
   ctx.fill();
 
   // Renderizado píxel por píxel de la esfera 3D (resolución optimizada para velocidad + nitidez)
-  const texSize = 260;
+  const texSize = 220;
   const half = texSize / 2;
   const off = document.createElement("canvas");
   off.width = texSize;
@@ -792,6 +799,7 @@ function renderSupersonicWind(
 export const CinematicCanvas3D: React.FC<CinematicCanvas3DProps> = ({
   backgroundId,
   sceneFrame,
+  worldAction = "idle",
 }) => {
   const { width, height } = useVideoConfig();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -803,6 +811,10 @@ export const CinematicCanvas3D: React.FC<CinematicCanvas3DProps> = ({
     if (canvas.height !== height) canvas.height = height;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+
+    if (renderSpecializedWorld(ctx, backgroundId, width, height, sceneFrame, worldAction)) {
+      return;
+    }
 
     switch (backgroundId) {
       case "sim_earth_3d_orbit":
@@ -827,7 +839,7 @@ export const CinematicCanvas3D: React.FC<CinematicCanvas3DProps> = ({
         renderPlanet3D(ctx, width, height, sceneFrame, "orbit");
         break;
     }
-  }, [backgroundId, sceneFrame, width, height]);
+  }, [backgroundId, sceneFrame, width, height, worldAction]);
 
   return (
     <canvas

@@ -6,6 +6,8 @@
  * cortes cada 2-3 s, plano general <=2 s y validado con validateScenesAgainstStyle(..., { strictRhythm: true }).
  */
 
+import { getEditProfile } from "../editing/profiles.mjs";
+import { buildStoryboardReviewDocument, validateStoryboardContinuity } from "./continuity.mjs";
 import {
   VALID_BACKGROUNDS,
   VALID_BANNER_STYLES,
@@ -170,6 +172,14 @@ export function compileCompactStoryboard(compactSpec, durationMs) {
     ...(p.skin_tone ? { skin_tone: p.skin_tone } : {}),
   };
 
+  const profile = getEditProfile(compactSpec.profile || compactSpec.format);
+  const maxBeatMs =
+    profile.id === "documentary"
+      ? 6800
+      : profile.id === "story"
+        ? 5600
+        : 3100;
+
   const timedBeats = allocateBeatDurations(beats, durationMs);
   const items = splitLongBeats(
     beats.map((beat, i) => ({
@@ -178,7 +188,7 @@ export function compileCompactStoryboard(compactSpec, durationMs) {
       end_ms: timedBeats[i].end_ms,
       _subPart: 0,
     })),
-    3100
+    maxBeatMs
   );
 
   const scenes = items.map(({ beat, start_ms, end_ms, _subPart }, idx) => {
@@ -245,12 +255,12 @@ export function compileCompactStoryboard(compactSpec, durationMs) {
       }
     }
 
-    // Encuadre 4.0: si plano wide/establishing dura > 2000 ms, degradar a medium/closeup
+    // Encuadre adaptativo por perfil: si plano wide/establishing excede maxWideMs, ajustar a medium
     let shot =
       _subPart > 0
         ? AUTO_CLOSE_SHOTS[(idx + _subPart) % AUTO_CLOSE_SHOTS.length]
         : beat.shot || AUTO_CLOSE_SHOTS[idx % AUTO_CLOSE_SHOTS.length];
-    if ((shot === "wide" || shot === "establishing") && dur > 2000) {
+    if ((shot === "wide" || shot === "establishing") && dur > profile.maxWideMs) {
       shot = "medium";
     }
 
@@ -339,13 +349,31 @@ export function compileCompactStoryboard(compactSpec, durationMs) {
       speech_bubble: _subPart === 0 ? (beat.bubble ?? null) : null,
       is_approved: true,
       visual_style: inferredVisualStyle,
+      world_action: beat.world_action || "idle",
+      color_grade: beat.color_grade || compactSpec.color_grade || "neutral",
+      ...(beat.act ? { act_label: String(beat.act) } : {}),
+      ...(beat.media_asset ? { media_asset: beat.media_asset } : {}),
       ...(beat.goal ? { narrative_goal: String(beat.goal) } : {}),
     };
   });
 
+  const continuity = validateStoryboardContinuity(scenes, { profile: profile.id });
   const validation = validateScenesAgainstStyle(scenes, durationMs, {
     strictRhythm: true,
+    profile: profile.id,
   });
 
-  return { scenes, validation };
+  return {
+    scenes,
+    validation,
+    continuity,
+    profile: profile.id,
+    reviewDocument: buildStoryboardReviewDocument({
+      slug: compactSpec.slug || "proyecto",
+      title: compactSpec.title || compactSpec.slug || "proyecto",
+      profile: profile.id,
+      scenes,
+      continuity,
+    }),
+  };
 }

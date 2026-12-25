@@ -15,6 +15,9 @@ type AnalyticsSummary = {
     comments: number;
     shares: number;
     watchTimeSeconds: number;
+    avgWatchTimeSeconds?: number | null;
+    avgCompletionRatePct?: number | null;
+    engagementRatePct?: number | null;
     followersGained: number;
     avgRetentionPct: number | null;
     snapshotCount: number;
@@ -129,9 +132,12 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
             <p className="text-[11px] text-[var(--text-muted)]">{summary.totals.snapshotCount} snapshots</p>
           </div>
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
-            <p className="text-xs text-[var(--text-secondary)]">Retención promedio</p>
+            <p className="text-xs text-[var(--text-secondary)]">Retención / Interacción</p>
             <p className="mt-1 text-2xl font-bold">
               {summary.totals.avgRetentionPct !== null ? `${summary.totals.avgRetentionPct}%` : "—"}
+            </p>
+            <p className="text-[11px] text-[var(--text-muted)]">
+              Tiempo prom.: {summary.totals.avgWatchTimeSeconds !== null ? `${summary.totals.avgWatchTimeSeconds}s` : "—"} · Eng.: {summary.totals.engagementRatePct !== null ? `${summary.totals.engagementRatePct}%` : "—"}
             </p>
           </div>
         </section>

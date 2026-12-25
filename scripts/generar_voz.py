@@ -31,9 +31,26 @@ DEFAULT_PAUSE_MS = 450
 SAMPLE_RATE = 44100
 SLUG_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 DIRECTIVE_PATTERN = re.compile(
-    r"\[(PAUSA|BANNER|SFX|MUSICA)(?:\s*:\s*([^\]]*))?\]",
+    r"\[(PAUSA|BANNER|SFX|MUSICA|VOZ|AMBIENTE)(?:\s*:\s*([^\]]*))?\]",
     re.IGNORECASE,
 )
+
+VOICE_ALIASES = {
+    "principal": "es-MX-JorgeNeural",
+    "narrador": "es-MX-JorgeNeural",
+    "jorge": "es-MX-JorgeNeural",
+    "secundaria": "es-MX-DaliaNeural",
+    "experta": "es-MX-DaliaNeural",
+    "dalia": "es-MX-DaliaNeural",
+}
+
+def resolve_voice_alias(raw: str | None, fallback: str) -> str:
+    if not raw or not raw.strip():
+        return fallback
+    key = raw.strip().lower()
+    if key in VOICE_ALIASES:
+        return VOICE_ALIASES[key]
+    return raw.strip()
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -137,6 +154,12 @@ def parse_script_directives(raw_text: str) -> list[dict[str, Any]]:
         elif dtype == "MUSICA":
             if dval:
                 tokens.append({"kind": "music", "value": dval.lower()})
+        elif dtype == "VOZ":
+            if dval:
+                tokens.append({"kind": "voice", "value": dval})
+        elif dtype == "AMBIENTE":
+            if dval:
+                tokens.append({"kind": "ambient", "value": dval.lower()})
         pos = match.end()
 
     tail = re.sub(r"\s+", " ", raw_text[pos:]).strip()
@@ -317,7 +340,7 @@ def synthesize_with_directives(
     normalize: bool,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int, str | None, bool]:
     """Sintetiza fragmentos hablados e inserta silencios exactos vía WAV intermedio."""
-    has_pauses = any(tok["kind"] == "pause" for tok in tokens)
+    has_pauses = any(tok["kind"] in ("pause", "voice") for tok in tokens)
     speech_tokens = [tok for tok in tokens if tok["kind"] == "speech"]
     if not speech_tokens:
         raise ValueError("El guion no contiene texto hablable después de extraer las directivas.")
@@ -354,12 +377,16 @@ def synthesize_with_directives(
         pcm_chunks: list[bytes] = []
         offset_ms = 0
         seg_idx = 0
+        current_voice = voice
 
         for tok in tokens:
             kind = tok["kind"]
-            if kind == "speech":
+            if kind == "voice":
+                current_voice = resolve_voice_alias(str(tok.get("value", "")), voice)
+                cues.append({"type": "voice", "value": current_voice, "atMs": offset_ms})
+            elif kind == "speech":
                 seg_mp3 = Path(tmp_dir) / f"seg_{seg_idx}.mp3"
-                seg_words = asyncio.run(synthesize(tok["text"], voice, rate, pitch, seg_mp3))
+                seg_words = asyncio.run(synthesize(tok["text"], current_voice, rate, pitch, seg_mp3))
                 pcm, seg_dur_ms = decode_mp3_to_pcm_bytes(ffmpeg_bin, seg_mp3, tmp_dir, seg_idx)
                 for w in seg_words:
                     all_words.append(
@@ -367,6 +394,7 @@ def synthesize_with_directives(
                             "word": w["word"],
                             "startMs": int(w["startMs"]) + offset_ms,
                             "endMs": int(w["endMs"]) + offset_ms,
+                            "speaker": current_voice,
                         }
                     )
                 pcm_chunks.append(pcm)

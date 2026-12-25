@@ -22,6 +22,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildPublishingPackage } from "../src/lib/pipeline/core.mjs";
+import { buildProjectAssetManifest } from "../src/lib/assets/registry.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -86,11 +87,15 @@ function main() {
     : {};
   const aspectRatio = compact.aspect_ratio || "9:16";
   const format = compact.format || "short";
+  const profile = compact.profile || (flags.profile ? String(flags.profile) : (format === "long" ? "story" : "short"));
   const mood = compact.mood || "tension";
+  const ambient = compact.ambient || (flags.ambient ? String(flags.ambient) : "none");
   const subtitleStyle = compact.subtitle_style || "viral_yellow";
   const title = compact.title || slug;
   const topic = compact.topic || title;
   const crf = Number(flags.crf || 24);
+  const concurrency = Number(flags.concurrency || 4);
+  const useSegmented = Boolean(flags.segmented);
 
   // 1. Voz + directivas
   run(
@@ -104,14 +109,14 @@ function main() {
     run("node", ["scripts/compile_storyboard.mjs", "--slug", slug], "2/8 Compilar storyboard compacto");
   }
 
-  // 3. Validación estricta pre-render
+  // 3. Validación estricta pre-render adaptativa por perfil
   run(
     "node",
-    ["scripts/validate_scenes.mjs", "--slug", slug, "--strict-rhythm"],
-    "3/8 Gate pre-render (STYLE.md v3.0)"
+    ["scripts/validate_scenes.mjs", "--slug", slug, "--strict-rhythm", "--profile", profile],
+    `3/8 Gate pre-render (perfil ${profile})`
   );
 
-  // 4. Audio profesional
+  // 4. Audio profesional multicapa (música + ambiente + foley/SFX + ducking)
   run(
     "python",
     [
@@ -120,16 +125,29 @@ function main() {
       slug,
       "--music-mood",
       mood,
+      "--ambient",
+      ambient,
       "--scenes-file",
       scenesPath,
     ],
-    "4/8 Audio profesional (música + SFX + ducking)"
+    "4/8 Audio profesional (música + ambiente + SFX + ducking)"
   );
 
-  // 5. Generar _project.json, _render_props.json y publishing_package.json
+  // 5. Generar _project.json, _render_props.json, asset_manifest.json y publishing_package.json
   const scriptText = fs.readFileSync(scriptPath, "utf8");
   const ts = JSON.parse(fs.readFileSync(tsPath, "utf8"));
   const scenes = JSON.parse(fs.readFileSync(scenesPath, "utf8"));
+  const audioReportPath = path.join(dir, "audio_report.json");
+  const audioReport = fs.existsSync(audioReportPath)
+    ? JSON.parse(fs.readFileSync(audioReportPath, "utf8"))
+    : null;
+  const assetManifest = buildProjectAssetManifest({
+    slug,
+    scenes,
+    audioReport,
+    resolution: aspectRatio === "16:9" ? "1920x1080" : aspectRatio === "1:1" ? "1080x1080" : "1080x1920",
+  });
+  fs.writeFileSync(path.join(dir, "asset_manifest.json"), JSON.stringify(assetManifest, null, 2), "utf8");
   const durationInFrames = Math.max(90, Math.ceil((ts.durationMs / 1000) * 30));
 
   const projectPayload = {
@@ -168,12 +186,13 @@ function main() {
 
   const pkg = buildPublishingPackage({
     slug,
-    title,
-    topic,
-    scriptText,
+    title: compact.social_title || title,
+    description: compact.social_description || `${topic} — video educativo original generado con IAvideoPlataform ($0 en APIs).`,
+    hashtags: Array.isArray(compact.tags) ? compact.tags : ["ciencia", "curiosidades", "shorts"],
     aspectRatio,
-    durationMs: ts.durationMs,
-    tags: Array.isArray(compact.tags) ? compact.tags : ["ciencia", "curiosidades", "shorts"],
+    videoPath: `/proyectos/${slug}/final.mp4`,
+    thumbnailPath: `/proyectos/${slug}/thumbnail.png`,
+    subtitlesSrtPath: `/proyectos/${slug}/subtitles.srt`,
   });
   fs.writeFileSync(path.join(dir, "publishing_package.json"), JSON.stringify(pkg, null, 2), "utf8");
 
@@ -187,23 +206,44 @@ function main() {
     const thumbPath = path.join(dir, "thumbnail.png");
     const propsFile = path.join(dir, "_render_props.json");
 
-    // 7. Render final optimizado + miniatura
-    run(
-      "npx",
-      [
-        "remotion",
-        "render",
-        "src/remotion/index.ts",
-        comp,
-        mp4Path,
-        `--props=${propsFile}`,
-        "--codec=h264",
-        `--crf=${crf}`,
-        "--pixel-format=yuv420p",
-        "--concurrency=2",
-      ],
-      "6/8 Remotion render final.mp4"
-    );
+    // 7. Render final optimizado (segmentado automático con checkpoints si > 95 s o --segmented)
+    if (useSegmented || ts.durationMs > 95_000) {
+      run(
+        "node",
+        [
+          "scripts/render_long.mjs",
+          "--slug",
+          slug,
+          "--composition",
+          comp,
+          "--chunk-frames",
+          String(flags["chunk-frames"] || 1800),
+          "--concurrency",
+          String(concurrency),
+          "--crf",
+          String(crf),
+          ...(flags["keep-segments"] ? ["--keep-segments"] : []),
+        ],
+        "6/8 Render segmentado con checkpoints (final.mp4)"
+      );
+    } else {
+      run(
+        "npx",
+        [
+          "remotion",
+          "render",
+          "src/remotion/index.ts",
+          comp,
+          mp4Path,
+          `--props=${propsFile}`,
+          "--codec=h264",
+          `--crf=${crf}`,
+          "--pixel-format=yuv420p",
+          `--concurrency=${concurrency}`,
+        ],
+        "6/8 Remotion render final.mp4"
+      );
+    }
     run(
       "npx",
       [
@@ -218,8 +258,12 @@ function main() {
       "6/8 Remotion still thumbnail.png"
     );
 
-    // 8. QC post-render
-    run("python", ["scripts/qc_video.py", "--slug", slug, "--aspect-ratio", aspectRatio], "7/8 QC post-render (ffprobe)");
+    // 8. QC post-render (7 ejes adaptativo por perfil)
+    run(
+      "python",
+      ["scripts/qc_video.py", "--slug", slug, "--aspect-ratio", aspectRatio, "--profile", profile],
+      `7/8 QC post-render 7 ejes (${profile})`
+    );
 
     // Persistir qc_status, qc_report_json, thumbnail_path y publishing_package_json en Supabase
     const qcReportPath = path.join(dir, "qc_report.json");

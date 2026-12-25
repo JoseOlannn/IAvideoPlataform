@@ -250,7 +250,12 @@ def analyze_visual_quality(
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
-def evaluate_scenes_narrative_editing(scenes_path: Path, duration_sec: float | None) -> tuple[int, int, dict[str, Any], list[str]]:
+def evaluate_scenes_narrative_editing(
+    scenes_path: Path,
+    duration_sec: float | None,
+    profile: str = "short",
+) -> tuple[int, int, dict[str, Any], list[str]]:
+    max_long_ms = 8200 if profile == "documentary" else 7000 if profile == "story" else 4200
     defects: list[str] = []
     if not scenes_path.is_file():
         return 50, 50, {"sceneCount": 0}, ["No se encontró scenes.json para evaluar narrativa y edición."]
@@ -278,7 +283,7 @@ def evaluate_scenes_narrative_editing(scenes_path: Path, duration_sec: float | N
         dur = en - st
         if i > 0 and st != int(ordered[i - 1].get("end_ms", 0)):
             gaps += 1
-        if dur > 4200:
+        if dur > max_long_ms:
             long_scenes += 1
         if sc.get("camera_motion") == "static":
             static_cams += 1
@@ -302,7 +307,7 @@ def evaluate_scenes_narrative_editing(scenes_path: Path, duration_sec: float | N
     edt = 100
     edt -= long_scenes * 10
     if long_scenes > 0:
-        defects.append(f"{long_scenes} escena(s) superan 4.2 s sin corte.")
+        defects.append(f"{long_scenes} escena(s) superan {(max_long_ms / 1000):.1f} s sin corte (perfil {profile}).")
     static_ratio = static_cams / max(1, len(ordered))
     if static_ratio > 0.25:
         edt -= 20
@@ -333,6 +338,12 @@ def parse_args() -> argparse.Namespace:
         default="9:16",
         choices=["9:16", "16:9", "1:1"],
         help="Formato esperado del video.",
+    )
+    parser.add_argument(
+        "--profile",
+        default="short",
+        choices=["short", "story", "documentary"],
+        help="Perfil adaptativo de edición para evaluar ritmo.",
     )
     parser.add_argument("--video-path", help="Ruta alternativa al MP4 (opcional).")
     return parser.parse_args()
@@ -598,7 +609,7 @@ def main() -> int:
                     defects.append("CRÍTICO: falta timestamps.json (sin subtítulos sincronizados).")
 
     narrative_score, editing_score, scene_stats, scene_defects = evaluate_scenes_narrative_editing(
-        scenes_path, duration_sec
+        scenes_path, duration_sec, args.profile
     )
     defects.extend(scene_defects)
 
@@ -609,7 +620,9 @@ def main() -> int:
     if duration_sec is None or duration_sec < 15:
         social_score -= 35
         defects.append("Duración demasiado corta para retención en redes.")
-    elif duration_sec > 180:
+    elif args.profile == "short" and duration_sec > 180:
+        social_score -= 10
+    elif duration_sec > 900:
         social_score -= 10
     if not thumbnail_path.is_file():
         social_score -= 12

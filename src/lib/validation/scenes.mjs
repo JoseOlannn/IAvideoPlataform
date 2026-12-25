@@ -2,6 +2,8 @@
  * Validación determinista del JSON de escenas contra STYLE.md v3.0 y continuidad temporal.
  */
 
+import { getEditProfile } from "../editing/profiles.mjs";
+
 export const VALID_BACKGROUNDS = new Set([
   "room",
   "hospital",
@@ -36,6 +38,18 @@ export const VALID_BACKGROUNDS = new Set([
   "sim_ocean_poles_3d",
   "sim_thermal_terminator_3d",
   "sim_magnetic_field_3d",
+  "sim_solar_system_3d",
+  "sim_black_hole_3d",
+  "sim_brain_neural_3d",
+  "sim_dna_biology_3d",
+  "sim_anatomy_heart_3d",
+  "sim_ocean_depths_3d",
+  "sim_ecosystem_forest_3d",
+  "sim_city_skyline_3d",
+  "sim_architecture_blueprint_3d",
+  "sim_history_timeline_3d",
+  "sim_tech_ai_matrix_3d",
+  "sim_weather_storm_3d",
 ]);
 
 export const VALID_CAMERA_MOTIONS = new Set([
@@ -175,6 +189,18 @@ export const VALID_SFX = new Set([
   "sub_drop",
   "rumble",
   "electric_zap",
+  "footsteps",
+  "pasos",
+  "paper_flip",
+  "papel",
+  "keyboard",
+  "teclado",
+  "water_splash",
+  "agua",
+  "thunder",
+  "trueno",
+  "clock_tick",
+  "reloj",
 ]);
 
 const SAFE_PROP_X_MIN = 0;
@@ -200,8 +226,14 @@ export function validateScenesAgainstStyle(
   expectedDurationMs = null,
   options = {}
 ) {
+  const editProfile = options?.profile ? getEditProfile(options.profile) : null;
   const strictRhythm = Boolean(options?.strictRhythm);
-  const maxSceneDurationMs = strictRhythm ? 3200 : 6000;
+  const maxSceneDurationMs = editProfile
+    ? editProfile.qcMaxLongSceneMs
+    : strictRhythm
+      ? 3600
+      : 6000;
+  const maxWideDurationMs = editProfile ? editProfile.maxWideMs : MAX_WIDE_DURATION_MS;
   const errors = [];
 
   if (!Array.isArray(scenes) || scenes.length === 0) {
@@ -316,14 +348,14 @@ export function validateScenesAgainstStyle(
       );
     }
 
-    // Plano general lejano limitado a <= 2000 ms en modo estricto 4.0
+    // Plano general lejano limitado por perfil adaptativo (2.0s short, 4.2s story, 5.5s documentary)
     if (
       strictRhythm &&
       (scene.shot_type === "wide" || scene.shot_type === "establishing") &&
-      durationMs > MAX_WIDE_DURATION_MS
+      durationMs > maxWideDurationMs
     ) {
       errors.push(
-        `${tag}: plano '${scene.shot_type}' dura ${durationMs} ms (máximo ${MAX_WIDE_DURATION_MS} ms en Sistema 4.0).`
+        `${tag}: plano '${scene.shot_type}' dura ${durationMs} ms (máximo ${maxWideDurationMs} ms para perfil '${editProfile?.id ?? "short"}').`
       );
     }
 

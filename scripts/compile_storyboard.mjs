@@ -63,8 +63,13 @@ const compactSpec = JSON.parse(fs.readFileSync(inputPath, "utf8"));
 const ts = JSON.parse(fs.readFileSync(tsPath, "utf8"));
 const durationMs = Number(ts.durationMs) || 3000;
 
-const { scenes, validation } = compileCompactStoryboard(compactSpec, durationMs);
+const { scenes, validation, continuity, profile, reviewDocument } = compileCompactStoryboard(compactSpec, durationMs);
 fs.writeFileSync(outPath, JSON.stringify(scenes, null, 2), "utf8");
+fs.writeFileSync(
+  path.join(projectDir, "storyboard_review.json"),
+  JSON.stringify(reviewDocument, null, 2),
+  "utf8"
+);
 
 const compactBytes = fs.statSync(inputPath).size;
 const expandedBytes = fs.statSync(outPath).size;
@@ -73,6 +78,9 @@ console.log(
   JSON.stringify(
     {
       slug,
+      profile,
+      continuityScore: continuity?.score ?? 100,
+      continuityWarnings: continuity?.warnings?.length ?? 0,
       inputBytes: compactBytes,
       outputBytes: expandedBytes,
       savingsPct: Math.round((1 - compactBytes / Math.max(1, expandedBytes)) * 100),

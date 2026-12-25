@@ -33,6 +33,35 @@ export type VisualStyle =
   | "animated_storytelling"
   | "motion_graphics";
 
+export type EditProfile = "short" | "story" | "documentary";
+
+export type ColorGrade =
+  | "neutral"
+  | "cinematic_teal_orange"
+  | "science_cool"
+  | "warm_story"
+  | "noir_suspense"
+  | "documentary_clean";
+
+export type WorldAction =
+  | "idle"
+  | "pulse"
+  | "accelerate"
+  | "erupt"
+  | "zoom_core"
+  | "storm";
+
+export type MediaAssetSpec = {
+  id: string;
+  src: string;
+  kind?: "photo" | "texture" | "illustration";
+  license: string;
+  source?: string;
+  attribution_text?: string;
+  resolution?: string;
+  opacity?: number;
+};
+
 export type SceneEffect =
   | "none"
   | "floating_particles"
@@ -81,7 +110,19 @@ export type SfxType =
   | "golpe_banner"
   | "sub_drop"
   | "rumble"
-  | "electric_zap";
+  | "electric_zap"
+  | "footsteps"
+  | "pasos"
+  | "paper_flip"
+  | "papel"
+  | "keyboard"
+  | "teclado"
+  | "water_splash"
+  | "agua"
+  | "thunder"
+  | "trueno"
+  | "clock_tick"
+  | "reloj";
 
 export type ShotType =
   | "establishing"
@@ -172,6 +213,18 @@ export type BackgroundId =
   | "sim_ocean_poles_3d"
   | "sim_thermal_terminator_3d"
   | "sim_magnetic_field_3d"
+  | "sim_solar_system_3d"
+  | "sim_black_hole_3d"
+  | "sim_brain_neural_3d"
+  | "sim_dna_biology_3d"
+  | "sim_anatomy_heart_3d"
+  | "sim_ocean_depths_3d"
+  | "sim_ecosystem_forest_3d"
+  | "sim_city_skyline_3d"
+  | "sim_architecture_blueprint_3d"
+  | "sim_history_timeline_3d"
+  | "sim_tech_ai_matrix_3d"
+  | "sim_weather_storm_3d"
   | (string & {});
 
 export type PropType =
@@ -304,6 +357,10 @@ export type SceneRecord = {
   shot_type?: ShotType;
   visual_style?: VisualStyle;
   narrative_goal?: string;
+  act_label?: string;
+  world_action?: WorldAction;
+  color_grade?: ColorGrade;
+  media_asset?: MediaAssetSpec | null;
 };
 
 export type ProjectMetadata = {
@@ -385,4 +442,5 @@ export type MainVideoProps = {
   durationInFrames: number;
   aspectRatio?: AspectRatio;
   subtitleStyle?: SubtitleStyle;
+  colorGrade?: ColorGrade;
 };
