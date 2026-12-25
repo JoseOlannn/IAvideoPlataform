@@ -68,6 +68,12 @@ export const STATUS_META: Record<ProjectStatus, StatusMeta> = {
 };
 
 export const BACKGROUND_OPTIONS: { value: string; label: string }[] = [
+  { value: "sim_earth_3d_orbit", label: "3D Tierra en órbita (documental)" },
+  { value: "sim_earth_brake_shockwave", label: "3D Frenazo y ondas de choque" },
+  { value: "sim_supersonic_wind", label: "3D Tormenta supersónica urbana" },
+  { value: "sim_ocean_poles_3d", label: "3D Océanos migrando a polos" },
+  { value: "sim_thermal_terminator_3d", label: "3D Terminador solar/helado" },
+  { value: "sim_magnetic_field_3d", label: "3D Núcleo y magnetosfera" },
   { value: "earth_space_spin", label: "Tierra girando (espacio)" },
   { value: "earth_sudden_brake", label: "Tierra frenando (shockwave)" },
   { value: "earth_oceans_poles", label: "Océanos migrando a los polos" },
@@ -147,6 +153,11 @@ export const EFFECT_OPTIONS: { value: SceneEffect; label: string }[] = [
   { value: "speed_lines", label: "Líneas de velocidad" },
   { value: "grid_pulse", label: "Rejilla pulsante" },
   { value: "spotlight", label: "Foco dramático" },
+  { value: "volumetric_rays", label: "Rayos volumétricos" },
+  { value: "atmospheric_fog", label: "Niebla atmosférica" },
+  { value: "shockwave_rings", label: "Ondas de choque" },
+  { value: "wind_debris", label: "Escombros y viento Mach" },
+  { value: "ember_storm", label: "Tormenta de brasas" },
 ];
 
 export const EXPRESSION_OPTIONS: { value: CharacterExpression; label: string }[] = [
@@ -172,11 +183,17 @@ export const POSE_OPTIONS: { value: CharacterPose; label: string }[] = [
   { value: "phone_call", label: "En llamada" },
   { value: "typing", label: "Escribiendo" },
   { value: "arms_crossed", label: "Brazos cruzados" },
+  { value: "running", label: "Corriendo" },
+  { value: "jumping", label: "Saltando" },
+  { value: "bracing", label: "Aguantando viento" },
+  { value: "reacting", label: "Reaccionando (impacto)" },
 ];
 
 export const OUTFIT_OPTIONS: { value: CharacterOutfit; label: string }[] = [
   { value: "casual", label: "Casual" },
   { value: "doctor", label: "Doctor" },
+  { value: "scientist", label: "Científico" },
+  { value: "astronaut", label: "Astronauta" },
   { value: "suit", label: "Traje" },
   { value: "street", label: "Urbano" },
 ];

@@ -79,8 +79,30 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
   const breathY = Math.sin((sceneFrame + seed * 0.3) * 0.12) * 3;
   const gesture = Math.sin((sceneFrame + seed) * 0.22);
   const isWalking = character.pose === "walking";
-  const walkPhase = (sceneFrame + seed) * 0.25;
-  const walkBounce = isWalking ? Math.abs(Math.sin(walkPhase)) * -12 : 0;
+  const isRunning = character.pose === "running";
+  const isJumping = character.pose === "jumping";
+  const isBracing = character.pose === "bracing";
+  const isReacting = character.pose === "reacting";
+  const walkPhase = (sceneFrame + seed) * (isRunning ? 0.52 : 0.25);
+  const jumpCycle = isJumping ? Math.abs(Math.sin((sceneFrame + seed) * 0.22)) : 0;
+  const walkBounce = isRunning
+    ? Math.abs(Math.sin(walkPhase)) * -22
+    : isWalking
+      ? Math.abs(Math.sin(walkPhase)) * -12
+      : isJumping
+        ? -jumpCycle * 58
+        : isBracing
+          ? Math.sin(sceneFrame * 1.4 + seed) * 3
+          : 0;
+  const bodyLeanDeg = isRunning
+    ? 14
+    : isBracing
+      ? -18 + Math.sin(sceneFrame * 1.7 + seed) * 2.5
+      : isReacting
+        ? -10
+        : isJumping
+          ? -4
+          : 0;
 
   // Parpadeo determinista + mirada viva
   const blinkCycle = (sceneFrame + seed * 7) % 98;
@@ -119,6 +141,38 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
           <line x1="162" y1="308" x2="170" y2="366" strokeWidth="7" />
           <polyline points="116,282 114,306 164,306 168,366" />
           <polyline points="144,282 148,314 190,314 196,366" />
+        </g>
+      );
+    }
+
+    if (isRunning) {
+      const stride = Math.sin(walkPhase) * 46;
+      const liftA = Math.max(0, -Math.cos(walkPhase)) * 32;
+      const liftB = Math.max(0, Math.cos(walkPhase)) * 32;
+      return (
+        <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+          <polyline points={`116,278 ${126 - stride * 0.55},324 ${106 - stride},${366 - liftA}`} />
+          <polyline points={`144,278 ${150 + stride * 0.55},324 ${132 + stride},${366 - liftB}`} />
+          <circle cx={96 - stride * 0.6} cy="366" r={6 + Math.abs(Math.sin(walkPhase)) * 5} fill="rgba(226,232,240,0.45)" stroke="none" />
+          <circle cx={82 - stride * 0.4} cy="360" r={4 + Math.abs(Math.cos(walkPhase)) * 4} fill="rgba(226,232,240,0.3)" stroke="none" />
+        </g>
+      );
+    }
+
+    if (isJumping) {
+      return (
+        <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+          <polyline points="116,278 96,312 114,344" />
+          <polyline points="144,278 168,308 148,342" />
+        </g>
+      );
+    }
+
+    if (isBracing) {
+      return (
+        <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+          <polyline points="116,278 94,322 76,366" />
+          <polyline points="144,278 162,324 176,366" />
         </g>
       );
     }
@@ -209,6 +263,40 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
             <polyline points="166,190 140,228 96,220" />
           </g>
         );
+      case "running": {
+        const pump = Math.sin(walkPhase) * 38;
+        return (
+          <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <polyline points={`94,186 ${72 + pump * 0.5},216 ${102 + pump * 0.8},196`} />
+            <polyline points={`166,186 ${192 - pump * 0.5},214 ${216 - pump * 0.8},192`} />
+          </g>
+        );
+      }
+      case "jumping":
+        return (
+          <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <polyline points="92,182 54,132 72,78" />
+            <polyline points="168,182 206,132 188,78" />
+          </g>
+        );
+      case "bracing": {
+        const shiver = Math.sin(sceneFrame * 2.1 + seed) * 4;
+        return (
+          <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <polyline points={`94,186 116,${156 + shiver} 152,${134 + shiver}`} />
+            <polyline points={`166,186 196,${192 - shiver} 214,${164 - shiver}`} />
+          </g>
+        );
+      }
+      case "reacting": {
+        const recoil = Math.sin(sceneFrame * 0.35 + seed) * 8;
+        return (
+          <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <polyline points={`92,182 48,${160 + recoil} 34,${124 + recoil}`} />
+            <polyline points={`168,182 212,${160 - recoil} 226,${124 - recoil}`} />
+          </g>
+        );
+      }
       case "lying":
         return (
           <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
@@ -266,6 +354,32 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
             <line x1="120" y1="164" x2="117" y2="200" stroke="#F8FAFC" strokeWidth="4" strokeLinecap="round" />
             <line x1="140" y1="164" x2="143" y2="200" stroke="#F8FAFC" strokeWidth="4" strokeLinecap="round" />
             <ellipse cx="130" cy="222" rx="42" ry="64" fill="none" stroke={INK} strokeWidth={STROKE} />
+          </g>
+        );
+      case "scientist":
+        return (
+          <g>
+            <ellipse cx="130" cy="222" rx="43" ry="66" fill="#F8FAFC" stroke={INK} strokeWidth={STROKE} />
+            <polygon points="116,162 144,162 130,206" fill="#0F172A" />
+            <polygon points="122,162 138,162 130,196" fill="#38BDF8" />
+            <line x1="130" y1="206" x2="130" y2="286" stroke={INK} strokeWidth="4" />
+            <rect x="98" y="206" width="22" height="16" rx="3" fill="#0284C7" stroke={INK} strokeWidth="2.5" />
+            <rect x="102" y="210" width="14" height="4" rx="1" fill="#E0F2FE" />
+            <rect x="142" y="218" width="20" height="26" rx="4" fill="#1E293B" stroke={INK} strokeWidth="2.5" />
+            <ellipse cx="130" cy="222" rx="43" ry="66" fill="none" stroke={INK} strokeWidth={STROKE} />
+          </g>
+        );
+      case "astronaut":
+        return (
+          <g>
+            <rect x="82" y="168" width="96" height="92" rx="18" fill="#CBD5E1" stroke={INK} strokeWidth="6" />
+            <ellipse cx="130" cy="222" rx="45" ry="66" fill="#F8FAFC" stroke={INK} strokeWidth={STROKE} />
+            <rect x="90" y="208" width="80" height="12" fill="#F97316" />
+            <rect x="106" y="182" width="48" height="22" rx="5" fill="#1E293B" stroke={INK} strokeWidth="3.5" />
+            <circle cx="116" cy="193" r="4" fill="#38BDF8" />
+            <circle cx="130" cy="193" r="4" fill="#22C55E" />
+            <rect x="140" y="189" width="9" height="8" rx="1" fill="#FACC15" />
+            <ellipse cx="130" cy="222" rx="45" ry="66" fill="none" stroke={INK} strokeWidth={STROKE} />
           </g>
         );
       case "casual":
@@ -481,9 +595,23 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
         pointerEvents: "none",
       }}
     >
-      <svg width={width} height={height} viewBox="0 0 260 400" style={{ overflow: "visible" }}>
-        <ellipse cx="130" cy="368" rx="64" ry="14" fill="rgba(15, 23, 42, 0.24)" />
-        <g transform={`translate(0, ${walkBounce})`}>
+      <svg
+        width={width}
+        height={height}
+        viewBox="0 0 260 400"
+        style={{
+          overflow: "visible",
+          filter: "drop-shadow(0 0 3px rgba(248,250,252,0.75)) drop-shadow(0 6px 14px rgba(0,0,0,0.45))",
+        }}
+      >
+        <ellipse
+          cx="130"
+          cy="368"
+          rx={isJumping ? 46 : 64}
+          ry={isJumping ? 10 : 14}
+          fill={`rgba(15, 23, 42, ${isJumping ? 0.14 : 0.24})`}
+        />
+        <g transform={`translate(0, ${walkBounce}) rotate(${bodyLeanDeg}, 130, 320)`}>
           {renderLegs()}
           <g transform={`translate(0, ${breathY})`}>
             {renderArms()}
@@ -493,6 +621,12 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
               <circle cx="130" cy="108" r="48" fill={skinColor} stroke={INK} strokeWidth={STROKE} />
               {renderHair()}
               {renderFace()}
+              {character.outfit === "astronaut" ? (
+                <g>
+                  <circle cx="130" cy="108" r="56" fill="rgba(56,189,248,0.16)" stroke={INK} strokeWidth="8" />
+                  <path d="M92,90 Q112,68 142,74" stroke="rgba(255,255,255,0.65)" strokeWidth="6" strokeLinecap="round" fill="none" />
+                </g>
+              ) : null}
               {renderAccessoryHead()}
             </g>
           </g>

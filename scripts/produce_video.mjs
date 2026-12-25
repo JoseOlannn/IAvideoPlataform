@@ -221,6 +221,21 @@ function main() {
     // 8. QC post-render
     run("python", ["scripts/qc_video.py", "--slug", slug, "--aspect-ratio", aspectRatio], "7/8 QC post-render (ffprobe)");
 
+    // Persistir qc_status, qc_report_json, thumbnail_path y publishing_package_json en Supabase
+    const qcReportPath = path.join(dir, "qc_report.json");
+    if (fs.existsSync(qcReportPath)) {
+      const qcRep = JSON.parse(fs.readFileSync(qcReportPath, "utf8"));
+      const postProjectPayload = {
+        ...projectPayload,
+        thumbnail_path: fs.existsSync(thumbPath) ? `/proyectos/${slug}/thumbnail.png` : null,
+        qc_status: qcRep.passed ? "passed" : "failed",
+        qc_report_json: qcRep,
+        publishing_package_json: pkg,
+      };
+      fs.writeFileSync(path.join(dir, "_project.json"), JSON.stringify(postProjectPayload, null, 2), "utf8");
+      run("node", ["scripts/db_helper.mjs", "upsert-project", "--file", path.join(dir, "_project.json")], "7/8 Supabase persist QC 7 ejes");
+    }
+
     // 9. Subida opcional a Supabase Storage para ver/reproducir en Vercel
     if (flags["sync-cloud"]) {
       run("node", ["scripts/sync_media.mjs", "--slug", slug], "8/8 Sync Supabase Storage (Vercel)");

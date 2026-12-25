@@ -20,6 +20,9 @@ test("qc_video.py rechaza un MP4 corrupto con código 2 y passed=false", () => {
     assert.equal(res.status, 2, `Esperado exit 2, recibido ${res.status}: ${res.stdout}`);
     const report = JSON.parse(fs.readFileSync(path.join(dir, "qc_report.json"), "utf8"));
     assert.equal(report.passed, false);
+    assert.ok(report.scores && typeof report.scores.technical === "number", "Debe incluir 7 puntuaciones");
+    assert.equal(report.scores.subtitles, 0);
+    assert.ok(Array.isArray(report.defects) && report.defects.length > 0);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

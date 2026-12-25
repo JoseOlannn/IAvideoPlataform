@@ -72,12 +72,34 @@ export type QualityCheckItem = {
   detail: string;
 };
 
+export type QualityScores = {
+  technical: number;
+  visual: number;
+  audio: number;
+  narrative: number;
+  subtitles: number;
+  editing: number;
+  social_readiness: number;
+};
+
 export type QualityControlReport = {
   slug: string;
   videoPath: string;
   aspectRatio: AspectRatio;
   checkedAt: string;
   passed: boolean;
+  overallScore?: number;
+  scores?: QualityScores;
+  defects?: string[];
+  sceneStats?: {
+    sceneCount?: number;
+    uniqueBackgrounds?: number;
+    uniqueShots?: number;
+    uniqueTransitions?: number;
+    uniqueCameras?: number;
+    temporalGaps?: number;
+    longScenes?: number;
+  };
   ffprobe: {
     codec: string | null;
     width: number | null;
@@ -87,6 +109,16 @@ export type QualityControlReport = {
     audioCodec: string | null;
     meanVolumeDb: number | null;
     maxVolumeDb: number | null;
+  };
+  visual?: {
+    contactSheetPath?: string | null;
+    minFrameLuma?: number | null;
+    avgFrameDiff?: number | null;
+    frozenPairsCount?: number | null;
+    minMotionDiff?: number | null;
+    repeatedFramePairs?: number | null;
+    uniqueVisualRatio?: number | null;
+    subtitleVisibleRatio?: number | null;
   };
   checks: QualityCheckItem[];
 };

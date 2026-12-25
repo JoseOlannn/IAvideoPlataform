@@ -21,6 +21,27 @@ export type ProjectSummary = ProjectRecord & {
   thumbnail_url: string | null;
 };
 
+export type RelatedVersionSummary = {
+  id: string;
+  slug: string;
+  title: string;
+  topic: string;
+  status: ProjectRecord["status"];
+  durationMs: number;
+  sceneCount: number;
+  qcPassed: boolean | null;
+  qcOverallScore: number | null;
+  hasVideo: boolean;
+  sameTopic: boolean;
+  createdAt: string;
+};
+
+export type SubtitleStatus = {
+  wordCount: number;
+  hasWarning: boolean;
+  warningMessage: string | null;
+};
+
 export type AudioReport = {
   slug: string;
   musicMood: string;
@@ -29,6 +50,10 @@ export type AudioReport = {
   musicRmsDb: number;
   sfxCount: number;
   duckingApplied: boolean;
+  hasMusic?: boolean;
+  hasSfx?: boolean;
+  speechCoveragePct?: number;
+  maxSilenceGapSec?: number;
   finalMixRmsDb: number;
   finalMixPeakDb: number;
   passed: boolean;
@@ -41,6 +66,7 @@ export type ProjectBundle = {
   review_notes: ReviewNoteRecord[];
   render_jobs: RenderJobRecord[];
   captions: WordTimestamp[];
+  subtitleStatus: SubtitleStatus;
   durationMs: number;
   durationInFrames: number;
   pipelineState: PipelineState | null;
@@ -49,6 +75,7 @@ export type ProjectBundle = {
   audioReport: AudioReport | null;
   contactSheetPath: string | null;
   thumbnailUrl: string | null;
+  relatedVersions: RelatedVersionSummary[];
 };
 
 function readProjectJsonFile<T>(slug: string, filename: string): T | null {
@@ -364,7 +391,102 @@ export async function getProjectBundle(
     ? `/proyectos/${typedProject.slug}/contact_sheet.png`
     : isRemoteUrl(typedProject.metadata_json?.contact_sheet_url)
       ? typedProject.metadata_json.contact_sheet_url
-      : null;
+      : isRemoteUrl(qcReport?.visual?.contactSheetPath)
+        ? qcReport.visual.contactSheetPath
+        : null;
+
+  const isLocalCaptionMissing =
+    captions.length === 0 &&
+    Boolean(typedProject.captions_path) &&
+    !isRemoteUrl(typedProject.captions_path);
+  const subtitleStatus: SubtitleStatus = {
+    wordCount: captions.length,
+    hasWarning: captions.length === 0,
+    warningMessage:
+      captions.length > 0
+        ? null
+        : isLocalCaptionMissing
+          ? "timestamps.json apunta a una ruta local que no está disponible en este entorno (sincroniza media a Supabase Storage o regenera la voz)."
+          : "No se encontraron palabras sincronizadas (timestamps.json vacío o faltante).",
+  };
+
+  // Versiones relacionadas / comparables (mismo tema prioritario + recientes)
+  let relatedVersions: RelatedVersionSummary[] = [];
+  try {
+    const [allProjectsRes, allScenesRes] = await Promise.all([
+      supabase
+        .from("projects")
+        .select("id, slug, title, topic, status, video_path, metadata_json, qc_status, qc_report_json, created_at")
+        .order("created_at", { ascending: false })
+        .limit(20),
+      supabase.from("scenes").select("project_id"),
+    ]);
+    const sceneCountMap = new Map<string, number>();
+    for (const row of allScenesRes.data ?? []) {
+      const pid = String(row.project_id);
+      sceneCountMap.set(pid, (sceneCountMap.get(pid) ?? 0) + 1);
+    }
+    const normTopic = (s: string) =>
+      s
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    const myTopic = normTopic(typedProject.topic || typedProject.title || "");
+    const mySlugRoot = typedProject.slug.split("-").slice(0, 2).join("-");
+
+    relatedVersions = (allProjectsRes.data ?? [])
+      .map((row) => {
+        const meta = (row.metadata_json ?? {}) as Record<string, unknown>;
+        const localRep = readProjectJsonFile<QualityControlReport>(
+          String(row.slug),
+          "qc_report.json"
+        );
+        const rep =
+          localRep ?? ((row.qc_report_json as QualityControlReport | null) ?? null);
+        const dbSc = sceneCountMap.get(String(row.id)) ?? 0;
+        const localSc =
+          dbSc === 0
+            ? readProjectJsonFile<SceneRecord[]>(String(row.slug), "scenes.json")
+            : null;
+        const otherTopic = normTopic(String(row.topic || row.title || ""));
+        const sameTopic =
+          row.id === typedProject.id ||
+          (myTopic.length >= 6 &&
+            (otherTopic.includes(myTopic.slice(0, 14)) ||
+              myTopic.includes(otherTopic.slice(0, 14)))) ||
+          String(row.slug).startsWith(mySlugRoot);
+        return {
+          id: String(row.id),
+          slug: String(row.slug),
+          title: String(row.title),
+          topic: String(row.topic),
+          status: row.status as ProjectRecord["status"],
+          durationMs:
+            Number(meta.duration_ms) ||
+            (rep?.ffprobe?.durationSec ? Math.round(rep.ffprobe.durationSec * 1000) : 0),
+          sceneCount: dbSc > 0 ? dbSc : (localSc?.length ?? 0),
+          qcPassed:
+            typeof rep?.passed === "boolean"
+              ? rep.passed
+              : row.qc_status === "passed"
+                ? true
+                : row.qc_status === "failed"
+                  ? false
+                  : null,
+          qcOverallScore:
+            typeof rep?.overallScore === "number" ? rep.overallScore : null,
+          hasVideo: Boolean(row.video_path),
+          sameTopic,
+          createdAt: String(row.created_at),
+        };
+      })
+      .sort((a, b) => Number(b.sameTopic) - Number(a.sameTopic))
+      .slice(0, 8);
+  } catch {
+    relatedVersions = [];
+  }
 
   return {
     project: typedProject,
@@ -373,6 +495,7 @@ export async function getProjectBundle(
     review_notes,
     render_jobs,
     captions,
+    subtitleStatus,
     durationMs,
     durationInFrames,
     pipelineState,
@@ -381,5 +504,6 @@ export async function getProjectBundle(
     audioReport,
     contactSheetPath,
     thumbnailUrl,
+    relatedVersions,
   };
 }

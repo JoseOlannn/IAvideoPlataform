@@ -174,3 +174,44 @@ test("validateScenesAgainstStyle rechaza escena estática >3 s", () => {
   assert.equal(result.valid, false);
   assert.ok(result.errors.some((e) => e.includes("escena estática")));
 });
+
+test("validateScenesAgainstStyle acepta escenas 3D sim_* puras sin personaje y nuevos outfits/poses/efectos", () => {
+  const result = validateScenesAgainstStyle(
+    [
+      {
+        scene_order: 0,
+        start_ms: 0,
+        end_ms: 3100,
+        background_id: "sim_earth_3d_orbit",
+        camera_motion: "static",
+        effect_id: "volumetric_rays",
+        sfx_cue: "sub_drop",
+        banner_text: "ORBITA 3D",
+        characters_json: [],
+      },
+      {
+        scene_order: 1,
+        start_ms: 3100,
+        end_ms: 5800,
+        background_id: "sim_supersonic_wind",
+        camera_motion: "shake_suave",
+        effect_id: "wind_debris",
+        sfx_cue: "rumble",
+        characters_json: [
+          {
+            id: "astro",
+            scale: 1.08,
+            expression: "scared",
+            pose: "bracing",
+            outfit: "astronaut",
+            accessory: "none",
+            speaking: true,
+          },
+        ],
+      },
+    ],
+    5800,
+    { strictRhythm: true }
+  );
+  assert.equal(result.valid, true, result.errors.join("; "));
+});

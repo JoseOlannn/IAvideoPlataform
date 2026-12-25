@@ -201,7 +201,23 @@ export function compileCompactStoryboard(compactSpec, durationMs) {
           ? "info"
           : "default";
 
-    // Regla 4.0: máximo 3 elementos visuales por escena (1 personaje + prop/tarjeta + banner <= 3)
+    const isSimBg = bg.startsWith("sim_");
+    const inferredVisualStyle =
+      beat.visual_style ||
+      (beat.mg
+        ? "motion_graphics"
+        : isSimBg && (beat.noChar === true || !beat.char)
+          ? "documentary_3d"
+          : "animated_storytelling");
+    const omitCharacter =
+      beat.noChar === true ||
+      ((beat.visual_style === "documentary_3d" ||
+        beat.visual_style === "science_simulation") &&
+        !beat.char);
+
+    const charCountPlanned = omitCharacter ? 0 : 1;
+
+    // Regla 4.0: máximo 3 elementos visuales por escena (personaje opcional + prop/tarjeta + banner <= 3)
     const rawProps = Array.isArray(beat.props)
       ? beat.props.map((pr) => parseCompactProp(pr))
       : [];
@@ -210,20 +226,22 @@ export function compileCompactStoryboard(compactSpec, durationMs) {
 
     let propsList = [];
     if (hasMg) {
-      // Con tarjeta de datos 90% + personaje + opcional banner = 3 máx (sin props extra compitiendo)
+      // Con tarjeta de datos 90% no se añaden props extra compitiendo
       propsList = [];
     } else if (rawProps.length > 0) {
-      // En sub-cortes o con banner se mantiene 1 solo prop héroe gigante
       const chosenProp = rawProps[_subPart % rawProps.length];
       propsList = chosenProp ? [chosenProp] : [];
     }
 
     // Garantía dura <= 3 elementos
-    if (1 + propsList.length + (bannerText ? 1 : 0) + (hasMg ? 1 : 0) > 3) {
+    if (charCountPlanned + propsList.length + (bannerText ? 1 : 0) + (hasMg ? 1 : 0) > 3) {
       if (hasMg && bannerText) {
         bannerText = null;
       } else {
-        propsList = propsList.slice(0, Math.max(0, 2 - (bannerText ? 1 : 0)));
+        propsList = propsList.slice(
+          0,
+          Math.max(0, 3 - charCountPlanned - (bannerText ? 1 : 0))
+        );
       }
     }
 
@@ -268,6 +286,34 @@ export function compileCompactStoryboard(compactSpec, durationMs) {
           ? "hard_cut"
           : beat.tr || AUTO_TRANSITIONS[idx % AUTO_TRANSITIONS.length];
 
+    const charOverride = beat.char && typeof beat.char === "object" ? beat.char : null;
+    const resolvedCharacters = omitCharacter
+      ? []
+      : [
+          {
+            ...protagonistBase,
+            ...(charOverride
+              ? {
+                  id: String(charOverride.id || protagonistBase.id),
+                  outfit: charOverride.outfit || protagonistBase.outfit,
+                  accessory: charOverride.accessory || protagonistBase.accessory,
+                  age_stage: charOverride.age_stage || protagonistBase.age_stage,
+                  hair_style: charOverride.hair_style || protagonistBase.hair_style,
+                  ...(charOverride.hair_color ? { hair_color: charOverride.hair_color } : {}),
+                  ...(charOverride.skin_tone ? { skin_tone: charOverride.skin_tone } : {}),
+                }
+              : {}),
+            x: charX,
+            y: Number(beat.y ?? 82),
+            scale: charScale,
+            pose: _subPart > 0 && pose === "idle" ? "pointing" : pose,
+            expression: expr,
+            ...(beat.flipX ? { flipX: true } : {}),
+            ...(typeof beat.moveX === "number" ? { move_to_x: beat.moveX } : {}),
+            speaking: true,
+          },
+        ];
+
     return {
       scene_order: idx,
       start_ms,
@@ -276,7 +322,12 @@ export function compileCompactStoryboard(compactSpec, durationMs) {
       camera_motion: cam,
       transition,
       effect_id:
-        beat.fx || (beat.lighting === "alert" ? "speed_lines" : "floating_particles"),
+        beat.fx ||
+        (isSimBg
+          ? "none"
+          : beat.lighting === "alert"
+            ? "speed_lines"
+            : "floating_particles"),
       shot_type: shot,
       lighting: beat.lighting || "neutral",
       banner_text: bannerText,
@@ -284,21 +335,11 @@ export function compileCompactStoryboard(compactSpec, durationMs) {
       sfx_cue: _subPart === 0 ? (beat.sfx ?? null) : null,
       props_json: propsList,
       motion_graphic: hasMg ? beat.mg : null,
-      characters_json: [
-        {
-          ...protagonistBase,
-          x: charX,
-          y: Number(beat.y ?? 82),
-          scale: charScale,
-          pose: _subPart > 0 && pose === "idle" ? "pointing" : pose,
-          expression: expr,
-          ...(beat.flipX ? { flipX: true } : {}),
-          ...(typeof beat.moveX === "number" ? { move_to_x: beat.moveX } : {}),
-          speaking: true,
-        },
-      ],
+      characters_json: resolvedCharacters,
       speech_bubble: _subPart === 0 ? (beat.bubble ?? null) : null,
       is_approved: true,
+      visual_style: inferredVisualStyle,
+      ...(beat.goal ? { narrative_goal: String(beat.goal) } : {}),
     };
   });
 

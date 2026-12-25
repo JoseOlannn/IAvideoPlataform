@@ -159,31 +159,47 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({
           flexWrap: "wrap",
           justifyContent: "center",
           alignItems: "center",
-          gap: "10px 14px",
+          gap: "12px 22px",
           maxWidth: metrics.captionMaxWidth,
         }}
       >
-        {activePage.words.map((item, idx) => {
-          const isActive =
-            currentMs >= item.startMs - 30 && currentMs <= item.endMs + 60;
-          const isEmphasis = /[\d!?¡¿]/.test(item.word) || item.word.length >= 10;
-          const elapsed = Math.max(0, currentMs - item.startMs);
-          const popScale = isActive
-            ? 1.0 + Math.min(0.14, (elapsed / 100) * 0.14)
-            : 1;
+        {(() => {
+          let activeWordIdx = -1;
+          for (let i = 0; i < activePage.words.length; i += 1) {
+            const w = activePage.words[i];
+            if (currentMs >= w.startMs - 15 && currentMs <= w.endMs + 40) {
+              activeWordIdx = i;
+            }
+          }
+          if (activeWordIdx === -1) {
+            for (let i = activePage.words.length - 1; i >= 0; i -= 1) {
+              if (currentMs >= activePage.words[i].startMs - 15) {
+                activeWordIdx = i;
+                break;
+              }
+            }
+          }
+          return activePage.words.map((item, idx) => {
+            const isActive = idx === activeWordIdx;
+            const isEmphasis = /[\d!?¡¿]/.test(item.word) || item.word.length >= 10;
+            const elapsed = Math.max(0, currentMs - item.startMs);
+            const popScale = isActive
+              ? 1.0 + Math.min(0.08, (elapsed / 100) * 0.08)
+              : 1;
 
-          return (
-            <span
-              key={`${item.startMs}-${idx}`}
-              style={{
-                ...getWordStyle(isActive, isEmphasis),
-                transform: `scale(${popScale})`,
-              }}
-            >
-              {item.word}
-            </span>
-          );
-        })}
+            return (
+              <span
+                key={`${item.startMs}-${idx}`}
+                style={{
+                  ...getWordStyle(isActive, isEmphasis),
+                  transform: `scale(${popScale})`,
+                }}
+              >
+                {item.word}
+              </span>
+            );
+          });
+        })()}
       </div>
     </div>
   );

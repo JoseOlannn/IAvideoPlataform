@@ -6,6 +6,10 @@ import type {
   LightingMood,
   ShotType,
 } from "../../types/video";
+import {
+  CinematicCanvas3D,
+  isCinematicSimBackground,
+} from "./CinematicCanvas3D";
 
 type SceneEnvironmentProps = {
   backgroundId: BackgroundId;
@@ -586,6 +590,16 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
   }
 
   const renderBackground = () => {
+    if (isCinematicSimBackground(backgroundId)) {
+      return (
+        <CinematicCanvas3D
+          backgroundId={backgroundId}
+          sceneFrame={sceneFrame}
+          sceneDurationFrames={sceneDurationFrames}
+        />
+      );
+    }
+
     switch (backgroundId) {
       case "earth_space_spin":
       case "espacio":
@@ -638,16 +652,19 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
     }
   };
 
+  const isSimWorld = isCinematicSimBackground(backgroundId);
   const lightingBg = LIGHTING_OVERLAY[lighting];
 
   return (
     <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      {/* Capa FONDO (parallax 0.55x + desenfoque DOF 4.0 para que el sujeto resalte) */}
+      {/* Capa FONDO (nitidez total en mundos 3D sim_*; desenfoque DOF 4.0 en fondos 2D ilustrados) */}
       <div
         style={{
           position: "absolute",
           inset: 0,
-          transform: `scale(${1 + (camScale - 1) * 0.65}) translate(${camX * 0.55}px, ${camY * 0.55}px)`,
+          transform: isSimWorld
+            ? `scale(${1 + (camScale - 1) * 0.48}) translate(${camX * 0.35}px, ${camY * 0.35}px)`
+            : `scale(${1 + (camScale - 1) * 0.65}) translate(${camX * 0.55}px, ${camY * 0.55}px)`,
           transformOrigin: "50% 50%",
         }}
       >
@@ -655,8 +672,8 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
           style={{
             position: "absolute",
             inset: 0,
-            transform: "scale(1.04)",
-            filter: "blur(3px) brightness(0.76) saturate(0.92)",
+            transform: isSimWorld ? "scale(1.02)" : "scale(1.04)",
+            filter: isSimWorld ? undefined : "blur(3px) brightness(0.76) saturate(0.92)",
           }}
         >
           {renderBackground()}

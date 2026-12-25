@@ -30,6 +30,12 @@ export const VALID_BACKGROUNDS = new Set([
   "earth_oceans_poles",
   "earth_day_night_split",
   "city_inertia_storm",
+  "sim_earth_3d_orbit",
+  "sim_earth_brake_shockwave",
+  "sim_supersonic_wind",
+  "sim_ocean_poles_3d",
+  "sim_thermal_terminator_3d",
+  "sim_magnetic_field_3d",
 ]);
 
 export const VALID_CAMERA_MOTIONS = new Set([
@@ -58,6 +64,11 @@ export const VALID_EFFECTS = new Set([
   "speed_lines",
   "grid_pulse",
   "spotlight",
+  "volumetric_rays",
+  "atmospheric_fog",
+  "shockwave_rings",
+  "wind_debris",
+  "ember_storm",
 ]);
 
 export const VALID_BANNER_STYLES = new Set([
@@ -91,9 +102,20 @@ export const VALID_POSES = new Set([
   "phone_call",
   "typing",
   "arms_crossed",
+  "running",
+  "jumping",
+  "bracing",
+  "reacting",
 ]);
 
-export const VALID_OUTFITS = new Set(["casual", "doctor", "suit", "street"]);
+export const VALID_OUTFITS = new Set([
+  "casual",
+  "doctor",
+  "suit",
+  "street",
+  "scientist",
+  "astronaut",
+]);
 
 export const VALID_ACCESSORIES = new Set([
   "none",
@@ -150,6 +172,9 @@ export const VALID_SFX = new Set([
   "alarma",
   "notificacion",
   "golpe_banner",
+  "sub_drop",
+  "rumble",
+  "electric_zap",
 ]);
 
 const SAFE_PROP_X_MIN = 0;
@@ -354,7 +379,9 @@ export function validateScenesAgainstStyle(
     }
 
     // Ritmo visual: ninguna escena estática > 3 s y techo de duración
+    const isSimScene = String(scene.background_id || "").startsWith("sim_");
     const hasVisualChange =
+      isSimScene ||
       scene.camera_motion !== "static" ||
       hasMovingChar ||
       hasAnimatedProp ||

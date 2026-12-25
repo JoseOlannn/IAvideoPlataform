@@ -48,3 +48,25 @@ test("compileCompactStoryboard genera scenes.json válido en Sistema 4.0 (strict
   const fullSize = JSON.stringify(scenes).length;
   assert.ok(compactSize < fullSize * 0.4, `Esperado ahorro >60% (${compactSize} vs ${fullSize})`);
 });
+
+test("compileCompactStoryboard soporta multi-estilo 3D sin stickman forzado y overrides de personaje", () => {
+  const compact = {
+    slug: "demo-multistyle-3d",
+    title: "Demo Multi-Estilo",
+    mood: "epica",
+    beats: [
+      { bg: "sim_earth_3d_orbit", noChar: true, visual_style: "documentary_3d", fx: "volumetric_rays", banner: "1,670 KM/H", bStyle: "time", sfx: "sub_drop" },
+      { bg: "sim_supersonic_wind", visual_style: "animated_storytelling", pose: "bracing", expr: "scared", fx: "wind_debris", char: { id: "dra_vega", outfit: "scientist", accessory: "glasses", hair_style: "long" } },
+      { bg: "sim_magnetic_field_3d", visual_style: "science_simulation", pose: "reacting", expr: "shocked", char: { id: "astro", outfit: "astronaut", accessory: "none" } },
+    ],
+  };
+
+  const { scenes, validation } = compileCompactStoryboard(compact, 7800);
+  assert.equal(validation.valid, true, validation.errors.join("; "));
+  assert.equal(scenes[0].characters_json.length, 0, "Escena 3D documental no debe forzar stickman");
+  assert.equal(scenes[0].visual_style, "documentary_3d");
+  assert.equal(scenes[1].characters_json[0].outfit, "scientist");
+  assert.equal(scenes[1].characters_json[0].pose, "bracing");
+  assert.equal(scenes[2].characters_json[0].outfit, "astronaut");
+  assert.equal(scenes[2].characters_json[0].pose, "reacting");
+});

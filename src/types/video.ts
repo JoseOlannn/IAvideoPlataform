@@ -27,12 +27,23 @@ export type SceneTransition =
   | "hard_cut"
   | "flash_white";
 
+export type VisualStyle =
+  | "documentary_3d"
+  | "science_simulation"
+  | "animated_storytelling"
+  | "motion_graphics";
+
 export type SceneEffect =
   | "none"
   | "floating_particles"
   | "speed_lines"
   | "grid_pulse"
-  | "spotlight";
+  | "spotlight"
+  | "volumetric_rays"
+  | "atmospheric_fog"
+  | "shockwave_rings"
+  | "wind_debris"
+  | "ember_storm";
 
 export type BannerStyle = "default" | "info" | "alert" | "money" | "time";
 
@@ -67,7 +78,10 @@ export type SfxType =
   | "frenazo"
   | "alarma"
   | "notificacion"
-  | "golpe_banner";
+  | "golpe_banner"
+  | "sub_drop"
+  | "rumble"
+  | "electric_zap";
 
 export type ShotType =
   | "establishing"
@@ -99,13 +113,23 @@ export type CharacterPose =
   | "operating"
   | "phone_call"
   | "typing"
-  | "arms_crossed";
+  | "arms_crossed"
+  | "running"
+  | "jumping"
+  | "bracing"
+  | "reacting";
 
 export type AgeStage = "young" | "adult" | "senior";
 
 export type HairStyle = "none" | "short" | "spiky" | "long" | "bald_sides";
 
-export type CharacterOutfit = "casual" | "doctor" | "suit" | "street";
+export type CharacterOutfit =
+  | "casual"
+  | "doctor"
+  | "suit"
+  | "street"
+  | "scientist"
+  | "astronaut";
 
 export type CharacterAccessory =
   | "none"
@@ -142,6 +166,12 @@ export type BackgroundId =
   | "earth_oceans_poles"
   | "earth_day_night_split"
   | "city_inertia_storm"
+  | "sim_earth_3d_orbit"
+  | "sim_earth_brake_shockwave"
+  | "sim_supersonic_wind"
+  | "sim_ocean_poles_3d"
+  | "sim_thermal_terminator_3d"
+  | "sim_magnetic_field_3d"
   | (string & {});
 
 export type PropType =
@@ -272,6 +302,8 @@ export type SceneRecord = {
   sfx_cue?: SfxType | null;
   lighting?: LightingMood;
   shot_type?: ShotType;
+  visual_style?: VisualStyle;
+  narrative_goal?: string;
 };
 
 export type ProjectMetadata = {

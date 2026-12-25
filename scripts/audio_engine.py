@@ -76,6 +76,17 @@ SFX_ALIASES: dict[str, str] = {
     "notificación": "notificacion",
     "golpe_banner": "golpe_banner",
     "banner_hit": "golpe_banner",
+    "sub_drop": "sub_drop",
+    "subdrop": "sub_drop",
+    "rumble": "rumble",
+    "retumbo": "rumble",
+    "terremoto": "rumble",
+    "electric_zap": "electric_zap",
+    "relampago": "electric_zap",
+    "relámpago": "electric_zap",
+    "rayo": "electric_zap",
+    "energia": "electric_zap",
+    "energía": "electric_zap",
 }
 
 
@@ -403,6 +414,39 @@ def synth_sfx(kind: str) -> np.ndarray:
         mono = pop + snap
         return np.stack([mono, mono], axis=1)
 
+    if canonical == "sub_drop":
+        dur = 1.45
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        freq = 96.0 * np.exp(-t * 1.45) + 26.0
+        phase = np.cumsum(2.0 * np.pi * freq / SAMPLE_RATE)
+        env = np.minimum(1.0, t / 0.03) * np.exp(-t * 1.8)
+        sub = (np.sin(phase) * 0.85 + np.tanh(np.sin(phase) * 2.2) * 0.25) * env
+        return np.stack([sub, sub], axis=1)
+
+    if canonical == "rumble":
+        dur = 1.8
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        noise = rng.normal(0.0, 1.0, n).astype(np.float32)
+        low = smooth_moving_avg(noise, 140) * 1.8
+        sub_osc = np.sin(2.0 * np.pi * 42.0 * t + np.sin(2.0 * np.pi * 3.2 * t) * 1.2) * 0.45
+        env = np.sin(np.pi * (t / dur)) ** 0.75
+        mono = np.tanh((low + sub_osc) * env * 1.15) * 0.78
+        return np.stack([mono, np.roll(mono, 180)], axis=1)
+
+    if canonical == "electric_zap":
+        dur = 0.42
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        carrier = np.sin(2.0 * np.pi * (420.0 + 1800.0 * np.exp(-t * 9.0)) * t)
+        crackle = rng.normal(0.0, 1.0, n).astype(np.float32)
+        crackle = smooth_moving_avg(crackle, 4) - smooth_moving_avg(crackle, 22)
+        gate = (np.sin(2.0 * np.pi * 34.0 * t) > -0.2).astype(np.float32)
+        env = np.exp(-t * 5.2) * gate
+        mono = np.tanh((carrier * 0.35 + crackle * 1.2) * env) * 0.55
+        return np.stack([mono, np.roll(mono, 90)], axis=1)
+
     # ui_pop
     dur = 0.14
     n = int(dur * SAMPLE_RATE)
@@ -543,6 +587,28 @@ def main() -> int:
     final_rms = rms_db(final_decoded)
     final_peak = peak_db(final_decoded)
 
+    # Métricas reales de actividad vocal y huecos de silencio (ventanas de 50 ms)
+    win = max(1, int(0.05 * SAMPLE_RATE))
+    usable = (n_samples // win) * win
+    if usable >= win:
+        mono_narr = np.mean(np.abs(narration[:usable]), axis=1).reshape((-1, win))
+        win_rms = np.sqrt(np.mean(mono_narr * mono_narr, axis=1))
+        active = win_rms > 0.012
+        speech_coverage_pct = round(float(np.mean(active) * 100.0), 1)
+        max_gap_wins = 0
+        cur_gap = 0
+        for flag in active:
+            if flag:
+                cur_gap = 0
+            else:
+                cur_gap += 1
+                if cur_gap > max_gap_wins:
+                    max_gap_wins = cur_gap
+        max_silence_gap_sec = round(max_gap_wins * 0.05, 2)
+    else:
+        speech_coverage_pct = 0.0
+        max_silence_gap_sec = 0.0
+
     music_present = chosen_mood == "none" or (music_rms_val > -55.0)
     passed = (
         mix_path.is_file()
@@ -563,6 +629,10 @@ def main() -> int:
         "sfxCount": len(sfx_events),
         "sfxEvents": sfx_events,
         "duckingApplied": chosen_mood != "none",
+        "hasMusic": chosen_mood != "none" and music_rms_val > -55.0,
+        "hasSfx": len(sfx_events) > 0,
+        "speechCoveragePct": speech_coverage_pct,
+        "maxSilenceGapSec": max_silence_gap_sec,
         "finalMixRmsDb": final_rms,
         "finalMixPeakDb": final_peak,
         "passed": passed,
