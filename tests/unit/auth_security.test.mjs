@@ -25,6 +25,8 @@ const PROTECTED_API_ROUTES = [
   "src/app/api/projects/[id]/scenes/[sceneId]/route.ts",
   "src/app/api/publishing/records/route.ts",
   "src/app/api/publishing/status/route.ts",
+  "src/app/api/publishing/tiktok/creator-info/route.ts",
+  "src/app/api/publishing/tiktok/status/route.ts",
   "src/app/api/publishing/upload/route.ts",
   "src/app/api/render/route.ts",
   "src/app/api/oauth/[platform]/route.ts",

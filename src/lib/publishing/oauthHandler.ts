@@ -8,6 +8,7 @@ import {
   requireOwnerApiSession,
 } from "@/lib/auth/session";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { fetchTikTokUserInfo } from "./platforms";
 
 export type OAuthProvider = "youtube" | "tiktok" | "meta";
 
@@ -86,6 +87,13 @@ async function persistPlatformAccount(params: {
 
   try {
     const supabase = getSupabaseServerClient();
+    // Expirar conexiones previas de la misma plataforma para evitar tokens obsoletos
+    await supabase
+      .from("platform_accounts")
+      .update({ status: "expired" })
+      .eq("platform", params.platform)
+      .eq("status", "connected");
+
     const { error } = await supabase.from("platform_accounts").insert({
       platform: params.platform,
       account_name: params.accountName,
@@ -339,10 +347,25 @@ export async function handleOAuthCallback(
         );
       }
 
+      let accountName = "TikTok · Stickman Explica";
+      let externalAccountId: string | null = tokenData.open_id ?? null;
+      try {
+        const userInfo = await fetchTikTokUserInfo(tokenData.access_token);
+        if (userInfo.displayName) {
+          accountName = userInfo.displayName;
+        }
+        if (userInfo.openId) {
+          externalAccountId = userInfo.openId;
+        }
+      } catch {
+        // No bloquear el guardado del token si user/info falla transitoriamente;
+        // /api/publishing/tiktok/creator-info permite reintentarlo desde la UI.
+      }
+
       const save = await persistPlatformAccount({
         platform: "tiktok",
-        accountName: "TikTok · Stickman Explica",
-        externalAccountId: tokenData.open_id ?? null,
+        accountName,
+        externalAccountId,
         scopes: tokenData.scope
           ? tokenData.scope.split(",").map((s) => s.trim()).filter(Boolean)
           : cfg.scopes,

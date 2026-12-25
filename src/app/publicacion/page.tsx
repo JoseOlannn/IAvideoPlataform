@@ -10,7 +10,14 @@ export default async function PublishingPage() {
   const platforms = getAllPlatformsReadiness();
   let accounts: PlatformAccountRecord[] = [];
   let records: PublishingRecord[] = [];
-  let projects: { id: string; title: string; slug: string }[] = [];
+  let projects: {
+    id: string;
+    title: string;
+    slug: string;
+    status?: string;
+    video_path?: string | null;
+    thumbnail_path?: string | null;
+  }[] = [];
   let migrationRequired = false;
 
   try {
@@ -18,12 +25,17 @@ export default async function PublishingPage() {
     const [accRes, recRes, projRes] = await Promise.all([
       supabase
         .from("platform_accounts")
-        .select("id, platform, account_name, external_account_id, scopes, token_expires_at, status, created_at, updated_at"),
+        .select(
+          "id, platform, account_name, external_account_id, scopes, token_expires_at, status, created_at, updated_at"
+        ),
       supabase
         .from("publishing_records")
         .select("*")
         .order("created_at", { ascending: false }),
-      supabase.from("projects").select("id, title, slug").order("updated_at", { ascending: false }),
+      supabase
+        .from("projects")
+        .select("id, title, slug, status, video_path, thumbnail_path")
+        .order("updated_at", { ascending: false }),
     ]);
 
     migrationRequired =

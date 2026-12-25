@@ -119,3 +119,111 @@ export function assertPublishingAuthorized(record, userPolicy = { auto_publish_e
   }
   return true;
 }
+
+const TIKTOK_SINGLE_CHUNK_MAX_BYTES = 64 * 1024 * 1024;
+const TIKTOK_DEFAULT_CHUNK_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Calcula el plan de subida binaria FILE_UPLOAD para TikTok Content Posting API v2.
+ * - <= 64 MB: 1 solo chunk.
+ * - > 64 MB: chunks de 10 MB donde el último absorbe el residuo para evitar
+ *   fragmentos finales menores a 5 MB (límite permitido por TikTok: hasta 128 MB).
+ */
+export function computeTikTokUploadPlan(videoSizeBytes) {
+  const size = Number(videoSizeBytes);
+  if (!Number.isFinite(size) || size <= 0 || !Number.isInteger(size)) {
+    throw new Error("videoSizeBytes debe ser un entero positivo mayor a 0.");
+  }
+
+  if (size <= TIKTOK_SINGLE_CHUNK_MAX_BYTES) {
+    return {
+      video_size: size,
+      chunk_size: size,
+      total_chunk_count: 1,
+      chunks: [{ start: 0, end: size - 1, size }],
+    };
+  }
+
+  const chunkSize = TIKTOK_DEFAULT_CHUNK_BYTES;
+  const totalChunkCount = Math.floor(size / chunkSize);
+  const chunks = [];
+  for (let i = 0; i < totalChunkCount; i += 1) {
+    const start = i * chunkSize;
+    const isLast = i === totalChunkCount - 1;
+    const end = isLast ? size - 1 : start + chunkSize - 1;
+    chunks.push({
+      start,
+      end,
+      size: end - start + 1,
+    });
+  }
+
+  return {
+    video_size: size,
+    chunk_size: chunkSize,
+    total_chunk_count: totalChunkCount,
+    chunks,
+  };
+}
+
+/**
+ * Construye el endpoint oficial y el body JSON para iniciar una subida de video
+ * en TikTok Content Posting API v2:
+ * - mode "inbox" (scope video.upload): /v2/post/publish/inbox/video/init/
+ * - mode "direct" (scope video.publish): /v2/post/publish/video/init/
+ */
+export function buildTikTokInitPayload({
+  mode,
+  videoSizeBytes,
+  title,
+  privacyLevel,
+  disableComment = true,
+  disableDuet = true,
+  disableStitch = true,
+  brandContentToggle = false,
+  brandOrganicToggle = false,
+}) {
+  if (mode !== "inbox" && mode !== "direct") {
+    throw new Error(`Modo de publicación TikTok inválido: ${String(mode)}. Usa "inbox" o "direct".`);
+  }
+
+  const plan = computeTikTokUploadPlan(videoSizeBytes);
+  const source_info = {
+    source: "FILE_UPLOAD",
+    video_size: plan.video_size,
+    chunk_size: plan.chunk_size,
+    total_chunk_count: plan.total_chunk_count,
+  };
+
+  if (mode === "inbox") {
+    return {
+      endpoint: "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/",
+      body: { source_info },
+      plan,
+    };
+  }
+
+  const privacy = String(privacyLevel ?? "").trim();
+  if (!privacy) {
+    throw new Error(
+      "Debes seleccionar un nivel de privacidad (privacy_level) antes de publicar directamente en TikTok."
+    );
+  }
+
+  const post_info = {
+    title: String(title ?? "").trim().slice(0, 2200),
+    privacy_level: privacy,
+    disable_duet: Boolean(disableDuet),
+    disable_comment: Boolean(disableComment),
+    disable_stitch: Boolean(disableStitch),
+    video_cover_timestamp_ms: 1000,
+    ...(brandContentToggle ? { brand_content_toggle: true } : {}),
+    ...(brandOrganicToggle ? { brand_organic_toggle: true } : {}),
+  };
+
+  return {
+    endpoint: "https://open.tiktokapis.com/v2/post/publish/video/init/",
+    body: { post_info, source_info },
+    plan,
+  };
+}
