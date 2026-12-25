@@ -87,4 +87,39 @@ declare module "./core.mjs" {
     record: Record<string, unknown>,
     userPolicy?: { auto_publish_enabled?: boolean }
   ): boolean;
+  export const DEFAULT_OWNER_EMAIL: string;
+  export const OAUTH_STATE_TTL_MS: number;
+  export function getAllowedOwnerEmail(env?: NodeJS.ProcessEnv): string;
+  export function isAllowedOwnerEmail(email: unknown, env?: NodeJS.ProcessEnv): boolean;
+  export function sanitizeNextPath(nextPath: unknown): string;
+  export function signOAuthState(stateToken: string, ownerEmail: string, secret: string, nowMs?: number): string;
+  export function verifyOAuthStateCookie(
+    cookieValue: unknown,
+    expectedState: unknown,
+    ownerEmail: string,
+    secret: string,
+    nowMs?: number
+  ): { valid: boolean; reason?: string };
+  export function isPublicPagePath(pathname: string): boolean;
+  export function isAuthApiPath(pathname: string): boolean;
+  export function isOAuthCallbackPath(pathname: string): boolean;
+}
+
+declare module "@/lib/auth/core.mjs" {
+  export const DEFAULT_OWNER_EMAIL: string;
+  export const OAUTH_STATE_TTL_MS: number;
+  export function getAllowedOwnerEmail(env?: NodeJS.ProcessEnv): string;
+  export function isAllowedOwnerEmail(email: unknown, env?: NodeJS.ProcessEnv): boolean;
+  export function sanitizeNextPath(nextPath: unknown): string;
+  export function signOAuthState(stateToken: string, ownerEmail: string, secret: string, nowMs?: number): string;
+  export function verifyOAuthStateCookie(
+    cookieValue: unknown,
+    expectedState: unknown,
+    ownerEmail: string,
+    secret: string,
+    nowMs?: number
+  ): { valid: boolean; reason?: string };
+  export function isPublicPagePath(pathname: string): boolean;
+  export function isAuthApiPath(pathname: string): boolean;
+  export function isOAuthCallbackPath(pathname: string): boolean;
 }
