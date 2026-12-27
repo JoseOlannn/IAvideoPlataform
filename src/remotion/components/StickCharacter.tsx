@@ -5,6 +5,8 @@ import {
   classifyMouthViseme,
   inferDialoguePerformance,
 } from "../../lib/character/performance.mjs";
+import { computeCharacterRigPose } from "../../lib/animation/ikRig.mjs";
+import { evaluateFacialRig } from "../../lib/animation/facialPerformance.mjs";
 import { getLayoutMetrics } from "../formats";
 
 const INK = "#111827";
@@ -18,6 +20,13 @@ type StickCharacterProps = {
   activeWord?: string | null;
   wordProgress?: number;
   dialogueContext?: string;
+  handTargets?: {
+    left?: { x: number; y: number };
+    right?: { x: number; y: number };
+  } | null;
+  gazeOverride?: { x: number; y: number } | null;
+  expressionOverride?: SceneCharacter["expression"] | null;
+  recoilOffset?: { x: number; y: number; leanDeg: number } | null;
 };
 
 function hashSeed(input: string): number {
@@ -43,10 +52,29 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
   activeWord = null,
   wordProgress = 0.5,
   dialogueContext = "",
+  handTargets = null,
+  gazeOverride = null,
+  expressionOverride = null,
+  recoilOffset = null,
 }) => {
   const { fps, width: canvasW, height: canvasH } = useVideoConfig();
   const metrics = getLayoutMetrics(canvasW, canvasH);
   const seed = hashSeed(character.id || "char");
+
+  const useV5Rig = character.rig_mode !== "v4";
+  const rigV5 = useV5Rig
+    ? computeCharacterRigPose({
+        character,
+        sceneFrame,
+        sceneDurationFrames,
+        fps,
+        canvasW,
+        canvasH,
+        isSpeaking,
+        handTargets,
+        scaleMultiplier: metrics.characterScaleMultiplier,
+      })
+    : null;
 
   const startPxX = resolveCanvasCoord(character.x, canvasW);
   const startPxY = resolveCanvasCoord(character.y, canvasH);
@@ -81,38 +109,73 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
   const enterOffsetY =
     character.enter_from === "bottom" ? (1 - entrance) * 260 : 0;
 
-  const px = startPxX + (targetPxX - startPxX) * moveProgress + enterOffsetX;
-  const py = startPxY + (targetPxY - startPxY) * moveProgress + enterOffsetY;
+  const px = rigV5
+    ? rigV5.worldX + enterOffsetX + (recoilOffset?.x ?? 0)
+    : startPxX + (targetPxX - startPxX) * moveProgress + enterOffsetX;
+  const py = rigV5
+    ? rigV5.worldY + enterOffsetY + (recoilOffset?.y ?? 0)
+    : startPxY + (targetPxY - startPxY) * moveProgress + enterOffsetY;
   const baseScale = (character.scale || 1) * metrics.characterScaleMultiplier;
   const enterScale = 0.92 + entrance * 0.08;
 
-  const breathY = Math.sin((sceneFrame + seed * 0.3) * 0.12) * 3;
+  const breathY = rigV5 ? rigV5.breathY : Math.sin((sceneFrame + seed * 0.3) * 0.12) * 3;
   const gesture = Math.sin((sceneFrame + seed) * 0.22);
-  const isWalking = character.pose === "walking";
-  const isRunning = character.pose === "running";
-  const isJumping = character.pose === "jumping";
-  const isBracing = character.pose === "bracing";
-  const isReacting = character.pose === "reacting";
-  const walkPhase = (sceneFrame + seed) * (isRunning ? 0.52 : 0.25);
+  const activePose = rigV5 ? rigV5.pose : character.pose;
+  const isWalking = activePose === "walking";
+  const isRunning = activePose === "running";
+  const isJumping = activePose === "jumping" || activePose === "falling";
+  const isBracing = activePose === "bracing";
+  const isReacting = activePose === "reacting";
+  const walkPhase = rigV5 ? rigV5.stridePhase : (sceneFrame + seed) * (isRunning ? 0.52 : 0.25);
   const jumpCycle = isJumping ? Math.abs(Math.sin((sceneFrame + seed) * 0.22)) : 0;
-  const walkBounce = isRunning
-    ? Math.abs(Math.sin(walkPhase)) * -22
-    : isWalking
-      ? Math.abs(Math.sin(walkPhase)) * -12
-      : isJumping
-        ? -jumpCycle * 58
-        : isBracing
-          ? Math.sin(sceneFrame * 1.4 + seed) * 3
-          : 0;
-  const bodyLeanDeg = isRunning
-    ? 14
-    : isBracing
-      ? -18 + Math.sin(sceneFrame * 1.7 + seed) * 2.5
-      : isReacting
-        ? -10
+  const walkBounce = rigV5
+    ? rigV5.pelvisBob
+    : isRunning
+      ? Math.abs(Math.sin(walkPhase)) * -22
+      : isWalking
+        ? Math.abs(Math.sin(walkPhase)) * -12
         : isJumping
-          ? -4
-          : 0;
+          ? -jumpCycle * 58
+          : isBracing
+            ? Math.sin(sceneFrame * 1.4 + seed) * 3
+            : 0;
+  const bodyLeanDeg = rigV5
+    ? rigV5.torsoLeanDeg + (recoilOffset?.leanDeg ?? 0)
+    : isRunning
+      ? 14
+      : isBracing
+        ? -18 + Math.sin(sceneFrame * 1.7 + seed) * 2.5
+        : isReacting
+          ? -10
+          : isJumping
+            ? -4
+            : 0;
+  const squashX = rigV5 ? rigV5.scaleX : 1;
+  const squashY = rigV5 ? rigV5.scaleY : 1;
+  const activeExpression = expressionOverride ?? character.expression;
+  const gazeTargetPx =
+    gazeOverride ??
+    (character.gaze_target
+      ? {
+          x: resolveCanvasCoord(character.gaze_target.x, canvasW),
+          y: resolveCanvasCoord(character.gaze_target.y, canvasH),
+        }
+      : null);
+  const faceV5 = useV5Rig
+    ? evaluateFacialRig({
+        expression: activeExpression,
+        expressionFrom: character.expression_from ?? null,
+        transitionFrames: character.expression_transition_frames ?? 10,
+        sceneFrame,
+        seed,
+        isSpeaking,
+        activeWord,
+        wordProgress,
+        dialogueContext,
+        gazeTargetPx,
+        charHeadPx: { x: px, y: py - 260 * baseScale },
+      })
+    : null;
 
   // Parpadeo determinista + mirada viva guiada por significado del diálogo
   const perf = inferDialoguePerformance(activeWord, dialogueContext);
@@ -145,6 +208,36 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
   const height = 400;
 
   const renderLegs = () => {
+    if (rigV5 && activePose !== "sitting" && activePose !== "typing" && activePose !== "lying") {
+      const { leftLeg, rightLeg } = rigV5.bones;
+      return (
+        <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+          {/* Pierna izquierda IK + pie plano para foot planting visible */}
+          <polyline
+            points={`${leftLeg.root.x.toFixed(1)},${leftLeg.root.y.toFixed(1)} ${leftLeg.joint.x.toFixed(1)},${leftLeg.joint.y.toFixed(1)} ${leftLeg.end.x.toFixed(1)},${leftLeg.end.y.toFixed(1)}`}
+          />
+          <line
+            x1={leftLeg.end.x - 4 * rigV5.dir}
+            y1={leftLeg.end.y}
+            x2={leftLeg.end.x + 14 * rigV5.dir}
+            y2={leftLeg.end.y}
+            strokeWidth={STROKE + 1}
+          />
+          {/* Pierna derecha IK + pie plano */}
+          <polyline
+            points={`${rightLeg.root.x.toFixed(1)},${rightLeg.root.y.toFixed(1)} ${rightLeg.joint.x.toFixed(1)},${rightLeg.joint.y.toFixed(1)} ${rightLeg.end.x.toFixed(1)},${rightLeg.end.y.toFixed(1)}`}
+          />
+          <line
+            x1={rightLeg.end.x - 4 * rigV5.dir}
+            y1={rightLeg.end.y}
+            x2={rightLeg.end.x + 14 * rigV5.dir}
+            y2={rightLeg.end.y}
+            strokeWidth={STROKE + 1}
+          />
+        </g>
+      );
+    }
+
     if (character.pose === "sitting" || character.pose === "typing") {
       return (
         <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
@@ -210,6 +303,22 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
   };
 
   const renderArms = () => {
+    if (rigV5 && activePose !== "lying") {
+      const { leftArm, rightArm } = rigV5.bones;
+      return (
+        <g stroke={INK} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" fill="none">
+          <polyline
+            points={`${leftArm.root.x.toFixed(1)},${leftArm.root.y.toFixed(1)} ${leftArm.joint.x.toFixed(1)},${leftArm.joint.y.toFixed(1)} ${leftArm.end.x.toFixed(1)},${leftArm.end.y.toFixed(1)}`}
+          />
+          <circle cx={leftArm.end.x} cy={leftArm.end.y} r={5.5} fill={skinColor} stroke={INK} strokeWidth={4} />
+          <polyline
+            points={`${rightArm.root.x.toFixed(1)},${rightArm.root.y.toFixed(1)} ${rightArm.joint.x.toFixed(1)},${rightArm.joint.y.toFixed(1)} ${rightArm.end.x.toFixed(1)},${rightArm.end.y.toFixed(1)}`}
+          />
+          <circle cx={rightArm.end.x} cy={rightArm.end.y} r={5.5} fill={skinColor} stroke={INK} strokeWidth={4} />
+        </g>
+      );
+    }
+
     const swing = isWalking ? Math.sin(walkPhase) * 28 : 0;
     const talkSwing = isSpeaking ? gesture * 12 : gesture * 4;
 
@@ -513,10 +622,111 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
         </g>
       );
     }
+    if (character.accessory === "crown") {
+      return (
+        <g>
+          <path
+            d="M84,76 L80,44 L108,60 L130,36 L152,60 L180,44 L176,76 Z"
+            fill="#FACC15"
+            stroke={INK}
+            strokeWidth="5.5"
+            strokeLinejoin="round"
+          />
+          <rect
+            x="84"
+            y="68"
+            width="92"
+            height="12"
+            rx="4"
+            fill="#EAB308"
+            stroke={INK}
+            strokeWidth="4.5"
+          />
+          <circle cx="130" cy="54" r="6.5" fill="#06B6D4" stroke={INK} strokeWidth="3.5" />
+          <circle cx="104" cy="74" r="3.8" fill="#EF4444" stroke={INK} strokeWidth="2.5" />
+          <circle cx="156" cy="74" r="3.8" fill="#EF4444" stroke={INK} strokeWidth="2.5" />
+        </g>
+      );
+    }
     return null;
   };
 
   const renderFace = () => {
+    if (faceV5) {
+      const lx = 113;
+      const rx = 147;
+      const ey = 102;
+      const eyeR = 6.2 * Math.min(1.45, faceV5.eyeScale);
+      const openH = Math.max(0.8, eyeR * faceV5.eyeOpenness);
+      const mW = 14 * faceV5.mouthWidth;
+      const mH = 2.5 + faceV5.mouthOpen * 12;
+      const curve = faceV5.mouthCurve;
+      return (
+        <g>
+          {/* Cejas independientes con transición emocional progresiva */}
+          <g stroke={INK} strokeWidth={4.8} strokeLinecap="round">
+            <line
+              x1={lx - 10}
+              y1={86 + faceV5.leftBrowY - Math.sin((faceV5.leftBrowAngle * Math.PI) / 180) * 8}
+              x2={lx + 10}
+              y2={86 + faceV5.leftBrowY + Math.sin((faceV5.leftBrowAngle * Math.PI) / 180) * 8}
+            />
+            <line
+              x1={rx - 10}
+              y1={86 + faceV5.rightBrowY - Math.sin((faceV5.rightBrowAngle * Math.PI) / 180) * 8}
+              x2={rx + 10}
+              y2={86 + faceV5.rightBrowY + Math.sin((faceV5.rightBrowAngle * Math.PI) / 180) * 8}
+            />
+          </g>
+          {/* Ojos con párpado suave y pupila direccional */}
+          {faceV5.eyeOpenness < 0.25 ? (
+            <g stroke={INK} strokeWidth={5} strokeLinecap="round">
+              <line x1={lx - 7} y1={ey + 1} x2={lx + 7} y2={ey + 1} />
+              <line x1={rx - 7} y1={ey + 1} x2={rx + 7} y2={ey + 1} />
+            </g>
+          ) : (
+            <g>
+              <ellipse cx={lx} cy={ey} rx={eyeR} ry={openH} fill="#FFFFFF" stroke={INK} strokeWidth={3.6} />
+              <circle cx={lx + faceV5.pupilOffsetX} cy={ey + faceV5.pupilOffsetY} r={Math.min(3.8, openH * 0.65)} fill={INK} />
+              <ellipse cx={rx} cy={ey} rx={eyeR} ry={openH} fill="#FFFFFF" stroke={INK} strokeWidth={3.6} />
+              <circle cx={rx + faceV5.pupilOffsetX} cy={ey + faceV5.pupilOffsetY} r={Math.min(3.8, openH * 0.65)} fill={INK} />
+            </g>
+          )}
+          {/* Boca paramétrica con lip-sync fonético y coarticulación */}
+          {faceV5.mouthOpen > 0.14 ? (
+            <g>
+              <ellipse cx={130} cy={128 + (faceV5.mouthOpen * 2)} rx={mW} ry={mH} fill={INK} />
+              {faceV5.teethVisible ? (
+                <rect x={130 - mW * 0.68} y={128 - mH * 0.55} width={mW * 1.36} height={Math.min(5, mH * 0.48)} rx={2} fill="#FFFFFF" />
+              ) : null}
+            </g>
+          ) : (
+            <path
+              d={`M${130 - mW},${128 - curve * 0.2} Q130,${128 + curve * 0.85} ${130 + mW},${128 - curve * 0.2}`}
+              stroke={INK}
+              strokeWidth={5}
+              strokeLinecap="round"
+              fill="none"
+            />
+          )}
+          {faceV5.sweatOpacity > 0.15 ? (
+            <path
+              d="M168,88 Q174,98 168,104 Q162,98 168,88 Z"
+              fill="#38BDF8"
+              opacity={faceV5.sweatOpacity * 0.85}
+            />
+          ) : null}
+          {faceV5.tearOpacity > 0.15 ? (
+            <path
+              d="M153,112 Q158,122 153,128 Q148,122 153,112 Z"
+              fill="#38BDF8"
+              opacity={faceV5.tearOpacity * 0.85}
+            />
+          ) : null}
+        </g>
+      );
+    }
+
     const leftEyeX = 113 + gazeX;
     const rightEyeX = 147 + gazeX;
     const eyeY = 102;
@@ -686,14 +896,15 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
           filter: "drop-shadow(0 0 3px rgba(248,250,252,0.75)) drop-shadow(0 6px 14px rgba(0,0,0,0.45))",
         }}
       >
+        {/* Sombra de contacto en suelo (se reduce cuando el personaje salta) */}
         <ellipse
           cx="130"
           cy="368"
-          rx={isJumping ? 46 : 64}
-          ry={isJumping ? 10 : 14}
-          fill={`rgba(15, 23, 42, ${isJumping ? 0.14 : 0.24})`}
+          rx={rigV5?.isAirborne ? Math.max(30, 64 + (rigV5.jumpOffsetY || 0) * 0.16) : isJumping ? 46 : 64}
+          ry={rigV5?.isAirborne ? 9 : isJumping ? 10 : 14}
+          fill={`rgba(15, 23, 42, ${rigV5?.isAirborne ? 0.14 : 0.24})`}
         />
-        <g transform={`translate(0, ${walkBounce}) rotate(${bodyLeanDeg}, 130, 320)`}>
+        <g transform={`translate(0, ${walkBounce}) translate(130, 368) scale(${squashX.toFixed(3)}, ${squashY.toFixed(3)}) translate(-130, -368) rotate(${bodyLeanDeg.toFixed(2)}, 130, 320)`}>
           {isRunning ? (
             <g stroke="rgba(224,242,254,0.65)" strokeWidth="5.5" strokeLinecap="round">
               <line x1={-18 - ((sceneFrame * 9) % 24)} y1="120" x2={56 - ((sceneFrame * 9) % 18)} y2="120" />
@@ -703,13 +914,15 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
             </g>
           ) : null}
           {renderLegs()}
-          <g transform={`translate(0, ${breathY})`}>
+          <g transform={`translate(0, ${breathY}) rotate(${(rigV5?.secondary.coatSwayDeg ?? 0) * 0.25}, 130, 260)`}>
             {renderArms()}
             {renderOutfit()}
             {renderAccessoryTorso()}
-            <g transform={`translate(0, ${headBob}) rotate(${headTilt}, 130, 148)`}>
+            <g transform={`translate(0, ${headBob}) rotate(${(headTilt + (rigV5?.secondary.headFollowDeg ?? 0)).toFixed(2)}, 130, 148)`}>
               <circle cx="130" cy="108" r="48" fill={skinColor} stroke={INK} strokeWidth={STROKE} />
-              {renderHair()}
+              <g transform={`rotate(${(rigV5?.secondary.hairLagDeg ?? 0) * 0.35}, 130, 82)`}>
+                {renderHair()}
+              </g>
               {renderFace()}
               {character.outfit === "astronaut" ? (
                 <g>
@@ -717,7 +930,9 @@ export const StickCharacter: React.FC<StickCharacterProps> = ({
                   <path d="M92,90 Q112,68 142,74" stroke="rgba(255,255,255,0.65)" strokeWidth="6" strokeLinecap="round" fill="none" />
                 </g>
               ) : null}
-              {renderAccessoryHead()}
+              <g transform={`translate(0, ${(rigV5?.secondary.accessoryBobY ?? 0) * 0.3}) rotate(${(rigV5?.secondary.accessoryLagDeg ?? 0) * 0.3}, 130, 72)`}>
+                {renderAccessoryHead()}
+              </g>
             </g>
           </g>
         </g>

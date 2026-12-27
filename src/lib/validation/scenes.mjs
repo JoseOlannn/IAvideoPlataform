@@ -72,6 +72,10 @@ export const VALID_CAMERA_MOTIONS = new Set([
   "whip_pan",
   "rack_focus",
   "dolly_out",
+  "tracking",
+  "dolly_in",
+  "tilt_up",
+  "tilt_down",
 ]);
 
 export const VALID_TRANSITIONS = new Set([
@@ -138,6 +142,16 @@ export const VALID_POSES = new Set([
   "bracing",
   "reacting",
   "waving",
+  "falling",
+  "landing",
+  "grabbing",
+  "throwing",
+  "opening_door",
+  "climbing",
+  "sliding",
+  "dodging",
+  "building",
+  "discovering",
 ]);
 
 export const VALID_OUTFITS = new Set([
@@ -156,6 +170,7 @@ export const VALID_ACCESSORIES = new Set([
   "chain",
   "stethoscope",
   "santa_hat",
+  "crown",
 ]);
 
 export const VALID_PROPS = new Set([
@@ -186,6 +201,7 @@ export const VALID_PROPS = new Set([
   "mapa",
   "tierra",
   "cerebro",
+  "wombat_cubos",
 ]);
 
 export const VALID_SFX = new Set([

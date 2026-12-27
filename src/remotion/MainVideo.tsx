@@ -11,16 +11,21 @@ import {
 import type { MainVideoProps, SceneRecord, WordTimestamp } from "../types/video";
 import { AnimatedCaptions } from "./components/AnimatedCaptions";
 import { ColorGradeLayer } from "./components/ColorGradeLayer";
+import { InteractiveWorldLayer } from "./components/InteractiveWorldLayer";
 import { PodcastVisualizer } from "./components/PodcastVisualizer";
-import { VisualStyleLayer } from "./components/VisualStyleLayer";
+import { getVisualStyleFilter, VisualStyleLayer } from "./components/VisualStyleLayer";
 import { MotionGraphicOverlay } from "./components/MotionGraphicOverlay";
 import { MotionGraphics } from "./components/MotionGraphics";
+import { ProceduralAssetsLayer } from "./components/ProceduralAssetsLayer";
 import { ProceduralEffects } from "./components/ProceduralEffects";
 import { PropsLibrary } from "./components/PropsLibrary";
 import { SceneEnvironment } from "./components/SceneEnvironment";
 import { SpeechBubble } from "./components/SpeechBubble";
 import { StickCharacter } from "./components/StickCharacter";
 import { TopBanner } from "./components/TopBanner";
+import { computeCharacterRigPose } from "../lib/animation/ikRig.mjs";
+import { evaluateSceneInteractions } from "../lib/animation/interactions.mjs";
+import { getLayoutMetrics } from "./formats";
 
 const CROSSFADE_FRAMES = 8;
 
@@ -48,7 +53,8 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
   captions,
 }) => {
   const localFrame = useCurrentFrame();
-  const { fps, width } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
+  const metrics = getLayoutMetrics(width, height);
   const globalMs = scene.start_ms + (localFrame / fps) * 1000;
 
   const transition = scene.transition ?? "fade";
@@ -112,6 +118,55 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
   const bubbleAnchor =
     characters.find((c) => c.speaking === true) ?? characters[0];
 
+  // Pre-computar cinemática de personajes e interacciones/física 5.0
+  const charStatesMap: Record<string, Record<string, unknown>> = {};
+  for (let ci = 0; ci < characters.length; ci += 1) {
+    const ch = characters[ci];
+    const rig = computeCharacterRigPose({
+      character: ch,
+      sceneFrame: localFrame,
+      sceneDurationFrames,
+      fps,
+      canvasW: width,
+      canvasH: height,
+      isSpeaking:
+        isAnyWordActive &&
+        (ch.speaking === true || (!hasExplicitSpeaker && ci === 0)),
+      scaleMultiplier: metrics.characterScaleMultiplier,
+    });
+    charStatesMap[ch.id] = { ...rig, flipX: ch.flipX };
+  }
+
+  const interactionState = evaluateSceneInteractions({
+    scene,
+    sceneFrame: localFrame,
+    sceneDurationFrames,
+    fps,
+    canvasW: width,
+    canvasH: height,
+    characterStates: charStatesMap,
+  });
+
+  // Determinar sujeto principal para tracking shot automático
+  let subjectPos: { x: number; y: number } | null = null;
+  if (scene.camera_target_id) {
+    const objTarget = interactionState.objectsState[scene.camera_target_id];
+    const charTarget = charStatesMap[scene.camera_target_id];
+    if (objTarget) {
+      subjectPos = { x: objTarget.x, y: objTarget.y };
+    } else if (charTarget) {
+      subjectPos = {
+        x: Number(charTarget.worldX),
+        y: Number(charTarget.worldY) - 220,
+      };
+    }
+  } else if (bubbleAnchor && charStatesMap[bubbleAnchor.id]) {
+    subjectPos = {
+      x: Number(charStatesMap[bubbleAnchor.id].worldX),
+      y: Number(charStatesMap[bubbleAnchor.id].worldY) - 220,
+    };
+  }
+
   return (
     <AbsoluteFill
       style={{
@@ -129,22 +184,45 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
         lighting={scene.lighting}
         worldAction={scene.world_action}
         mediaAsset={scene.media_asset}
+        environmentAnimation={scene.environment_animation}
+        subjectPos={subjectPos}
+        impactEvents={interactionState.impactEvents}
         backLayer={
-          <PropsLibrary
-            propsList={scene.props_json}
-            layer="back"
-            sceneFrame={localFrame}
-          />
+          <>
+            <ProceduralAssetsLayer
+              assets={scene.procedural_assets_json}
+              layer="back"
+              sceneFrame={localFrame}
+            />
+            <PropsLibrary
+              propsList={scene.props_json}
+              layer="back"
+              sceneFrame={localFrame}
+            />
+          </>
         }
         frontLayer={
-          <PropsLibrary
-            propsList={scene.props_json}
-            layer="front"
-            sceneFrame={localFrame}
-          />
+          <>
+            <ProceduralAssetsLayer
+              assets={scene.procedural_assets_json}
+              layer="front"
+              sceneFrame={localFrame}
+            />
+            <PropsLibrary
+              propsList={scene.props_json}
+              layer="front"
+              sceneFrame={localFrame}
+            />
+          </>
         }
       >
         <ProceduralEffects effectId={scene.effect_id} sceneFrame={localFrame} />
+
+        <ProceduralAssetsLayer
+          assets={scene.procedural_assets_json}
+          layer="mid"
+          sceneFrame={localFrame}
+        />
 
         <PropsLibrary
           propsList={scene.props_json}
@@ -166,9 +244,24 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
               activeWord={isSpeaking ? activeWordObj?.word ?? null : null}
               wordProgress={activeWordProgress}
               dialogueContext={dialogueContext}
+              handTargets={interactionState.handTargetsByChar[character.id] ?? null}
+              gazeOverride={interactionState.gazeOverridesByChar[character.id] ?? null}
+              expressionOverride={
+                (interactionState.expressionOverridesByChar[character.id] as
+                  | typeof character.expression
+                  | undefined) ?? null
+              }
+              recoilOffset={interactionState.recoilByChar[character.id] ?? null}
             />
           );
         })}
+
+        <InteractiveWorldLayer
+          doorsState={interactionState.doorsState}
+          objectsState={interactionState.objectsState}
+          emitters={interactionState.dynamicEmitters}
+          sceneFrame={localFrame}
+        />
 
         <SpeechBubble
           text={scene.speech_bubble}
@@ -269,38 +362,40 @@ export const MainVideo: React.FC<MainVideoProps> = ({
     <AbsoluteFill style={{ backgroundColor: "#0f172a" }}>
       {resolvedAudioUrl ? <Audio src={resolvedAudioUrl} /> : null}
 
-      {sortedScenes.map((scene, index) => {
-        const startFrame = Math.max(0, Math.round((scene.start_ms / 1000) * fps));
-        const endFrame = Math.max(
-          startFrame + 1,
-          Math.round((scene.end_ms / 1000) * fps)
-        );
-        const isLast = index === sortedScenes.length - 1;
-        const baseDuration = endFrame - startFrame;
-        const extendedDuration = isLast
-          ? Math.max(baseDuration, totalFrames - startFrame)
-          : Math.min(totalFrames - startFrame, baseDuration + CROSSFADE_FRAMES);
+      <AbsoluteFill style={getVisualStyleFilter(visualStylePreset)}>
+        {sortedScenes.map((scene, index) => {
+          const startFrame = Math.max(0, Math.round((scene.start_ms / 1000) * fps));
+          const endFrame = Math.max(
+            startFrame + 1,
+            Math.round((scene.end_ms / 1000) * fps)
+          );
+          const isLast = index === sortedScenes.length - 1;
+          const baseDuration = endFrame - startFrame;
+          const extendedDuration = isLast
+            ? Math.max(baseDuration, totalFrames - startFrame)
+            : Math.min(totalFrames - startFrame, baseDuration + CROSSFADE_FRAMES);
 
-        if (extendedDuration <= 0) {
-          return null;
-        }
+          if (extendedDuration <= 0) {
+            return null;
+          }
 
-        return (
-          <Sequence
-            key={scene.id ?? `scene-${scene.scene_order}`}
-            from={startFrame}
-            durationInFrames={extendedDuration}
-          >
-            <SceneLayer
-              scene={scene}
-              isFirst={index === 0}
-              sceneDurationFrames={baseDuration}
-              totalDurationFrames={totalFrames}
-              captions={captions}
-            />
-          </Sequence>
-        );
-      })}
+          return (
+            <Sequence
+              key={scene.id ?? `scene-${scene.scene_order}`}
+              from={startFrame}
+              durationInFrames={extendedDuration}
+            >
+              <SceneLayer
+                scene={scene}
+                isFirst={index === 0}
+                sceneDurationFrames={baseDuration}
+                totalDurationFrames={totalFrames}
+                captions={captions}
+              />
+            </Sequence>
+          );
+        })}
+      </AbsoluteFill>
 
       <VisualStyleLayer preset={visualStylePreset} />
 

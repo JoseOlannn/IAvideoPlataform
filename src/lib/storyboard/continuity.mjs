@@ -15,6 +15,91 @@ export function enrichStoryboardLinks(scenes) {
   }));
 }
 
+/**
+ * Propaga estado narrativo y cinemático entre escenas (Motor 5.0 — Hito 5):
+ * conserva posición final, dirección (`flipX`), expresión previa (`expression_from`),
+ * fase de zancada y estado inicial de objetos físicos en arcos de acción (`action_arc_id`).
+ */
+export function propagateNarrativeContinuity(scenes) {
+  const ordered = [...(Array.isArray(scenes) ? scenes : [])].sort(
+    (a, b) => Number(a.scene_order ?? 0) - Number(b.scene_order ?? 0)
+  );
+  const lastCharState = new Map();
+  const lastPhysicsByArc = new Map();
+
+  return ordered.map((scene, idx) => {
+    const prev = idx > 0 ? ordered[idx - 1] : null;
+    const sameLocation = prev && prev.background_id === scene.background_id;
+    const continueFlag = Boolean(scene.continue_from_prev || sameLocation);
+
+    const nextChars = (Array.isArray(scene.characters_json) ? scene.characters_json : []).map((ch) => {
+      const cid = String(ch.id || "char");
+      const prevState = lastCharState.get(cid);
+      let enriched = { ...ch };
+
+      if (prevState && continueFlag) {
+        if (ch.expression_from === undefined && prevState.expression && prevState.expression !== ch.expression) {
+          enriched.expression_from = prevState.expression;
+        }
+        if (ch.initial_stride_phase === undefined && prevState.stridePhase !== undefined) {
+          enriched.initial_stride_phase = prevState.stridePhase;
+        }
+        if (scene.continue_from_prev && ch.x === undefined && prevState.endX !== undefined) {
+          enriched.x = prevState.endX;
+        }
+      }
+
+      // Calcular estado final para la siguiente escena
+      const seq = Array.isArray(enriched.action_sequence) ? enriched.action_sequence : [];
+      const lastSeg = seq.length > 0 ? seq[seq.length - 1] : null;
+      const endX = lastSeg?.move_to_x ?? enriched.move_to_x ?? enriched.x;
+      const endY = lastSeg?.move_to_y ?? enriched.move_to_y ?? enriched.y;
+      const distApprox = Math.abs(Number(endX ?? 50) - Number(enriched.x ?? 50));
+      const nextPhase = Number(enriched.initial_stride_phase ?? 0) + (distApprox / 5) * 0.4;
+
+      lastCharState.set(cid, {
+        scene_order: scene.scene_order,
+        endX,
+        endY,
+        flipX: enriched.flipX,
+        expression: enriched.expression,
+        stridePhase: Number(nextPhase.toFixed(3)),
+      });
+
+      return enriched;
+    });
+
+    let nextPhysics = Array.isArray(scene.physics_objects_json)
+      ? scene.physics_objects_json.map((p) => ({ ...p }))
+      : undefined;
+
+    if (scene.action_arc_id && lastPhysicsByArc.has(scene.action_arc_id) && nextPhysics) {
+      const inherited = lastPhysicsByArc.get(scene.action_arc_id);
+      nextPhysics = nextPhysics.map((obj) =>
+        obj.id === inherited.id && obj.continue_state !== false
+          ? {
+              ...obj,
+              x: obj.x ?? inherited.x,
+              y: obj.y ?? inherited.y,
+              vx: obj.vx ?? inherited.vx,
+              vy: obj.vy ?? inherited.vy,
+            }
+          : obj
+      );
+    }
+
+    if (scene.action_arc_id && Array.isArray(nextPhysics) && nextPhysics.length > 0) {
+      lastPhysicsByArc.set(scene.action_arc_id, { ...nextPhysics[0] });
+    }
+
+    return {
+      ...scene,
+      characters_json: nextChars,
+      ...(nextPhysics ? { physics_objects_json: nextPhysics } : {}),
+    };
+  });
+}
+
 export function validateStoryboardContinuity(scenes, options = {}) {
   const linked = enrichStoryboardLinks(scenes);
   const warnings = [];

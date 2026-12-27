@@ -21,7 +21,11 @@ export type CameraMotion =
   | "handheld"
   | "whip_pan"
   | "rack_focus"
-  | "dolly_out";
+  | "dolly_out"
+  | "tracking"
+  | "dolly_in"
+  | "tilt_up"
+  | "tilt_down";
 
 export type SceneTransition =
   | "fade"
@@ -172,7 +176,17 @@ export type CharacterPose =
   | "jumping"
   | "bracing"
   | "reacting"
-  | "waving";
+  | "waving"
+  | "falling"
+  | "landing"
+  | "grabbing"
+  | "throwing"
+  | "opening_door"
+  | "climbing"
+  | "sliding"
+  | "dodging"
+  | "building"
+  | "discovering";
 
 export type AgeStage = "young" | "adult" | "senior";
 
@@ -192,7 +206,8 @@ export type CharacterAccessory =
   | "hat"
   | "chain"
   | "stethoscope"
-  | "santa_hat";
+  | "santa_hat"
+  | "crown";
 
 export type BackgroundId =
   | "room"
@@ -276,7 +291,8 @@ export type PropType =
   | "olas"
   | "mapa"
   | "tierra"
-  | "cerebro";
+  | "cerebro"
+  | "wombat_cubos";
 
 export type SceneProp = {
   id: PropType;
@@ -354,6 +370,122 @@ export type SceneCharacter = {
   move_to_x?: number;
   move_to_y?: number;
   enter_from?: "left" | "right" | "bottom";
+  rig_mode?: "v4" | "v5";
+  action_sequence?: {
+    pose: CharacterPose;
+    from_ms: number;
+    to_ms: number;
+    move_to_x?: number;
+    move_to_y?: number;
+    jump_height?: number;
+    transition_frames?: number;
+  }[];
+  expression_from?: CharacterExpression;
+  expression_transition_frames?: number;
+  gaze_target?: { x: number; y: number };
+  initial_velocity_x?: number;
+  initial_stride_phase?: number;
+  allow_costume_change?: boolean;
+  motion_profile?: {
+    irregularity?: number;
+    pause_at?: number;
+    pause_width?: number;
+    direction_flip_at?: number | null;
+    secondary_gain?: number;
+  };
+};
+
+export type ProceduralAssetSpec = {
+  id: string;
+  category:
+    | "landscape"
+    | "structure"
+    | "vehicle"
+    | "scientific"
+    | "object"
+    | "environmental"
+    | "decoration";
+  archetype: string;
+  layer: "back" | "mid" | "front";
+  seed: number;
+  signature: string;
+  x: number;
+  y: number;
+  scale?: number;
+  primaryColor?: string;
+  secondaryColor?: string;
+  accentColor?: string;
+  complexity?: number;
+};
+
+export type SceneInteraction = {
+  id?: string;
+  type:
+    | "grab"
+    | "carry"
+    | "release"
+    | "throw"
+    | "open_door"
+    | "point_at"
+    | "touch"
+    | "collide"
+    | "character_react";
+  actor_id?: string;
+  target_id?: string;
+  at_ms?: number;
+  end_ms?: number;
+  origin_x?: number;
+  origin_y?: number;
+  target_x?: number;
+  target_y?: number;
+  vx?: number;
+  vy?: number;
+  gravity?: number;
+  restitution?: number;
+  friction?: number;
+  recoil_dir?: number;
+  reaction_expression?: CharacterExpression;
+};
+
+export type PhysicsObjectSpec = {
+  id: string;
+  kind?: "energy_orb" | "crate" | "box" | "ball" | "door";
+  x: number;
+  y: number;
+  floor_y?: number;
+  vx?: number;
+  vy?: number;
+  gravity?: number;
+  restitution?: number;
+  friction?: number;
+  radius?: number;
+  width?: number;
+  height?: number;
+  open_angle_deg?: number;
+  color?: string;
+  start_ms?: number;
+  simulate?: boolean;
+};
+
+export type ParticleEmitterSpec = {
+  id?: string;
+  type: "dust" | "smoke" | "fire" | "sparks" | "debris";
+  x: number;
+  y: number;
+  floorY?: number;
+  startSec?: number;
+  start_ms?: number;
+  lifetimeSec?: number;
+  count?: number;
+  color?: string;
+};
+
+export type EnvironmentAnimationConfig = {
+  clouds?: boolean;
+  vegetation?: boolean;
+  water?: boolean;
+  dynamic_lights?: boolean;
+  wind_strength?: number;
 };
 
 export type SceneRecord = {
@@ -383,6 +515,20 @@ export type SceneRecord = {
   world_action?: WorldAction;
   color_grade?: ColorGrade;
   media_asset?: MediaAssetSpec | null;
+  interactions_json?: SceneInteraction[];
+  physics_objects_json?: PhysicsObjectSpec[];
+  particle_emitters_json?: ParticleEmitterSpec[];
+  environment_animation?: EnvironmentAnimationConfig | null;
+  camera_target_id?: string | null;
+  continue_from_prev?: boolean;
+  action_arc_id?: string | null;
+  procedural_assets_json?: ProceduralAssetSpec[];
+  composition_spec?: {
+    layout: string;
+    palette: string;
+    horizonPct?: number;
+  };
+  creative_signature?: string;
 };
 
 export type ProjectMetadata = {

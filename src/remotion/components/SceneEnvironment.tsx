@@ -3,15 +3,23 @@ import { Easing, interpolate, useVideoConfig } from "remotion";
 import type {
   BackgroundId,
   CameraMotion,
+  EnvironmentAnimationConfig,
   LightingMood,
   MediaAssetSpec,
   ShotType,
   WorldAction,
 } from "../../types/video";
+import { computeCinematicCamera } from "../../lib/animation/cameraDirector.mjs";
 import {
   CinematicCanvas3D,
   isCinematicSimBackground,
 } from "./CinematicCanvas3D";
+import { LivingEnvironmentLayer } from "./LivingEnvironmentLayer";
+
+type CameraImpactEvent = {
+  atMs: number;
+  intensity?: number;
+};
 
 type SceneEnvironmentProps = {
   backgroundId: BackgroundId;
@@ -22,6 +30,9 @@ type SceneEnvironmentProps = {
   lighting?: LightingMood;
   worldAction?: WorldAction;
   mediaAsset?: MediaAssetSpec | null;
+  environmentAnimation?: EnvironmentAnimationConfig | null;
+  subjectPos?: { x: number; y: number } | null;
+  impactEvents?: CameraImpactEvent[];
   backLayer?: React.ReactNode;
   frontLayer?: React.ReactNode;
   children?: React.ReactNode;
@@ -543,79 +554,31 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
   lighting = "neutral",
   worldAction = "idle",
   mediaAsset = null,
+  environmentAnimation = null,
+  subjectPos = null,
+  impactEvents = [],
   backLayer,
   frontLayer,
   children,
 }) => {
-  const { width } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
   const safeDuration = Math.max(2, sceneDurationFrames);
-  const progress = interpolate(sceneFrame, [0, safeDuration], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-    easing: Easing.inOut(Easing.sin),
+  const cam = computeCinematicCamera({
+    cameraMotion,
+    shotType,
+    frame: sceneFrame,
+    durationFrames: safeDuration,
+    fps,
+    canvasW: width,
+    canvasH: height,
+    subjectPos,
+    impactEvents,
   });
-
-  const baseShotScale = SHOT_SCALE[shotType] ?? 1.0;
-  const panRange = Math.round(width * 0.036);
-  let camScale = baseShotScale;
-  let camX = 0;
-  let camY = 0;
-  let rackBlurPx = 0;
-
-  switch (cameraMotion) {
-    case "zoom_in":
-      camScale = baseShotScale * interpolate(progress, [0, 1], [1.0, 1.12]);
-      break;
-    case "zoom_out":
-    case "dolly_out":
-      camScale = baseShotScale * interpolate(progress, [0, 1], [1.16, 1.0]);
-      break;
-    case "push_in_lento":
-      camScale = baseShotScale * interpolate(progress, [0, 1], [1.0, 1.08]);
-      break;
-    case "pan_left":
-      camScale = baseShotScale * 1.08;
-      camX = interpolate(progress, [0, 1], [panRange, -panRange]);
-      break;
-    case "pan_right":
-      camScale = baseShotScale * 1.08;
-      camX = interpolate(progress, [0, 1], [-panRange, panRange]);
-      break;
-    case "whip_pan":
-      camScale = baseShotScale * 1.12;
-      camX = interpolate(progress, [0, 0.22, 1], [panRange * 2.4, -panRange * 0.25, 0], {
-        easing: Easing.out(Easing.cubic),
-        extrapolateLeft: "clamp",
-        extrapolateRight: "clamp",
-      });
-      break;
-    case "handheld":
-      camScale = baseShotScale * 1.06;
-      camX = Math.sin(sceneFrame * 0.21) * 7 + Math.cos(sceneFrame * 0.37) * 4;
-      camY = Math.cos(sceneFrame * 0.19) * 6 + Math.sin(sceneFrame * 0.43) * 3;
-      break;
-    case "rack_focus":
-      camScale = baseShotScale * interpolate(progress, [0, 1], [1.03, 1.09]);
-      rackBlurPx = interpolate(progress, [0, 0.35, 1], [6, 0.5, 0], {
-        extrapolateLeft: "clamp",
-        extrapolateRight: "clamp",
-      });
-      break;
-    case "shake_suave":
-      camScale = baseShotScale * 1.05;
-      camX = Math.sin(sceneFrame * 1.8) * 10 + Math.cos(sceneFrame * 2.9) * 5;
-      camY = Math.cos(sceneFrame * 2.2) * 8;
-      break;
-    case "orbit_drift":
-      camScale = baseShotScale * 1.07;
-      camX = Math.sin(progress * Math.PI * 2) * (panRange * 0.55);
-      camY = Math.cos(progress * Math.PI * 2) * 14;
-      break;
-    case "static":
-    default:
-      camScale = baseShotScale * interpolate(progress, [0, 1], [1.0, 1.08]);
-      break;
-  }
+  const camScale = cam.scale;
+  const camX = cam.translateX;
+  const camY = cam.translateY;
+  const rackBlurPx = cam.rackBlurPx;
+  const rotateCss = Math.abs(cam.rotateDeg) > 0.05 ? ` rotate(${cam.rotateDeg.toFixed(2)}deg)` : "";
 
   const renderBackground = () => {
     if (isCinematicSimBackground(backgroundId)) {
@@ -686,14 +649,14 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
 
   return (
     <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      {/* Capa FONDO (nitidez total en mundos 3D sim_*; desenfoque DOF 4.0 en fondos 2D ilustrados) */}
+      {/* Capa FONDO (parallax far 0.25x + ambiente vivo determinista) */}
       <div
         style={{
           position: "absolute",
           inset: 0,
           transform: isSimWorld
-            ? `scale(${1 + (camScale - 1) * 0.48}) translate(${camX * 0.35}px, ${camY * 0.35}px)`
-            : `scale(${1 + (camScale - 1) * 0.65}) translate(${camX * 0.55}px, ${camY * 0.55}px)`,
+            ? `scale(${cam.parallaxLayers.mid.scale}) translate(${cam.parallaxLayers.mid.translateX}px, ${cam.parallaxLayers.mid.translateY}px)${rotateCss}`
+            : `scale(${cam.parallaxLayers.far.scale}) translate(${cam.parallaxLayers.far.translateX}px, ${cam.parallaxLayers.far.translateY}px)${rotateCss}`,
           transformOrigin: "50% 50%",
         }}
       >
@@ -701,15 +664,21 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
           style={{
             position: "absolute",
             inset: 0,
-            transform: isSimWorld ? "scale(1.02)" : "scale(1.04)",
+            transform: isSimWorld ? "scale(1.02)" : "scale(1.06)",
             filter: isSimWorld
               ? rackBlurPx > 0.2
                 ? `blur(${rackBlurPx.toFixed(1)}px)`
                 : undefined
-              : `blur(${(3 + rackBlurPx).toFixed(1)}px) brightness(0.76) saturate(0.92)`,
+              : `blur(${(2.4 + rackBlurPx).toFixed(1)}px) brightness(0.82) saturate(0.95)`,
           }}
         >
           {renderBackground()}
+          <LivingEnvironmentLayer
+            backgroundId={backgroundId}
+            sceneFrame={sceneFrame}
+            config={environmentAnimation}
+            layer="far"
+          />
           {mediaAsset?.src ? (
             <img
               src={mediaAsset.src}
@@ -729,12 +698,12 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
         {backLayer}
       </div>
 
-      {/* Capa MEDIA (parallax 1.0x — personajes y props principales, foco en rostro/torso) */}
+      {/* Capa MEDIA (parallax action 1.0x — personajes, interacciones y física) */}
       <div
         style={{
           position: "absolute",
           inset: 0,
-          transform: `scale(${camScale}) translate(${camX}px, ${camY}px)`,
+          transform: `scale(${camScale}) translate(${camX}px, ${camY}px)${rotateCss}`,
           transformOrigin:
             shotType === "closeup" || shotType === "extreme_closeup"
               ? "50% 42%"
@@ -744,20 +713,26 @@ export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({
         {children}
       </div>
 
-      {/* Capa FRENTE (parallax 1.3x) */}
-      {frontLayer ? (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            transform: `scale(${1 + (camScale - 1) * 1.15}) translate(${camX * 1.3}px, ${camY * 1.3}px)`,
-            transformOrigin: "50% 50%",
-            pointerEvents: "none",
-          }}
-        >
-          {frontLayer}
-        </div>
-      ) : null}
+      {/* Capa FRENTE (parallax front 1.35x: vegetación/viento + partículas cercanas) */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          transform: `scale(${cam.parallaxLayers.front.scale}) translate(${cam.parallaxLayers.front.translateX}px, ${cam.parallaxLayers.front.translateY}px)`,
+          transformOrigin: "50% 50%",
+          pointerEvents: "none",
+        }}
+      >
+        {environmentAnimation !== null ? (
+          <LivingEnvironmentLayer
+            backgroundId={backgroundId}
+            sceneFrame={sceneFrame}
+            config={environmentAnimation}
+            layer="front"
+          />
+        ) : null}
+        {frontLayer}
+      </div>
 
       {/* Iluminación y viñeta cinematográfica */}
       {lightingBg ? (

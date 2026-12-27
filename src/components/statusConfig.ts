@@ -238,4 +238,5 @@ export const ACCESSORY_OPTIONS: { value: CharacterAccessory; label: string }[] =
   { value: "chain", label: "Cadena" },
   { value: "stethoscope", label: "Estetoscopio" },
   { value: "santa_hat", label: "Gorro navideño" },
+  { value: "crown", label: "Corona dorada" },
 ];

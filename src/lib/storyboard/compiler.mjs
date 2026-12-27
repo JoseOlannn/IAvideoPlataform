@@ -7,7 +7,11 @@
  */
 
 import { getEditProfile } from "../editing/profiles.mjs";
-import { buildStoryboardReviewDocument, validateStoryboardContinuity } from "./continuity.mjs";
+import {
+  buildStoryboardReviewDocument,
+  propagateNarrativeContinuity,
+  validateStoryboardContinuity,
+} from "./continuity.mjs";
 import {
   VALID_BACKGROUNDS,
   VALID_BANNER_STYLES,
@@ -41,6 +45,7 @@ const BACK_PROPS = new Set([
   "helicoptero",
   "tierra",
   "cerebro",
+  "wombat_cubos",
 ]);
 const FRONT_PROPS = new Set(["olas"]);
 
@@ -357,14 +362,15 @@ export function compileCompactStoryboard(compactSpec, durationMs) {
     };
   });
 
-  const continuity = validateStoryboardContinuity(scenes, { profile: profile.id });
-  const validation = validateScenesAgainstStyle(scenes, durationMs, {
+  const continuousScenes = propagateNarrativeContinuity(scenes);
+  const continuity = validateStoryboardContinuity(continuousScenes, { profile: profile.id });
+  const validation = validateScenesAgainstStyle(continuousScenes, durationMs, {
     strictRhythm: true,
     profile: profile.id,
   });
 
   return {
-    scenes,
+    scenes: continuousScenes,
     validation,
     continuity,
     profile: profile.id,
@@ -372,7 +378,7 @@ export function compileCompactStoryboard(compactSpec, durationMs) {
       slug: compactSpec.slug || "proyecto",
       title: compactSpec.title || compactSpec.slug || "proyecto",
       profile: profile.id,
-      scenes,
+      scenes: continuousScenes,
       continuity,
     }),
   };

@@ -113,7 +113,7 @@ def extract_frame_rgb(ffmpeg_bin: str, video_path: Path, ts: float, out_png: Pat
 
 
 def detect_subtitle_pixels(img: Image.Image) -> bool:
-    """Detecta texto de alto contraste (amarillo/blanco brillante) en la banda segura inferior."""
+    """Detecta texto de alto contraste (amarillo viral, cian neón, rojo kinético o blanco) en la banda segura inferior."""
     arr = np.asarray(img, dtype=np.uint8)
     h, w, _ = arr.shape
     y0 = int(h * 0.64)
@@ -126,14 +126,20 @@ def detect_subtitle_pixels(img: Image.Image) -> bool:
     r = band[:, :, 0].astype(np.int16)
     g = band[:, :, 1].astype(np.int16)
     b = band[:, :, 2].astype(np.int16)
-    # Píxeles amarillo viral (#FACC15 / #FEF08A) o blanco puro de subtítulo
+    # Píxeles amarillo viral (#FACC15), cian neón (#22D3EE / #06B6D4), rojo kinético (#EF4444) o blanco puro
     yellow_mask = (r > 205) & (g > 175) & (b < 140)
+    cyan_mask = (r < 115) & (g > 170) & (b > 200)
+    kinetic_red_mask = (r > 195) & (g < 90) & (b < 90)
     white_mask = (r > 235) & (g > 235) & (b > 235)
-    # Contorno negro / sombra muy oscura cercana al texto
-    dark_mask = (r < 42) & (g < 42) & (b < 52)
-    bright_ratio = float(np.mean(yellow_mask | white_mask))
+    # Contorno negro / sombra oscura / fondo azul profundo (p. ej. estilo blueprint)
+    dark_mask = (r < 48) & (g < 52) & (b < 72)
+    bright_ratio = float(np.mean(yellow_mask | cyan_mask | kinetic_red_mask | white_mask))
     dark_ratio = float(np.mean(dark_mask))
-    return (bright_ratio >= 0.008 and dark_ratio >= 0.02) or float(np.mean(yellow_mask)) >= 0.006
+    return (
+        (bright_ratio >= 0.008 and dark_ratio >= 0.02)
+        or float(np.mean(yellow_mask)) >= 0.006
+        or float(np.mean(cyan_mask)) >= 0.005
+    )
 
 
 def analyze_visual_quality(

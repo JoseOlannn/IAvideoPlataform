@@ -389,6 +389,73 @@ function renderPropSvg(prop: SceneProp, sceneFrame: number): React.ReactNode {
         </svg>
       );
     }
+    case "wombat_cubos": {
+      const bounce = Math.sin(sceneFrame * 0.16) * 5;
+      const dropPhase = (sceneFrame % 60) / 60;
+      const dropY = dropPhase < 0.35 ? -28 * (1 - dropPhase / 0.35) : Math.sin((dropPhase - 0.35) * Math.PI * 3) * 2.5 * Math.exp(-(dropPhase - 0.35) * 4);
+      const blink = sceneFrame % 95 >= 91;
+      return (
+        <svg viewBox="0 0 280 220" width={280} height={220}>
+          {/* Suelo / base */}
+          <ellipse cx="140" cy="196" rx="118" ry="12" fill="rgba(0,0,0,0.28)" />
+          {/* Wombat simple estilo Stickman */}
+          <g transform={`translate(0, ${bounce * 0.45})`}>
+            {/* Patas traseras y delanteras */}
+            <rect x="44" y="168" width="24" height="24" rx="10" fill="#785A3F" stroke={INK} strokeWidth="5.5" />
+            <rect x="108" y="168" width="24" height="24" rx="10" fill="#785A3F" stroke={INK} strokeWidth="5.5" />
+            {/* Cuerpo redondeado */}
+            <ellipse cx="90" cy="134" rx="64" ry="44" fill="#9A7653" stroke={INK} strokeWidth="6.5" />
+            <ellipse cx="92" cy="146" rx="44" ry="22" fill="#C29D76" opacity="0.55" />
+            {/* Orejas redondas */}
+            <circle cx="116" cy="96" r="13" fill="#9A7653" stroke={INK} strokeWidth="5.5" />
+            <circle cx="116" cy="96" r="5" fill="#E7C9A9" />
+            <circle cx="144" cy="98" r="12" fill="#9A7653" stroke={INK} strokeWidth="5.5" />
+            {/* Cabeza y hocico */}
+            <ellipse cx="134" cy="122" rx="34" ry="28" fill="#A6825E" stroke={INK} strokeWidth="6" />
+            <ellipse cx="158" cy="128" rx="12" ry="9" fill="#3B2B1E" stroke={INK} strokeWidth="4" />
+            {/* Ojo con parpadeo */}
+            {blink ? (
+              <line x1="136" y1="115" x2="148" y2="115" stroke={INK} strokeWidth="4.5" strokeLinecap="round" />
+            ) : (
+              <>
+                <circle cx="142" cy="115" r="5.5" fill="#FFFFFF" stroke={INK} strokeWidth="3.2" />
+                <circle cx="143.5" cy="115" r="2.4" fill={INK} />
+              </>
+            )}
+            {/* Sonrisa simple */}
+            <path d="M148,139 Q154,143 160,138" fill="none" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />
+          </g>
+
+          {/* Torre de cubos perfectos (isométricos) */}
+          {/* Cubo base inferior */}
+          <g transform="translate(184, 146)">
+            <polygon points="0,12 24,0 48,12 24,24" fill="#A16207" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+            <polygon points="0,12 24,24 24,48 0,36" fill="#78350F" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+            <polygon points="48,12 24,24 24,48 48,36" fill="#92400E" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+          </g>
+          {/* Cubo base segundo */}
+          <g transform="translate(216, 148)">
+            <polygon points="0,11 22,0 44,11 22,22" fill="#B45309" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+            <polygon points="0,11 22,22 22,44 0,33" fill="#78350F" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+            <polygon points="44,11 22,22 22,44 44,33" fill="#92400E" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+          </g>
+          {/* Cubo medio */}
+          <g transform="translate(200, 114)">
+            <polygon points="0,12 24,0 48,12 24,24" fill="#CA8A04" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+            <polygon points="0,12 24,24 24,48 0,36" fill="#854D0E" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+            <polygon points="48,12 24,24 24,48 48,36" fill="#A16207" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+          </g>
+          {/* Cubo superior cayendo suavemente */}
+          <g transform={`translate(200, ${82 + dropY})`}>
+            <polygon points="0,12 24,0 48,12 24,24" fill="#FACC15" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+            <polygon points="0,12 24,24 24,48 0,36" fill="#A16207" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+            <polygon points="48,12 24,24 24,48 48,36" fill="#CA8A04" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+          </g>
+          {/* Destellos de perfección */}
+          <path d="M254,68 L258,76 L266,80 L258,84 L254,92 L250,84 L242,80 L250,76 Z" fill="#FEF08A" />
+        </svg>
+      );
+    }
     default:
       return null;
   }
@@ -422,6 +489,7 @@ const PROP_NATIVE_WIDTH: Record<string, number> = {
   mapa: 220,
   tierra: 320,
   cerebro: 260,
+  wombat_cubos: 280,
 };
 
 export const PropsLibrary: React.FC<PropsLibraryProps> = ({

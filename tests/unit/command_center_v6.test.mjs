@@ -13,9 +13,9 @@ import {
   VISUAL_STYLES,
 } from "../../src/lib/command-center/core.mjs";
 
-test("Command Center 6.0 expone 13 tipos, 14 estilos y 7 presets de distribución", () => {
+test("Command Center 6.0 expone 13 tipos, 24 estilos (14 base + 10 en código) y 7 presets de distribución", () => {
   assert.equal(Object.keys(CONTENT_TYPES).length, 13);
-  assert.equal(Object.keys(VISUAL_STYLES).length, 14);
+  assert.equal(Object.keys(VISUAL_STYLES).length, 24);
   assert.equal(Object.keys(DISTRIBUTION_PRESETS).length, 7);
 });
 

@@ -104,8 +104,10 @@ function main() {
           : format === "long"
             ? "story"
             : "short");
-  const mood = videoConfig?.musicMood || compact.mood || "tension";
-  const ambient = compact.ambient || (flags.ambient ? String(flags.ambient) : "none");
+  const mood = videoConfig?.musicMood || compact.mood || "ciencia";
+  const voiceId = videoConfig?.voiceId || compact.voice || "es-MX-JorgeNeural";
+  const ambient = videoConfig?.ambientBed || compact.ambient || (flags.ambient ? String(flags.ambient) : "none");
+  const timelinePath = path.join(dir, "audio_timeline.json");
   const subtitleStyle = videoConfig?.subtitleStyle || compact.subtitle_style || "viral_yellow";
   const visualStylePreset = videoConfig?.visualStyle || compact.visual_style_preset || undefined;
   const showPodcastVisualizer = Boolean(
@@ -141,12 +143,12 @@ function main() {
   });
   fs.writeFileSync(briefPath, JSON.stringify(creativeBrief, null, 2), "utf8");
 
-  // 1. Voz + directivas
-  timedRun(
-    "python",
-    ["scripts/generar_voz.py", "--slug", slug, "--text-file", scriptPath, "--rate=+6%"],
-    "1/8 Voz edge-tts + timestamps"
-  );
+  // 1. Voz + directivas (Voice Performance Director)
+  const voiceArgs = ["scripts/generar_voz.py", "--slug", slug, "--text-file", scriptPath, "--voice", voiceId, "--rate=+6%"];
+  if (flags["allow-multi-voice"] || videoConfig?.contentType === "podcast") {
+    voiceArgs.push("--allow-multi-voice");
+  }
+  timedRun("python", voiceArgs, "1/8 Voz edge-tts + timestamps");
 
   // 2. Compilar storyboard compacto si existe
   if (fs.existsSync(compactPath)) {
@@ -160,22 +162,22 @@ function main() {
     `3/8 Gate pre-render (perfil ${profile})`
   );
 
-  // 4. Audio profesional multicapa (música + ambiente + foley/SFX + ducking)
-  timedRun(
-    "python",
-    [
-      "scripts/audio_engine.py",
-      "--slug",
-      slug,
-      "--music-mood",
-      mood,
-      "--ambient",
-      ambient,
-      "--scenes-file",
-      scenesPath,
-    ],
-    "4/8 Audio profesional (música + ambiente + SFX + ducking)"
-  );
+  // 4. Audio profesional 2.0 (9 géneros evolutivos + 12 categorías SFX estéreo + QC real)
+  const audioArgs = [
+    "scripts/audio_engine.py",
+    "--slug",
+    slug,
+    "--music-mood",
+    mood,
+    "--ambient",
+    ambient,
+    "--scenes-file",
+    scenesPath,
+  ];
+  if (fs.existsSync(timelinePath)) {
+    audioArgs.push("--timeline-file", timelinePath);
+  }
+  timedRun("python", audioArgs, "4/8 Audio profesional 2.0 (stems + ambiente + SFX estéreo + QC)");
 
   // 5. Generar _project.json, _render_props.json, asset_manifest.json y publishing_package.json
   const scriptText = fs.readFileSync(scriptPath, "utf8");

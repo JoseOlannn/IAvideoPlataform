@@ -5,7 +5,14 @@ Soporta directivas inline en el guion (nunca se leen en voz alta):
 - [PAUSA] o [PAUSA: 600ms] / [PAUSA: 0.6s]
 - [BANNER: texto]
 - [SFX: nombre]
-- [MUSICA: tension|calma|epica|curiosidad|...]
+- [MUSICA: ciencia|misterio|terror|aventura|tecnologia|documental|historia|motivacion|educacion|...]
+- [EMOCION: curiosidad|sorpresa|suspenso|entusiasmo|tranquilidad|tristeza|urgencia|autoridad]
+- [ENFASIS: frase clave]
+- [AMBIENTE: espacio|ciudad|oceano|tormenta|laboratorio|hospital|bosque|subterraneo|cueva_cristal|estacion_abandonada]
+- [VOZ: alias_o_id] (bloqueado por defecto para consistencia; usar --allow-multi-voice en podcast)
+
+Nota honesta: Edge TTS gratuito NO soporta estilos emocionales SSML (mstts:express-as) en español.
+Las directivas [EMOCION] y [ENFASIS] ajustan velocidad (rate), tono (pitch) y micropausas reales.
 """
 
 from __future__ import annotations
@@ -31,18 +38,138 @@ DEFAULT_PAUSE_MS = 450
 SAMPLE_RATE = 44100
 SLUG_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 DIRECTIVE_PATTERN = re.compile(
-    r"\[(PAUSA|BANNER|SFX|MUSICA|VOZ|AMBIENTE)(?:\s*:\s*([^\]]*))?\]",
+    r"\[(PAUSA|BANNER|SFX|MUSICA|VOZ|AMBIENTE|EMOCION|ENFASIS)(?:\s*:\s*([^\]]*))?\]",
     re.IGNORECASE,
 )
+
+HONEST_EDGE_TTS_LIMITATION = (
+    "Edge TTS gratuito NO soporta estilos emocionales SSML (mstts:express-as) para voces en español. "
+    "La interpretación contextual se construye con selección de voz, redacción, pausas [PAUSA]/[ENFASIS] "
+    "y modulación sutil de rate y pitch."
+)
+
+EMOTION_PROFILES: dict[str, dict[str, Any]] = {
+    "curiosidad": {"rate_delta": 3, "pitch_delta": 2, "pre_ms": 90, "post_ms": 180},
+    "sorpresa": {"rate_delta": 6, "pitch_delta": 4, "pre_ms": 140, "post_ms": 220},
+    "suspenso": {"rate_delta": -8, "pitch_delta": -5, "pre_ms": 240, "post_ms": 360},
+    "entusiasmo": {"rate_delta": 9, "pitch_delta": 3, "pre_ms": 40, "post_ms": 110},
+    "tranquilidad": {"rate_delta": -6, "pitch_delta": -1, "pre_ms": 160, "post_ms": 280},
+    "tristeza": {"rate_delta": -10, "pitch_delta": -4, "pre_ms": 220, "post_ms": 380},
+    "urgencia": {"rate_delta": 11, "pitch_delta": 2, "pre_ms": 30, "post_ms": 120},
+    "autoridad": {"rate_delta": -2, "pitch_delta": -3, "pre_ms": 120, "post_ms": 220},
+}
+
+EMOTION_ALIASES: dict[str, str] = {
+    "curiosity": "curiosidad",
+    "curioso": "curiosidad",
+    "surprise": "sorpresa",
+    "asombro": "sorpresa",
+    "shock": "sorpresa",
+    "suspense": "suspenso",
+    "tension": "suspenso",
+    "tensión": "suspenso",
+    "misterio": "suspenso",
+    "terror": "suspenso",
+    "enthusiasm": "entusiasmo",
+    "energia": "entusiasmo",
+    "energía": "entusiasmo",
+    "aventura": "entusiasmo",
+    "alegria": "entusiasmo",
+    "calm": "tranquilidad",
+    "calma": "tranquilidad",
+    "sereno": "tranquilidad",
+    "sadness": "tristeza",
+    "melancolia": "tristeza",
+    "triste": "tristeza",
+    "urgency": "urgencia",
+    "urgente": "urgencia",
+    "alerta": "urgencia",
+    "documentary_authority": "autoridad",
+    "documental": "autoridad",
+    "serio": "autoridad",
+    "autoridad_documental": "autoridad",
+}
 
 VOICE_ALIASES = {
     "principal": "es-MX-JorgeNeural",
     "narrador": "es-MX-JorgeNeural",
     "jorge": "es-MX-JorgeNeural",
+    "mx_masc": "es-MX-JorgeNeural",
     "secundaria": "es-MX-DaliaNeural",
     "experta": "es-MX-DaliaNeural",
     "dalia": "es-MX-DaliaNeural",
+    "mx_fem": "es-MX-DaliaNeural",
+    "alvaro": "es-ES-AlvaroNeural",
+    "es_masc": "es-ES-AlvaroNeural",
+    "documental": "es-ES-AlvaroNeural",
+    "elvira": "es-ES-ElviraNeural",
+    "es_fem": "es-ES-ElviraNeural",
+    "gonzalo": "es-CO-GonzaloNeural",
+    "co_masc": "es-CO-GonzaloNeural",
+    "aventura": "es-CO-GonzaloNeural",
+    "salome": "es-CO-SalomeNeural",
+    "co_fem": "es-CO-SalomeNeural",
+    "tomas": "es-AR-TomasNeural",
+    "ar_masc": "es-AR-TomasNeural",
+    "elena": "es-AR-ElenaNeural",
+    "ar_fem": "es-AR-ElenaNeural",
+    "alonso": "es-US-AlonsoNeural",
+    "us_masc": "es-US-AlonsoNeural",
+    "paloma": "es-US-PalomaNeural",
+    "us_fem": "es-US-PalomaNeural",
+    "lorenzo": "es-CL-LorenzoNeural",
+    "cl_masc": "es-CL-LorenzoNeural",
+    "catalina": "es-CL-CatalinaNeural",
+    "cl_fem": "es-CL-CatalinaNeural",
+    "alex": "es-PE-AlexNeural",
+    "pe_masc": "es-PE-AlexNeural",
+    "camila": "es-PE-CamilaNeural",
+    "pe_fem": "es-PE-CamilaNeural",
 }
+
+VOICE_METADATA: dict[str, dict[str, str]] = {
+    "es-MX-JorgeNeural": {"gender": "male", "locale": "es-MX", "timbre": "claro_versatil"},
+    "es-MX-DaliaNeural": {"gender": "female", "locale": "es-MX", "timbre": "expresiva_cercana"},
+    "es-ES-AlvaroNeural": {"gender": "male", "locale": "es-ES", "timbre": "documental_sereno"},
+    "es-ES-ElviraNeural": {"gender": "female", "locale": "es-ES", "timbre": "sobria_narrativa"},
+    "es-CO-GonzaloNeural": {"gender": "male", "locale": "es-CO", "timbre": "energetico_dinamico"},
+    "es-CO-SalomeNeural": {"gender": "female", "locale": "es-CO", "timbre": "calida_agil"},
+    "es-AR-TomasNeural": {"gender": "male", "locale": "es-AR", "timbre": "grave_cinematografico"},
+    "es-AR-ElenaNeural": {"gender": "female", "locale": "es-AR", "timbre": "intima_calma"},
+    "es-US-AlonsoNeural": {"gender": "male", "locale": "es-US", "timbre": "noticioso_preciso"},
+    "es-US-PalomaNeural": {"gender": "female", "locale": "es-US", "timbre": "clara_profesional"},
+    "es-CL-LorenzoNeural": {"gender": "male", "locale": "es-CL", "timbre": "firme_juvenil"},
+    "es-CL-CatalinaNeural": {"gender": "female", "locale": "es-CL", "timbre": "suave_storytelling"},
+    "es-PE-AlexNeural": {"gender": "male", "locale": "es-PE", "timbre": "equilibrado_claro"},
+    "es-PE-CamilaNeural": {"gender": "female", "locale": "es-PE", "timbre": "calida_didactica"},
+}
+
+
+def resolve_emotion(raw: str | None) -> str:
+    key = (raw or "").strip().lower()
+    if key in EMOTION_PROFILES:
+        return key
+    return EMOTION_ALIASES.get(key, "autoridad")
+
+
+def parse_percent(raw: str) -> int:
+    m = re.match(r"^([+-]?\d+)\s*%$", raw.strip())
+    return int(m.group(1)) if m else 0
+
+
+def parse_hz(raw: str) -> int:
+    m = re.match(r"^([+-]?\d+)\s*hz$", raw.strip(), re.IGNORECASE)
+    return int(m.group(1)) if m else 0
+
+
+def format_percent(val: int) -> str:
+    clamped = max(-35, min(35, int(val)))
+    return f"{clamped:+d}%"
+
+
+def format_hz(val: int) -> str:
+    clamped = max(-18, min(18, int(val)))
+    return f"{clamped:+d}Hz"
 
 def resolve_voice_alias(raw: str | None, fallback: str) -> str:
     if not raw or not raw.strip():
@@ -160,6 +287,12 @@ def parse_script_directives(raw_text: str) -> list[dict[str, Any]]:
         elif dtype == "AMBIENTE":
             if dval:
                 tokens.append({"kind": "ambient", "value": dval.lower()})
+        elif dtype == "EMOCION":
+            if dval:
+                tokens.append({"kind": "emotion", "value": resolve_emotion(dval)})
+        elif dtype == "ENFASIS":
+            if dval:
+                tokens.append({"kind": "emphasis", "text": dval})
         pos = match.end()
 
     tail = re.sub(r"\s+", " ", raw_text[pos:]).strip()
@@ -338,21 +471,29 @@ def synthesize_with_directives(
     pitch: str,
     audio_path: Path,
     normalize: bool,
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int, str | None, bool]:
-    """Sintetiza fragmentos hablados e inserta silencios exactos vía WAV intermedio."""
-    has_pauses = any(tok["kind"] in ("pause", "voice") for tok in tokens)
-    speech_tokens = [tok for tok in tokens if tok["kind"] == "speech"]
+    allow_multi_voice: bool = False,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int, str | None, bool, dict[str, Any]]:
+    """Sintetiza fragmentos hablados respetando [PAUSA], [EMOCION], [ENFASIS] y consistencia de voz."""
+    has_segmented_directives = any(
+        tok["kind"] in ("pause", "voice", "emotion", "emphasis") for tok in tokens
+    )
+    speech_tokens = [tok for tok in tokens if tok["kind"] in ("speech", "emphasis")]
     if not speech_tokens:
         raise ValueError("El guion no contiene texto hablable después de extraer las directivas.")
 
     cues: list[dict[str, Any]] = []
     default_music_mood: str | None = None
     total_pause_ms = 0
+    base_rate_num = parse_percent(rate)
+    base_pitch_num = parse_hz(pitch)
+    emotions_applied: list[str] = []
+    locked_voice_attempts = 0
+    emphasis_count = 0
+    resolved_primary_voice = resolve_voice_alias(voice, DEFAULT_VOICE)
 
-    if not has_pauses:
-        # Un solo bloque hablado (sin cortes de silencio): más rápido y 100% compatible
+    if not has_segmented_directives:
         joined_text = " ".join(tok["text"] for tok in speech_tokens)
-        words = asyncio.run(synthesize(joined_text, voice, rate, pitch, audio_path))
+        words = asyncio.run(synthesize(joined_text, resolved_primary_voice, rate, pitch, audio_path))
         normalized = normalize_audio_loudness(audio_path) if normalize else False
         total_words = len(words)
         consumed_words = 0
@@ -365,11 +506,21 @@ def synthesize_with_directives(
                 est_idx = min(max(0, total_words - 1), consumed_words)
                 at_ms = int(words[est_idx]["startMs"]) if words else 0
                 cues.append({"type": tok["kind"], "value": tok["value"], "atMs": at_ms})
-        return words, cues, 0, default_music_mood, normalized
+        perf = {
+            "primaryVoice": resolved_primary_voice,
+            "voiceLocked": not allow_multi_voice,
+            "allowMultiVoice": allow_multi_voice,
+            "metadata": VOICE_METADATA.get(resolved_primary_voice, {"gender": "unknown", "locale": "es", "timbre": "custom"}),
+            "emotionsApplied": emotions_applied,
+            "emphasisCount": emphasis_count,
+            "lockedVoiceAttempts": locked_voice_attempts,
+            "honestEdgeTtsNote": HONEST_EDGE_TTS_LIMITATION,
+        }
+        return words, cues, 0, default_music_mood, normalized, perf
 
     ffmpeg_bin = find_ffmpeg_binary()
     if not ffmpeg_bin:
-        raise RuntimeError("Se encontró [PAUSA] en el guion pero falta ffmpeg para unir los segmentos.")
+        raise RuntimeError("Se encontraron directivas segmentadas pero falta ffmpeg para unir los segmentos.")
 
     tmp_dir = tempfile.mkdtemp(prefix="iavideo_tts_")
     try:
@@ -377,16 +528,59 @@ def synthesize_with_directives(
         pcm_chunks: list[bytes] = []
         offset_ms = 0
         seg_idx = 0
-        current_voice = voice
+        current_voice = resolved_primary_voice
+        current_rate = base_rate_num
+        current_pitch = base_pitch_num
+        current_emotion = "autoridad"
+
+        def append_silence(ms: int) -> None:
+            nonlocal offset_ms, total_pause_ms
+            if ms <= 0:
+                return
+            n_frames = max(1, round((ms / 1000.0) * SAMPLE_RATE))
+            pcm_chunks.append(b"\x00" * (n_frames * 4))
+            offset_ms += ms
+            total_pause_ms += ms
 
         for tok in tokens:
             kind = tok["kind"]
             if kind == "voice":
-                current_voice = resolve_voice_alias(str(tok.get("value", "")), voice)
-                cues.append({"type": "voice", "value": current_voice, "atMs": offset_ms})
-            elif kind == "speech":
+                requested_voice = resolve_voice_alias(str(tok.get("value", "")), resolved_primary_voice)
+                if allow_multi_voice or requested_voice == resolved_primary_voice:
+                    current_voice = requested_voice
+                    cues.append({"type": "voice", "value": current_voice, "atMs": offset_ms})
+                else:
+                    locked_voice_attempts += 1
+                    cues.append({
+                        "type": "voice_locked",
+                        "value": resolved_primary_voice,
+                        "ignoredRequestedVoice": requested_voice,
+                        "atMs": offset_ms,
+                    })
+            elif kind == "emotion":
+                emo = str(tok.get("value", "autoridad"))
+                prof = EMOTION_PROFILES.get(emo, EMOTION_PROFILES["autoridad"])
+                current_emotion = emo
+                current_rate = base_rate_num + int(prof["rate_delta"])
+                current_pitch = base_pitch_num + int(prof["pitch_delta"])
+                if emo not in emotions_applied:
+                    emotions_applied.append(emo)
+                cues.append({
+                    "type": "emotion",
+                    "value": emo,
+                    "rate": format_percent(current_rate),
+                    "pitch": format_hz(current_pitch),
+                    "atMs": offset_ms,
+                })
+                if seg_idx > 0:
+                    append_silence(int(prof["pre_ms"]))
+            elif kind == "emphasis":
+                emphasis_count += 1
+                append_silence(85)
                 seg_mp3 = Path(tmp_dir) / f"seg_{seg_idx}.mp3"
-                seg_words = asyncio.run(synthesize(tok["text"], current_voice, rate, pitch, seg_mp3))
+                emph_rate = format_percent(current_rate - 4)
+                emph_pitch = format_hz(current_pitch + 2)
+                seg_words = asyncio.run(synthesize(tok["text"], current_voice, emph_rate, emph_pitch, seg_mp3))
                 pcm, seg_dur_ms = decode_mp3_to_pcm_bytes(ffmpeg_bin, seg_mp3, tmp_dir, seg_idx)
                 for w in seg_words:
                     all_words.append(
@@ -395,24 +589,59 @@ def synthesize_with_directives(
                             "startMs": int(w["startMs"]) + offset_ms,
                             "endMs": int(w["endMs"]) + offset_ms,
                             "speaker": current_voice,
+                            "emotion": current_emotion,
+                            "emphasized": True,
+                        }
+                    )
+                pcm_chunks.append(pcm)
+                cues.append({"type": "emphasis", "value": tok["text"], "atMs": offset_ms})
+                offset_ms += seg_dur_ms
+                seg_idx += 1
+                append_silence(65)
+            elif kind == "speech":
+                seg_mp3 = Path(tmp_dir) / f"seg_{seg_idx}.mp3"
+                seg_words = asyncio.run(
+                    synthesize(
+                        tok["text"],
+                        current_voice,
+                        format_percent(current_rate),
+                        format_hz(current_pitch),
+                        seg_mp3,
+                    )
+                )
+                pcm, seg_dur_ms = decode_mp3_to_pcm_bytes(ffmpeg_bin, seg_mp3, tmp_dir, seg_idx)
+                for w in seg_words:
+                    all_words.append(
+                        {
+                            "word": w["word"],
+                            "startMs": int(w["startMs"]) + offset_ms,
+                            "endMs": int(w["endMs"]) + offset_ms,
+                            "speaker": current_voice,
+                            "emotion": current_emotion,
                         }
                     )
                 pcm_chunks.append(pcm)
                 offset_ms += seg_dur_ms
                 seg_idx += 1
             elif kind == "pause":
-                pause_ms = int(tok["ms"])
-                n_frames = max(1, round((pause_ms / 1000.0) * SAMPLE_RATE))
-                pcm_chunks.append(b"\x00" * (n_frames * 4))  # stereo 16-bit
-                offset_ms += pause_ms
-                total_pause_ms += pause_ms
+                append_silence(int(tok["ms"]))
             else:
                 if kind == "music" and default_music_mood is None:
                     default_music_mood = tok["value"]
                 cues.append({"type": kind, "value": tok["value"], "atMs": offset_ms})
 
         applied_norm = write_pcm_to_mp3(ffmpeg_bin, pcm_chunks, audio_path, tmp_dir, normalize)
-        return all_words, cues, total_pause_ms, default_music_mood, applied_norm
+        perf = {
+            "primaryVoice": resolved_primary_voice,
+            "voiceLocked": not allow_multi_voice,
+            "allowMultiVoice": allow_multi_voice,
+            "metadata": VOICE_METADATA.get(resolved_primary_voice, {"gender": "unknown", "locale": "es", "timbre": "custom"}),
+            "emotionsApplied": emotions_applied,
+            "emphasisCount": emphasis_count,
+            "lockedVoiceAttempts": locked_voice_attempts,
+            "honestEdgeTtsNote": HONEST_EDGE_TTS_LIMITATION,
+        }
+        return all_words, cues, total_pause_ms, default_music_mood, applied_norm, perf
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
@@ -434,6 +663,11 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--rate", default="+0%", help="Velocidad de lectura (ej. +5%%, -5%%).")
     parser.add_argument("--pitch", default="+0Hz", help="Tono de voz (ej. +2Hz, -2Hz).")
+    parser.add_argument(
+        "--allow-multi-voice",
+        action="store_true",
+        help="Permite cambiar de voz con [VOZ: ...] (útil en podcast; desactivado por defecto).",
+    )
     parser.add_argument(
         "--no-normalize",
         action="store_true",
@@ -469,14 +703,16 @@ def main() -> int:
 
     tokens = parse_script_directives(raw_text)
 
+    resolved_voice = resolve_voice_alias(args.voice, DEFAULT_VOICE)
     try:
-        words, cues, total_pause_ms, default_music_mood, normalized = synthesize_with_directives(
+        words, cues, total_pause_ms, default_music_mood, normalized, voice_perf = synthesize_with_directives(
             tokens=tokens,
-            voice=args.voice,
+            voice=resolved_voice,
             rate=args.rate,
             pitch=args.pitch,
             audio_path=audio_path,
             normalize=not args.no_normalize,
+            allow_multi_voice=bool(args.allow_multi_voice),
         )
     except Exception as exc:
         print(f"Error al generar audio con edge-tts: {exc}", file=sys.stderr)
@@ -490,11 +726,12 @@ def main() -> int:
     duration_ms = measure_duration_ms(audio_path, words)
     payload = {
         "slug": slug,
-        "voice": args.voice,
+        "voice": resolved_voice,
         "durationMs": duration_ms,
         "wordCount": len(words),
         "normalized": normalized,
         "totalPauseMs": total_pause_ms,
+        "voicePerformance": voice_perf,
         "words": words,
     }
     timestamps_path.write_text(
@@ -506,6 +743,7 @@ def main() -> int:
         "slug": slug,
         "defaultMusicMood": default_music_mood,
         "pausesMs": total_pause_ms,
+        "voicePerformance": voice_perf,
         "cues": cues,
     }
     cues_path.write_text(
@@ -515,7 +753,7 @@ def main() -> int:
 
     result = {
         "slug": slug,
-        "voice": args.voice,
+        "voice": resolved_voice,
         "audioPath": f"/proyectos/{slug}/audio.mp3",
         "captionsPath": f"/proyectos/{slug}/timestamps.json",
         "srtPath": f"/proyectos/{slug}/subtitles.srt",
@@ -526,6 +764,8 @@ def main() -> int:
         "normalized": normalized,
         "durationMs": duration_ms,
         "wordCount": len(words),
+        "emotionsApplied": voice_perf["emotionsApplied"],
+        "emphasisCount": voice_perf["emphasisCount"],
     }
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0

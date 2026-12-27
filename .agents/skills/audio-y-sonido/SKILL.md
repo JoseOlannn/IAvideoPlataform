@@ -1,34 +1,29 @@
 ---
 name: audio-y-sonido
-description: Produce narración con edge-tts respetando marcas [PAUSA], música local por mood (-22 dB aprox. con ducking), SFX locales por marca [SFX: ...] y mezcla normalizada a -16 LUFS.
+description: Produce narración con edge-tts respetando marcas [PAUSA], [EMOCION], [ENFASIS], música procedural evolutiva en 9 géneros con ducking, 40+ SFX estéreo en 12 categorías y QC real (LUFS/dBTP/SNR/evolución).
 ---
 
-# Skill: `audio-y-sonido`
+# Audio y Sonido — Audiovisual Experience 2.0 ($0)
 
-## Entradas
-- `public/proyectos/<slug>/script.txt` (con marcas `[PAUSA]`, `[BANNER: ...]`, `[SFX: ...]`, `[MUSICA: ...]`).
-- `public/proyectos/<slug>/scenes.json` (con `sfx_cue`, `banner_text`, `transition`).
+## Capacidades reales (100% local, costo $0)
+1. **Voice Performance Director (`src/lib/audiovisual/voiceDirector.mjs` + `scripts/generar_voz.py`):**
+   - Catálogo curado de 14 voces reales en español (MX, ES, CO, AR, US, CL, PE; masc. y fem.).
+   - Consistencia de voz bloqueada por defecto (`--allow-multi-voice` solo para podcast).
+   - Directivas inline nunca leídas en voz alta: `[PAUSA: 450ms]`, `[EMOCION: curiosidad|sorpresa|suspenso|entusiasmo|tranquilidad|tristeza|urgencia|autoridad]`, `[ENFASIS: frase]`, `[SFX: ...]`, `[MUSICA: ...]`, `[AMBIENTE: ...]`.
+   - **Nota honesta:** Edge TTS gratuito no soporta estilos emocionales SSML (`mstts:express-as`) en español; la interpretación se logra combinando selección de voz, redacción, pausas dramáticas y ajustes sutiles de `rate`/`pitch`.
+2. **Adaptive Music Composer (`scripts/audio_engine.py`):**
+   - 9 identidades musicales procedurales distintas con 3 stems (`base`, `rhythm`, `lead`) controlados por `audio_timeline.json`:
+     `ciencia`, `misterio`, `terror`, `aventura`, `tecnologia`, `documental`, `historia`, `motivacion`, `educacion`.
+   - Evolución real por actos (descubrimiento → baja música y sube ambiente; clímax → entran percusión + lead; cierre contextual `resolve_swell`, `abrupt_cut`, `warm_fade`).
+3. **Cinematic Sound Design (12 categorías, paneo estéreo espacial):**
+   - `naturaleza`, `ciudades`, `espacio`, `tecnologia`, `ciencia`, `movimiento`, `impactos`, `explosiones`, `objetos`, `criaturas`, `maquinas`, `ambientes_interiores`.
+   - Sin spam automático de `whoosh` en cada corte ni `golpe_banner` en cada banner cuando se usa `audio_timeline.json`.
+   - Cooldown anti-repetición de `2.4 s` y variación determinista de pitch y paneo estéreo de potencia constante (`-1..+1`).
+4. **Audio QC Real (`audio_report.json`):**
+   - `ffmpeg ebur128` (LUFS integrado, LRA, True Peak `dBTP`), SNR voz/música, profundidad real de ducking, clipping, silencios muertos involuntarios (`>2.2 s`), repetición de SFX, sincronía, evolución musical (`dB`), claridad vocal (300–3400 Hz) y detección de corte brusco de voz final.
 
-## Salidas
-- `audio.mp3`, `timestamps.json`, `subtitles.srt`, `script_cues.json` (`generar_voz.py`).
-- `audio_mix.mp3`, `audio_report.json` (`audio_engine.py`).
-
-## Procedimiento
-1. **Narración (`scripts/generar_voz.py`)**:
-   - Extrae y limpia las directivas `[PAUSA]`, `[BANNER: ...]`, `[SFX: ...]` y `[MUSICA: ...]` antes de sintetizar para que **nunca se lean en voz alta**.
-   - Inserta silencios exactos en WAV intermedio para cada `[PAUSA]` (default `450 ms`) y desplaza los timestamps `WordBoundary` sin deriva.
-   - Normaliza a `-16 LUFS` y guarda `script_cues.json`.
-2. **Música por mood (`scripts/audio_engine.py`)**:
-   - Moods soportados: `tension` (`suspense`), `calma` (`ambient`), `epica` (`cinematic`), `curiosidad` (`science_doc`), `emotional`, `energetic`, `none`.
-   - Volumen bajo controlado (`--music-db -14.5`, ducking `-5.5 dB` bajo voz → aprox. `-21` a `-25 dB` RMS).
-   - Fundido de entrada (`1.2 s`) y salida (`1.5 s`), sin silencios muertos entre escenas.
-3. **Efectos de sonido locales (`synth_sfx`, costo $0)**:
-   - `frenazo`, `alarma`, `viento` (`wind_gust`), `latido` (`heartbeat`), `monitor_ecg` (`ecg_beep`), `puerta` (`door`), `notificacion`, `whoosh`, `golpe_banner`, `impact`, `riser`, `ui_pop`.
-   - Aplica automáticamente `sfx_cue` de `scenes.json`, cues de `script_cues.json`, `whoosh`/`impact` en cortes y `golpe_banner` en apariciones de banner.
-4. **Mezcla final**: limitador soft-knee + `loudnorm=I=-16:TP=-1.5:LRA=11`. Valida que `audio_report.json` devuelva `passed: true`.
-
-## Checklist de calidad
-- [ ] ¿Ninguna marca `[...]` fue pronunciada en `audio.mp3`?
-- [ ] ¿La música es claramente audible bajo la voz sin taparla (`musicRmsDb` entre `-34` y `-18 dB`)?
-- [ ] ¿Hay SFX sincronizados en giros, banners y marcas `[SFX: ...]`?
-- [ ] ¿`audio_report.json` marca `passed: true` y pico `<= 0.5 dBFS`?
+## Uso
+```powershell
+python scripts/generar_voz.py --slug <slug> --text-file public/proyectos/<slug>/script.txt --voice es-ES-AlvaroNeural
+python scripts/audio_engine.py --slug <slug> --music-mood ciencia --ambient laboratorio --timeline-file public/proyectos/<slug>/audio_timeline.json
+```
