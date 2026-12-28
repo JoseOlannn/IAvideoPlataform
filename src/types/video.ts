@@ -183,9 +183,117 @@ export type ShotType =
   | "wide"
   | "medium"
   | "closeup"
-  | "extreme_closeup";
+  | "extreme_closeup"
+  | "over_the_shoulder"
+  | "low_angle"
+  | "high_angle"
+  | "prop_focus";
 
-export type LightingMood = "neutral" | "warm" | "cold" | "dramatic" | "alert";
+export type LightingMood =
+  | "neutral"
+  | "warm"
+  | "cold"
+  | "dramatic"
+  | "alert"
+  | "golden_hour"
+  | "noir_rim"
+  | "warm_torch"
+  | "studio_clean";
+
+export type RenderMode =
+  | "3d_cartoon"
+  | "historical_3d"
+  | "noir_cinematic"
+  | "comic_illustrated"
+  | "2.5d_hybrid"
+  | "motion_graphics"
+  | "documentary_visual";
+
+export type CharacterGender = "male" | "female" | "neutral";
+
+export type CharacterBodyType =
+  | "slim"
+  | "average"
+  | "muscular"
+  | "stocky"
+  | "tall"
+  | "child"
+  | "elder";
+
+export type CharacterFacialHair = "none" | "mustache" | "beard" | "goatee";
+
+export type HeldProp3D =
+  | "none"
+  | "chisel"
+  | "mallet"
+  | "rope"
+  | "stone_block"
+  | "papyrus_scroll"
+  | "flashlight"
+  | "magnifying_glass"
+  | "briefcase"
+  | "key"
+  | "flask"
+  | "pointer"
+  | "tablet"
+  | "torch";
+
+export type ActionName3D =
+  | "idle"
+  | "walk"
+  | "run"
+  | "jump"
+  | "sit"
+  | "lift_heavy"
+  | "throw_object"
+  | "build_chisel"
+  | "haul_rope"
+  | "drive"
+  | "fall"
+  | "fight_choreo"
+  | "point_explain"
+  | "converse"
+  | "inspect_flashlight"
+  | "open_door"
+  | "react_shock";
+
+export type SceneActionSpec = {
+  actorId: string;
+  action: ActionName3D;
+  target?: string;
+  startProgress?: number;
+  endProgress?: number;
+};
+
+export type InteractiveProp3DSpec = {
+  id: string;
+  type:
+    | "stone_block"
+    | "wooden_sled"
+    | "rope_coil"
+    | "papyrus_table"
+    | "gear_cluster"
+    | "lever_rig"
+    | "crate"
+    | "evidence_board"
+    | "lantern"
+    | "pyramid_model"
+    | "brazier"
+    | "chalkboard_3d"
+    | "energy_core"
+    | "door_metal"
+    | "pillar"
+    | "balance_scale";
+  x: number;
+  y?: number;
+  z: number;
+  scale?: number;
+  rotationY?: number;
+  animate?: "none" | "spin" | "bob" | "slide_x" | "slide_z" | "pulse" | "swing" | "lever_tilt";
+  flying?: boolean;
+  color?: string;
+  label?: string;
+};
 
 export type CharacterExpression =
   | "neutral"
@@ -227,7 +335,19 @@ export type CharacterPose =
 
 export type AgeStage = "young" | "adult" | "senior";
 
-export type HairStyle = "none" | "short" | "spiky" | "long" | "bald_sides";
+export type HairStyle =
+  | "none"
+  | "short"
+  | "spiky"
+  | "long"
+  | "bald_sides"
+  | "ponytail"
+  | "bun"
+  | "curly"
+  | "nemes"
+  | "headband"
+  | "bald"
+  | "bob";
 
 export type CharacterOutfit =
   | "casual"
@@ -235,7 +355,13 @@ export type CharacterOutfit =
   | "suit"
   | "street"
   | "scientist"
-  | "astronaut";
+  | "astronaut"
+  | "egyptian_worker"
+  | "egyptian_architect"
+  | "detective"
+  | "engineer"
+  | "explorer"
+  | "student";
 
 export type CharacterAccessory =
   | "none"
@@ -309,6 +435,15 @@ export type BackgroundId =
   | "stage3d_office_desk"
   | "stage3d_giza_pyramids"
   | "stage3d_wrangel_ice_island"
+  | "stage3d_egypt_pyramid_site"
+  | "stage3d_egypt_quarry_workshop"
+  | "stage3d_egypt_palace_hall"
+  | "stage3d_noir_rainy_alley"
+  | "stage3d_noir_archive_room"
+  | "stage3d_noir_corridor"
+  | "stage3d_edu_physics_lab"
+  | "stage3d_edu_hologram_stage"
+  | "stage3d_edu_workshop_studio"
   | (string & {});
 
 export type PropType =
@@ -436,6 +571,14 @@ export type SceneCharacter = {
   initial_velocity_x?: number;
   initial_stride_phase?: number;
   allow_costume_change?: boolean;
+  gender?: CharacterGender;
+  body_type?: CharacterBodyType;
+  facial_hair?: CharacterFacialHair;
+  held_prop?: HeldProp3D;
+  facing_deg?: number;
+  move_to_z?: number;
+  action_name?: ActionName3D;
+  action_phase?: number;
   motion_profile?: {
     irregularity?: number;
     pause_at?: number;
@@ -582,6 +725,11 @@ export type SceneRecord = {
   story_widget?: StoryWidgetSpec | null;
   bubble_style?: "rounded" | "comic_rect";
   comic_panel?: ComicSceneSpec | null;
+  narration_excerpt?: string;
+  visual_description?: string;
+  render_mode?: RenderMode;
+  scene_actions?: SceneActionSpec[];
+  interactive_props_3d?: InteractiveProp3DSpec[];
 };
 
 export type ProjectMetadata = {

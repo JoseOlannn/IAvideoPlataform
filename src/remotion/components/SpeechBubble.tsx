@@ -43,8 +43,12 @@ export const SpeechBubble: React.FC<SpeechBubbleProps> = ({
     halfW + 40,
     Math.min(width - halfW - 40, charPxX)
   );
-  const bubbleBottomY = Math.max(
+  const minBubbleBottomY = Math.max(
     metrics.bubbleMinTop,
+    Math.round(height * 0.24)
+  );
+  const bubbleBottomY = Math.max(
+    minBubbleBottomY,
     charPxY - metrics.bubbleOffsetY
   );
   const tailOffset = Math.max(

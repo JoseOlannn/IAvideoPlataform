@@ -172,6 +172,15 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
   }
 
   if (isStage3DBackground(scene.background_id)) {
+    const autoGrade =
+      scene.color_grade ||
+      (scene.render_mode === "noir_cinematic"
+        ? "noir_suspense"
+        : scene.render_mode === "historical_3d"
+          ? "warm_story"
+          : scene.render_mode === "motion_graphics"
+            ? "science_cool"
+            : undefined);
     return (
       <AbsoluteFill
         style={{
@@ -188,6 +197,11 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
           isAnyWordActive={isAnyWordActive}
           activeWord={activeWordObj?.word ?? null}
           wordProgress={activeWordProgress}
+          shotType={scene.shot_type}
+          lighting={scene.lighting}
+          cameraTargetId={scene.camera_target_id}
+          interactiveProps3d={scene.interactive_props_3d}
+          sceneActions={scene.scene_actions}
         />
 
         <StoryWidgets
@@ -211,7 +225,7 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
           bannerStyle={scene.banner_style}
         />
 
-        <ColorGradeLayer grade={scene.color_grade} />
+        <ColorGradeLayer grade={autoGrade} />
 
         <ComicPanelLayer spec={scene.comic_panel} sceneFrame={localFrame} />
 

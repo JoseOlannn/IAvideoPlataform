@@ -73,7 +73,7 @@ export const ComicPanelLayer: React.FC<ComicPanelLayerProps> = ({ spec, sceneFra
         <div
           style={{
             position: "absolute",
-            top: 42,
+            top: 204,
             left: 46,
             maxWidth: "74%",
             backgroundColor: accent,

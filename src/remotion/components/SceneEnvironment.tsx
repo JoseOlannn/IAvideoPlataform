@@ -535,6 +535,10 @@ const SHOT_SCALE: Record<ShotType, number> = {
   medium: 1.14,
   closeup: 1.26,
   extreme_closeup: 1.4,
+  over_the_shoulder: 1.18,
+  low_angle: 1.1,
+  high_angle: 1.02,
+  prop_focus: 1.22,
 };
 
 const LIGHTING_OVERLAY: Record<LightingMood, string | null> = {
@@ -543,6 +547,10 @@ const LIGHTING_OVERLAY: Record<LightingMood, string | null> = {
   cold: "linear-gradient(180deg, rgba(56,189,248,0.14) 0%, rgba(15,23,42,0.28) 100%)",
   dramatic: "radial-gradient(ellipse at center, rgba(0,0,0,0) 40%, rgba(2,6,23,0.55) 100%)",
   alert: "radial-gradient(ellipse at center, rgba(239,68,68,0.06) 45%, rgba(127,29,29,0.42) 100%)",
+  golden_hour: "linear-gradient(180deg, rgba(250,204,21,0.18) 0%, rgba(180,83,9,0.22) 100%)",
+  noir_rim: "radial-gradient(ellipse at center, rgba(15,23,42,0.04) 36%, rgba(2,6,23,0.68) 100%)",
+  warm_torch: "radial-gradient(ellipse at center, rgba(251,146,60,0.16) 28%, rgba(67,20,7,0.46) 100%)",
+  studio_clean: "linear-gradient(180deg, rgba(224,242,254,0.08) 0%, rgba(15,23,42,0.08) 100%)",
 };
 
 export const SceneEnvironment: React.FC<SceneEnvironmentProps> = ({

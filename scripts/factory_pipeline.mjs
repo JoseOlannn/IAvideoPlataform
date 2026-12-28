@@ -500,12 +500,19 @@ export function runFactoryPipeline(flags) {
     runSubprocess("python", ["scripts/qc_animation.py", "--slug", slug], "QC animación por región", {
       allowNonZero: true,
     });
+    const nvRc = runSubprocess(
+      "python",
+      ["scripts/qc_narrative_visual.py", "--slug", slug],
+      "QC narrativo-visual anti-clon",
+      { allowNonZero: true }
+    );
 
     const qcVideo = readJsonIfExists(path.join(dir, "qc_report.json"));
     const qcAnim = readJsonIfExists(path.join(dir, "animation_qc_report.json"));
+    const qcNv = readJsonIfExists(path.join(dir, "narrative_visual_qc.json"));
     const audioReport = readJsonIfExists(path.join(dir, "audio_report.json"));
     const master = {
-      version: "qc-master-p1",
+      version: "qc-master-v6",
       slug,
       checkedAt: new Date().toISOString(),
       videoScore: qcVideo?.overallScore ?? null,
@@ -513,6 +520,8 @@ export function runFactoryPipeline(flags) {
       audioScore: audioReport?.overallAudioScore ?? null,
       audioPassed: audioReport?.passed ?? false,
       animationScore: qcAnim?.kinematicQc?.overallAnimationScore ?? qcAnim?.overallAnimationScore ?? null,
+      narrativeVisualScore: qcNv?.score ?? null,
+      narrativeVisualPassed: qcNv?.passed ?? false,
       zoomOnlySuspected: qcVideo?.visual?.zoomOnlySuspected ?? null,
       realAnimationScore: qcVideo?.visual?.realAnimationScore ?? null,
       pHashDuplicates: qcVideo?.visual?.pHashDuplicates ?? null,
@@ -520,10 +529,11 @@ export function runFactoryPipeline(flags) {
       defects: [
         ...(qcVideo?.defects || []),
         ...(audioReport?.defects || []),
+        ...(qcNv?.blockingDefects || []),
       ],
     };
     fs.writeFileSync(path.join(dir, "qc_master_report.json"), JSON.stringify(master, null, 2), "utf8");
-    if (strictQc && qcRc !== 0) {
+    if (strictQc && (qcRc !== 0 || nvRc !== 0)) {
       throw new Error("QC estricto falló.");
     }
     appendCostEntry(costsPath, slug, "qc", "local-ffprobe-pillow-numpy", 1, 0, false);

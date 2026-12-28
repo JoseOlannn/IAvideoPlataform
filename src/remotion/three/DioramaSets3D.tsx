@@ -1,11 +1,18 @@
 import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useVideoConfig } from "remotion";
-import type { BackgroundId } from "../../types/video";
+import type { BackgroundId, InteractiveProp3DSpec } from "../../types/video";
+import {
+  DioramaSetsNarrative3D,
+  InteractiveProps3D,
+  NARRATIVE_STAGE3D_BACKGROUNDS,
+} from "./DioramaSetsNarrative3D";
 
 type DioramaSetProps = {
   backgroundId: BackgroundId;
   sceneFrame: number;
+  sceneDurationFrames?: number;
+  interactiveProps3d?: InteractiveProp3DSpec[];
   children?: React.ReactNode;
 };
 
@@ -20,6 +27,7 @@ export const STAGE3D_BACKGROUNDS = new Set<string>([
   "stage3d_office_desk",
   "stage3d_giza_pyramids",
   "stage3d_wrangel_ice_island",
+  ...NARRATIVE_STAGE3D_BACKGROUNDS,
 ]);
 
 export function isStage3DBackground(backgroundId: string): boolean {
@@ -799,32 +807,55 @@ const WrangelIceIslandSet3D: React.FC<{ t: number; children?: React.ReactNode }>
 export const DioramaSets3D: React.FC<DioramaSetProps> = ({
   backgroundId,
   sceneFrame,
+  sceneDurationFrames = 90,
+  interactiveProps3d,
   children,
 }) => {
   const { fps } = useVideoConfig();
   const t = sceneFrame / Math.max(1, fps);
+  const progress = Math.min(1, Math.max(0, sceneFrame / Math.max(1, sceneDurationFrames)));
+
+  if (NARRATIVE_STAGE3D_BACKGROUNDS.has(backgroundId)) {
+    return (
+      <DioramaSetsNarrative3D
+        backgroundId={backgroundId}
+        t={t}
+        progress={progress}
+        interactiveProps3d={interactiveProps3d}
+      >
+        {children}
+      </DioramaSetsNarrative3D>
+    );
+  }
+
+  const combinedChildren = (
+    <>
+      {children}
+      <InteractiveProps3D propsList={interactiveProps3d} t={t} progress={progress} />
+    </>
+  );
 
   switch (backgroundId) {
     case "stage3d_studio":
-      return <StudioSet3D t={t}>{children}</StudioSet3D>;
+      return <StudioSet3D t={t}>{combinedChildren}</StudioSet3D>;
     case "stage3d_hospital_night":
-      return <HospitalNightSet3D t={t}>{children}</HospitalNightSet3D>;
+      return <HospitalNightSet3D t={t}>{combinedChildren}</HospitalNightSet3D>;
     case "stage3d_rural_clinic":
-      return <RuralClinicSet3D t={t}>{children}</RuralClinicSet3D>;
+      return <RuralClinicSet3D t={t}>{combinedChildren}</RuralClinicSet3D>;
     case "stage3d_boardroom":
-      return <BoardroomSet3D t={t}>{children}</BoardroomSet3D>;
+      return <BoardroomSet3D t={t}>{combinedChildren}</BoardroomSet3D>;
     case "stage3d_egypt_village":
-      return <EgyptVillageSet3D t={t}>{children}</EgyptVillageSet3D>;
+      return <EgyptVillageSet3D t={t}>{combinedChildren}</EgyptVillageSet3D>;
     case "stage3d_lab_tech":
-      return <LabTechSet3D t={t}>{children}</LabTechSet3D>;
+      return <LabTechSet3D t={t}>{combinedChildren}</LabTechSet3D>;
     case "stage3d_dark_street":
-      return <DarkStreetSet3D t={t}>{children}</DarkStreetSet3D>;
+      return <DarkStreetSet3D t={t}>{combinedChildren}</DarkStreetSet3D>;
     case "stage3d_giza_pyramids":
-      return <GizaPyramidsSet3D t={t}>{children}</GizaPyramidsSet3D>;
+      return <GizaPyramidsSet3D t={t}>{combinedChildren}</GizaPyramidsSet3D>;
     case "stage3d_wrangel_ice_island":
-      return <WrangelIceIslandSet3D t={t}>{children}</WrangelIceIslandSet3D>;
+      return <WrangelIceIslandSet3D t={t}>{combinedChildren}</WrangelIceIslandSet3D>;
     case "stage3d_office_desk":
     default:
-      return <OfficeDeskSet3D t={t}>{children}</OfficeDeskSet3D>;
+      return <OfficeDeskSet3D t={t}>{combinedChildren}</OfficeDeskSet3D>;
   }
 };

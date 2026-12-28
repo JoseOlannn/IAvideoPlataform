@@ -8,6 +8,7 @@ import { planEnding } from "../audiovisual/endingDirector.mjs";
 import { planOpening } from "../audiovisual/openingDirector.mjs";
 import { planVoicePerformance } from "../audiovisual/voiceDirector.mjs";
 import { estimateVideoCost, resolveProvider } from "../providers/registry.mjs";
+import { buildCastBible } from "./visualSceneDirector.mjs";
 
 const GENRE_PROFILES = {
   terror: {
@@ -147,10 +148,20 @@ export function directVideoProduction(params) {
     memory: params.audioMemory || null,
   });
 
-  // Biblia persistente de personajes (consistencia visual entre escenas)
+  // Biblia persistente de personajes (protagonist retrocompatible + elenco multi-arquetipo cast)
+  const castBible = buildCastBible(genre, topic);
+  const renderMode =
+    genre === "historia"
+      ? "historical_3d"
+      : genre === "terror" || genre === "misterio"
+        ? "noir_cinematic"
+        : genre === "educacion"
+          ? "motion_graphics"
+          : "3d_cartoon";
   const characterBible = {
     version: "character-bible-v6",
     slug: params.slug,
+    renderMode,
     protagonist: {
       id: "protagonista",
       archetype: "cartoon_capsule",
@@ -162,6 +173,7 @@ export function directVideoProduction(params) {
       age_stage: genre === "historia" ? "senior" : "adult",
       voiceId: voicePlan.voiceId,
     },
+    cast: castBible.members,
     allowCostumeMutation: false,
   };
 
