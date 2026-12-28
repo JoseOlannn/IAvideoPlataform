@@ -19,6 +19,9 @@ harness/
 public/proyectos/*
 !public/proyectos/.gitkeep
 
+# Videos de referencia locales (no subir al repo)
+ejemplo/
+
 # Python
 __pycache__/
 .venv/

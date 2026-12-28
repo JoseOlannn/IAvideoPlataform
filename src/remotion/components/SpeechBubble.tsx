@@ -8,6 +8,7 @@ type SpeechBubbleProps = {
   anchorX?: number;
   anchorY?: number;
   sceneFrame: number;
+  bubbleStyle?: "rounded" | "comic_rect";
 };
 
 export const SpeechBubble: React.FC<SpeechBubbleProps> = ({
@@ -15,6 +16,7 @@ export const SpeechBubble: React.FC<SpeechBubbleProps> = ({
   anchorX = 50,
   anchorY = 72,
   sceneFrame,
+  bubbleStyle = "rounded",
 }) => {
   const { fps, width, height } = useVideoConfig();
 
@@ -66,11 +68,11 @@ export const SpeechBubble: React.FC<SpeechBubbleProps> = ({
       <div
         style={{
           position: "relative",
-          backgroundColor: "#FFFFFF",
-          border: "5px solid #111827",
-          borderRadius: 28,
-          padding: "18px 26px",
-          boxShadow: "0 8px 0 rgba(17, 24, 39, 0.22)",
+          backgroundColor: bubbleStyle === "comic_rect" ? "#F8FAFC" : "#FFFFFF",
+          border: bubbleStyle === "comic_rect" ? "6px solid #111827" : "5px solid #111827",
+          borderRadius: bubbleStyle === "comic_rect" ? 6 : 28,
+          padding: bubbleStyle === "comic_rect" ? "16px 24px" : "18px 26px",
+          boxShadow: bubbleStyle === "comic_rect" ? "6px 6px 0 rgba(17, 24, 39, 0.35)" : "0 8px 0 rgba(17, 24, 39, 0.22)",
           textAlign: "center",
           fontFamily: '"Inter", "Segoe UI", system-ui, sans-serif',
           fontWeight: 800,

@@ -163,7 +163,9 @@ async function main() {
     process.exit(1);
   }
 
-  const bucket = String(flags.bucket || "iavideo-media");
+  const bucket = String(
+    flags.bucket || process.env.SUPABASE_STORAGE_BUCKET?.trim() || "iavideo-media"
+  );
   const crf = Number(flags.crf || 28);
   const maxWidth = Number(flags["max-width"] || 720);
   const dir = path.resolve(PROJECTS_ROOT, slug);

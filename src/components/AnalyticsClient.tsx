@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { AppShell } from "./AppShell";
+import { CostsTelemetryPanel } from "./CostsTelemetryPanel";
 import { GrowthMonetizationPanel } from "./growth/GrowthMonetizationPanel";
 
 type AnalyticsSummary = {
@@ -341,6 +342,8 @@ export const AnalyticsClient: React.FC<AnalyticsClientProps> = ({
             Registrar métrica
           </button>
         </form>
+
+        <CostsTelemetryPanel />
       </div>
     </AppShell>
   );

@@ -165,6 +165,20 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({
       };
     }
 
+    if (subtitleStyle === "clean_storytelling") {
+      // Estilo exacto ejemplo/1 y ejemplo/2: mayúsculas blancas, activa amarillo dorado,
+      // contorno negro grueso nítido sin caja opaca pesada.
+      return {
+        ...base,
+        fontWeight: 900,
+        padding: "2px 6px",
+        color: isActive ? "#FACC15" : "#FFFFFF",
+        WebkitTextStroke: "4px #0F172A",
+        paintOrder: "stroke fill",
+        textShadow: "0 8px 18px rgba(0,0,0,0.85)",
+      };
+    }
+
     // viral_yellow (default)
     return {
       ...base,

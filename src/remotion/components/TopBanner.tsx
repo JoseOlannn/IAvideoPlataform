@@ -49,6 +49,34 @@ const BANNER_THEMES: Record<
     text: "#111827",
     shadow: "#111827",
   },
+  ribbon_yellow: {
+    bg: "#FACC15",
+    accent: "#111827",
+    border: "#111827",
+    text: "#111827",
+    shadow: "#111827",
+  },
+  ribbon_blue: {
+    bg: "#93C5FD",
+    accent: "#1E3A8A",
+    border: "#111827",
+    text: "#111827",
+    shadow: "#111827",
+  },
+  ribbon_orange: {
+    bg: "#FB923C",
+    accent: "#7C2D12",
+    border: "#111827",
+    text: "#111827",
+    shadow: "#111827",
+  },
+  ribbon_red: {
+    bg: "#EF4444",
+    accent: "#7F1D1D",
+    border: "#111827",
+    text: "#FFFFFF",
+    shadow: "#111827",
+  },
 };
 
 export const TopBanner: React.FC<TopBannerProps> = ({
@@ -86,6 +114,55 @@ export const TopBanner: React.FC<TopBannerProps> = ({
   const scale = 0.88 + enter * 0.12;
   const fontSize =
     text.length > 42 ? metrics.bannerFontSizeLong : metrics.bannerFontSize;
+
+  const isRibbon =
+    bannerStyle === "ribbon_yellow" ||
+    bannerStyle === "ribbon_blue" ||
+    bannerStyle === "ribbon_orange" ||
+    bannerStyle === "ribbon_red";
+
+  if (isRibbon) {
+    return (
+      <div
+        style={{
+          position: "absolute",
+          top: metrics.bannerTop + 18,
+          left: 0,
+          right: 0,
+          display: "flex",
+          justifyContent: "center",
+          paddingLeft: 44,
+          paddingRight: 44,
+          pointerEvents: "none",
+          transform: `translateY(${translateY}px) scale(${scale})`,
+          opacity: Math.min(1, enter * 1.25) * exitOpacity,
+        }}
+      >
+        <div
+          style={{
+            position: "relative",
+            backgroundColor: theme.bg,
+            border: `7px solid ${theme.border}`,
+            padding: "16px 52px",
+            clipPath: "polygon(0% 0%, 100% 0%, 95% 50%, 100% 100%, 0% 100%, 5% 50%)",
+            boxShadow: "0 12px 24px rgba(0,0,0,0.45)",
+            textAlign: "center",
+            fontFamily: '"Inter", "Segoe UI", system-ui, sans-serif',
+            fontWeight: 900,
+            fontSize: Math.max(36, fontSize - 4),
+            lineHeight: 1.08,
+            color: theme.text,
+            textTransform: "uppercase",
+            letterSpacing: "0.01em",
+            minWidth: "56%",
+            maxWidth: "88%",
+          }}
+        >
+          {text}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

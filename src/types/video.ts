@@ -88,7 +88,16 @@ export type SceneEffect =
   | "rain"
   | "electricity";
 
-export type BannerStyle = "default" | "info" | "alert" | "money" | "time";
+export type BannerStyle =
+  | "default"
+  | "info"
+  | "alert"
+  | "money"
+  | "time"
+  | "ribbon_yellow"
+  | "ribbon_blue"
+  | "ribbon_orange"
+  | "ribbon_red";
 
 export type SubtitleStyle =
   | "viral_yellow"
@@ -97,7 +106,35 @@ export type SubtitleStyle =
   | "editorial_clean"
   | "minimalist"
   | "podcast"
-  | "kinetic";
+  | "kinetic"
+  | "clean_storytelling";
+
+export type StoryWidgetType =
+  | "none"
+  | "typing_monitor"
+  | "idea_cards_fan"
+  | "equalizer_3d"
+  | "subtitle_checklist"
+  | "publish_card"
+  | "metric_pill"
+  | "icon_badges"
+  | "timeline_card";
+
+export type ComicSceneSpec = {
+  layout: "single_splash" | "split_diagonal" | "duo_panels";
+  caption_box?: string;
+  onomatopoeia?: string;
+  ink_color?: string;
+  accent_color?: string;
+};
+
+export type StoryWidgetSpec = {
+  type: StoryWidgetType;
+  title?: string;
+  value?: string;
+  items?: string[];
+  accent?: string;
+};
 
 export type MusicMood =
   | "none"
@@ -262,6 +299,16 @@ export type BackgroundId =
   | "sim_christmas_magic_calm_3d"
   | "sim_christmas_finale_3d"
   | "sim_mystery_lighthouse_3d"
+  | "stage3d_studio"
+  | "stage3d_hospital_night"
+  | "stage3d_rural_clinic"
+  | "stage3d_boardroom"
+  | "stage3d_egypt_village"
+  | "stage3d_lab_tech"
+  | "stage3d_dark_street"
+  | "stage3d_office_desk"
+  | "stage3d_giza_pyramids"
+  | "stage3d_wrangel_ice_island"
   | (string & {});
 
 export type PropType =
@@ -371,6 +418,9 @@ export type SceneCharacter = {
   move_to_y?: number;
   enter_from?: "left" | "right" | "bottom";
   rig_mode?: "v4" | "v5";
+  archetype?: "stickman" | "cartoon_capsule";
+  outfit_color?: string;
+  z_depth?: number;
   action_sequence?: {
     pose: CharacterPose;
     from_ms: number;
@@ -529,6 +579,9 @@ export type SceneRecord = {
     horizonPct?: number;
   };
   creative_signature?: string;
+  story_widget?: StoryWidgetSpec | null;
+  bubble_style?: "rounded" | "comic_rect";
+  comic_panel?: ComicSceneSpec | null;
 };
 
 export type ProjectMetadata = {

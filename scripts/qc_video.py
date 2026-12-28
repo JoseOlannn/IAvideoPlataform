@@ -142,11 +142,45 @@ def detect_subtitle_pixels(img: Image.Image) -> bool:
     )
 
 
+def compute_dhash64(img: Image.Image) -> str:
+    """Hash perceptual dHash de 64 bits (hex 16 chars) para detectar escenas/videos visualmente repetidos."""
+    gray = img.convert("L").resize((9, 8))
+    arr = np.asarray(gray, dtype=np.int16)
+    bits = (arr[:, 1:] > arr[:, :-1]).flatten()
+    val = 0
+    for b in bits:
+        val = (val << 1) | int(bool(b))
+    return f"{val:016x}"
+
+
+def hamming_distance_hex(h1: str, h2: str) -> int:
+    try:
+        return (int(h1, 16) ^ int(h2, 16)).bit_count()
+    except Exception:
+        return 64
+
+
+def detect_zoom_only_pair(a0: np.ndarray, a1: np.ndarray) -> tuple[float, float]:
+    """Compara energía de movimiento en región central (actor/objeto) vs borde exterior (fondo).
+    Un zoom/paneo uniforme sobre imagen fija produce borde >= centro (ratio <= ~1.05).
+    """
+    h, w, _ = a0.shape
+    diff = np.mean(np.abs(a1 - a0), axis=2)
+    cy0, cy1 = int(h * 0.25), int(h * 0.72)
+    cx0, cx1 = int(w * 0.22), int(w * 0.78)
+    center = float(np.mean(diff[cy0:cy1, cx0:cx1]))
+    border_mask = np.ones((h, w), dtype=bool)
+    border_mask[cy0:cy1, cx0:cx1] = False
+    border = float(np.mean(diff[border_mask]))
+    return center, border
+
+
 def analyze_visual_quality(
     ffmpeg_bin: str,
     video_path: Path,
     duration_sec: float,
     contact_sheet_path: Path,
+    slug: str = "",
 ) -> dict[str, Any]:
     frames: list[tuple[float, Image.Image]] = []
     tmp_dir = tempfile.mkdtemp(prefix="iavideo_qc_")
@@ -170,27 +204,35 @@ def analyze_visual_quality(
                 "repeatedFramePairs": 0,
                 "uniqueVisualRatio": 0.0,
                 "subtitleVisibleRatio": 0.0,
+                "pHashDuplicates": 0,
+                "interVideoHashCollision": False,
+                "sceneDhashes": [],
+                "realAnimationScore": 0,
+                "zoomOnlySuspected": True,
                 "contactSheetCreated": False,
             }
 
         min_luma = 255.0
         small_arrays: list[np.ndarray] = []
+        frame_hashes: list[str] = []
         sub_hits = 0
         for _, img in frames:
             small = img.resize((180, 320))
             arr = np.asarray(small, dtype=np.float32)
             min_luma = min(min_luma, float(np.mean(arr)))
             small_arrays.append(arr)
+            frame_hashes.append(compute_dhash64(small))
             if detect_subtitle_pixels(small):
                 sub_hits += 1
 
-        # Diferencias secuenciales y escenas repetidas (pares muy similares)
+        # Diferencias secuenciales y escenas repetidas (pares muy similares + dHash)
         seq_diffs: list[float] = []
         for i in range(1, len(small_arrays)):
             seq_diffs.append(float(np.mean(np.abs(small_arrays[i] - small_arrays[i - 1]))))
         avg_diff = float(np.mean(seq_diffs)) if seq_diffs else 0.0
 
         repeated_pairs = 0
+        phash_duplicates = 0
         total_pairs = 0
         for i in range(len(small_arrays)):
             for j in range(i + 1, len(small_arrays)):
@@ -198,11 +240,41 @@ def analyze_visual_quality(
                 pair_diff = float(np.mean(np.abs(small_arrays[i] - small_arrays[j])))
                 if pair_diff < 8.5:
                     repeated_pairs += 1
+                if hamming_distance_hex(frame_hashes[i], frame_hashes[j]) <= 6:
+                    phash_duplicates += 1
         unique_ratio = 1.0 - (repeated_pairs / max(1, total_pairs))
 
-        # Detección real de frames congelados (6 pares separados 0.5s)
+        # Comparación inter-video contra memoria local de dHashes
+        inter_collision = False
+        if slug:
+            mem_path = PROJECT_ROOT / "public" / "proyectos" / "_visual_phash_memory.json"
+            mem_data: dict[str, list[str]] = {}
+            if mem_path.is_file():
+                try:
+                    mem_data = json.loads(mem_path.read_text(encoding="utf-8"))
+                except Exception:
+                    mem_data = {}
+            for other_slug, other_hashes in mem_data.items():
+                if other_slug == slug or not isinstance(other_hashes, list):
+                    continue
+                hits = sum(
+                    1
+                    for h in frame_hashes
+                    if any(hamming_distance_hex(h, oh) <= 5 for oh in other_hashes)
+                )
+                if hits >= 4:
+                    inter_collision = True
+                    break
+            mem_data[slug] = frame_hashes
+            try:
+                mem_path.write_text(json.dumps(mem_data, ensure_ascii=False, indent=2), encoding="utf-8")
+            except Exception:
+                pass
+
+        # Detección real de frames congelados y de "solo zoom" (6 pares separados 0.5s)
         frozen_pairs = 0
         motion_diffs: list[float] = []
+        subject_bg_ratios: list[float] = []
         if duration_sec >= 2.0:
             pair_count = 6
             for p in range(pair_count):
@@ -217,7 +289,17 @@ def analyze_visual_quality(
                     motion_diffs.append(d)
                     if d < 1.2:
                         frozen_pairs += 1
+                    c_mot, b_mot = detect_zoom_only_pair(a0, a1)
+                    subject_bg_ratios.append(c_mot / max(0.5, b_mot))
         min_motion_diff = float(np.min(motion_diffs)) if motion_diffs else 0.0
+        avg_subject_bg = float(np.mean(subject_bg_ratios)) if subject_bg_ratios else 0.0
+        zoom_only_suspected = bool(
+            frozen_pairs >= 2 or (avg_subject_bg < 0.85 and min_motion_diff < 2.2)
+        )
+        real_anim_score = round(
+            max(0.0, min(100.0, 55.0 + min(30.0, avg_subject_bg * 18.0) + min(15.0, min_motion_diff * 2.5) - frozen_pairs * 14.0)),
+            1,
+        )
 
         # Hoja de contacto 3x3
         first_w, first_h = frames[0][1].size
@@ -250,6 +332,12 @@ def analyze_visual_quality(
             "repeatedFramePairs": repeated_pairs,
             "uniqueVisualRatio": round(unique_ratio, 3),
             "subtitleVisibleRatio": round(sub_hits / max(1, len(frames)), 3),
+            "pHashDuplicates": phash_duplicates,
+            "interVideoHashCollision": inter_collision,
+            "sceneDhashes": frame_hashes,
+            "subjectVsBgMotionRatio": round(avg_subject_bg, 2),
+            "realAnimationScore": real_anim_score,
+            "zoomOnlySuspected": zoom_only_suspected,
             "contactSheetCreated": contact_sheet_path.is_file(),
         }
     finally:
@@ -534,7 +622,7 @@ def main() -> int:
 
                 # Inspección visual real
                 if ffmpeg_bin and duration_sec and duration_sec > 0.5:
-                    vis = analyze_visual_quality(ffmpeg_bin, video_path, duration_sec, contact_sheet_path)
+                    vis = analyze_visual_quality(ffmpeg_bin, video_path, duration_sec, contact_sheet_path, slug=args.slug)
                     visual_meta.update(
                         {
                             "minFrameLuma": vis["minLuma"],
@@ -544,6 +632,11 @@ def main() -> int:
                             "repeatedFramePairs": vis["repeatedFramePairs"],
                             "uniqueVisualRatio": vis["uniqueVisualRatio"],
                             "subtitleVisibleRatio": vis["subtitleVisibleRatio"],
+                            "pHashDuplicates": vis["pHashDuplicates"],
+                            "interVideoHashCollision": vis["interVideoHashCollision"],
+                            "subjectVsBgMotionRatio": vis["subjectVsBgMotionRatio"],
+                            "realAnimationScore": vis["realAnimationScore"],
+                            "zoomOnlySuspected": vis["zoomOnlySuspected"],
                             "contactSheetPath": f"/proyectos/{args.slug}/contact_sheet.png" if vis["contactSheetCreated"] else None,
                         }
                     )
@@ -551,6 +644,8 @@ def main() -> int:
                     checks.append({"name": "visual_variation", "passed": vis["hasVariation"], "detail": f"avg_frame_diff={vis['avgDiff']}"})
                     no_frozen = vis["frozenPairsCount"] <= 1
                     checks.append({"name": "no_frozen_segments", "passed": no_frozen, "detail": f"frozen_pairs={vis['frozenPairsCount']}/6, min_motion={vis['minMotionDiff']}"})
+                    checks.append({"name": "real_animation_not_zoom_only", "passed": not vis["zoomOnlySuspected"], "detail": f"score={vis['realAnimationScore']}, ratio={vis['subjectVsBgMotionRatio']}"})
+                    checks.append({"name": "no_inter_video_phash_collision", "passed": not vis["interVideoHashCollision"], "detail": f"intra_dups={vis['pHashDuplicates']}"})
 
                     visual_score = 100
                     if not vis["noBlack"]:

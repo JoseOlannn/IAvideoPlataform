@@ -3,7 +3,7 @@ import path from "node:path";
 import { getSupabaseServerClient } from "./server";
 
 export const DEFAULT_STORAGE_BUCKET =
-  process.env.SUPABASE_STORAGE_BUCKET || "iavideo-assets";
+  process.env.SUPABASE_STORAGE_BUCKET?.trim() || "iavideo-media";
 
 export function isSupabaseStorageConfigured(): boolean {
   return Boolean(process.env.SUPABASE_STORAGE_BUCKET?.trim());
@@ -59,7 +59,7 @@ export async function deleteProjectStorageFiles(
   slug: string,
   bucketOverride?: string
 ): Promise<{ bucket: string; removedCount: number; warning?: string }> {
-  const bucket = (bucketOverride && bucketOverride.trim()) || "iavideo-media";
+  const bucket = (bucketOverride && bucketOverride.trim()) || DEFAULT_STORAGE_BUCKET;
   try {
     const supabase = getSupabaseServerClient();
     const prefix = `proyectos/${slug}`;

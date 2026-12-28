@@ -1072,6 +1072,24 @@ def synth_sfx(kind: str, pan: float = 0.0, pitch_factor: float = 1.0, variant: i
     return resample_pitch(stereo, pitch_factor)
 
 
+def load_optional_cc0_sfx(kind: str, ffmpeg_bin: str | None) -> tuple[np.ndarray, str] | None:
+    """Busca una muestra local con licencia CC0 en public/assets-cache/audio_cc0/<sfx>.(wav|mp3)."""
+    cc0_dir = PROJECT_ROOT / "public" / "assets-cache" / "audio_cc0"
+    if not cc0_dir.is_dir() or not ffmpeg_bin:
+        return None
+    canonical = normalize_sfx(kind)
+    for ext in (".wav", ".mp3"):
+        candidate = cc0_dir / f"{canonical}{ext}"
+        if candidate.is_file() and candidate.stat().st_size > 128:
+            try:
+                data = decode_to_stereo_float(ffmpeg_bin, candidate)
+                if data.size > 0:
+                    return data, str(candidate.name)
+            except Exception:
+                pass
+    return None
+
+
 def mix_sfx(target: np.ndarray, sfx: np.ndarray, start_ms: int, gain: float) -> None:
     start_idx = max(0, int((start_ms / 1000.0) * SAMPLE_RATE))
     if start_idx >= target.shape[0]:
@@ -1224,7 +1242,15 @@ def main() -> int:
                 return
             if canon in last_sfx_at and (safe_ms - last_sfx_at[canon]) < 2400:
                 return
-        audio_ev = synth_sfx(canon, pan=pan, pitch_factor=pitch_factor, variant=variant)
+        cc0_hit = load_optional_cc0_sfx(canon, ffmpeg_bin)
+        if cc0_hit is not None:
+            raw_cc0, cc0_file = cc0_hit
+            mono_cc0 = np.mean(raw_cc0, axis=1)
+            audio_ev = resample_pitch(apply_stereo_pan(mono_cc0, pan=pan), pitch_factor)
+            sfx_source_tag = f"{source}:cc0({cc0_file})"
+        else:
+            audio_ev = synth_sfx(canon, pan=pan, pitch_factor=pitch_factor, variant=variant)
+            sfx_source_tag = source
         mix_sfx(sfx_bus, audio_ev, safe_ms, sfx_gain * gain_scale)
         sfx_events.append({
             "sfx": canon,
@@ -1232,7 +1258,7 @@ def main() -> int:
             "atMs": safe_ms,
             "pan": round(float(pan), 2),
             "pitchFactor": round(float(pitch_factor), 3),
-            "source": source,
+            "source": sfx_source_tag,
         })
         last_sfx_at[canon] = safe_ms
         last_sfx_name = canon

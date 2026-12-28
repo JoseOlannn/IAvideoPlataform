@@ -11,6 +11,7 @@ import {
 import type { MainVideoProps, SceneRecord, WordTimestamp } from "../types/video";
 import { AnimatedCaptions } from "./components/AnimatedCaptions";
 import { ColorGradeLayer } from "./components/ColorGradeLayer";
+import { ComicPanelLayer } from "./components/ComicPanelLayer";
 import { InteractiveWorldLayer } from "./components/InteractiveWorldLayer";
 import { PodcastVisualizer } from "./components/PodcastVisualizer";
 import { getVisualStyleFilter, VisualStyleLayer } from "./components/VisualStyleLayer";
@@ -22,7 +23,10 @@ import { PropsLibrary } from "./components/PropsLibrary";
 import { SceneEnvironment } from "./components/SceneEnvironment";
 import { SpeechBubble } from "./components/SpeechBubble";
 import { StickCharacter } from "./components/StickCharacter";
+import { StoryWidgets } from "./components/StoryWidgets";
 import { TopBanner } from "./components/TopBanner";
+import { isStage3DBackground } from "./three/DioramaSets3D";
+import { Stage3D } from "./three/Stage3D";
 import { computeCharacterRigPose } from "../lib/animation/ikRig.mjs";
 import { evaluateSceneInteractions } from "../lib/animation/interactions.mjs";
 import { getLayoutMetrics } from "./formats";
@@ -167,6 +171,63 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
     };
   }
 
+  if (isStage3DBackground(scene.background_id)) {
+    return (
+      <AbsoluteFill
+        style={{
+          opacity: isFlashWhite ? 1 : t,
+          transform: layerTransform,
+        }}
+      >
+        <Stage3D
+          backgroundId={scene.background_id}
+          cameraMotion={scene.camera_motion}
+          sceneFrame={localFrame}
+          sceneDurationFrames={sceneDurationFrames}
+          characters={characters}
+          isAnyWordActive={isAnyWordActive}
+          activeWord={activeWordObj?.word ?? null}
+          wordProgress={activeWordProgress}
+        />
+
+        <StoryWidgets
+          widget={scene.story_widget}
+          sceneFrame={localFrame}
+          sceneDurationFrames={sceneDurationFrames}
+        />
+
+        <SpeechBubble
+          text={scene.speech_bubble}
+          anchorX={bubbleAnchor?.x ?? 50}
+          anchorY={bubbleAnchor?.y ?? 64}
+          sceneFrame={localFrame}
+          bubbleStyle={scene.bubble_style}
+        />
+
+        <TopBanner
+          text={scene.banner_text}
+          sceneFrame={localFrame}
+          sceneDurationFrames={sceneDurationFrames}
+          bannerStyle={scene.banner_style}
+        />
+
+        <ColorGradeLayer grade={scene.color_grade} />
+
+        <ComicPanelLayer spec={scene.comic_panel} sceneFrame={localFrame} />
+
+        {flashOpacity > 0 ? (
+          <AbsoluteFill
+            style={{
+              backgroundColor: "#FFFFFF",
+              opacity: flashOpacity,
+              pointerEvents: "none",
+            }}
+          />
+        ) : null}
+      </AbsoluteFill>
+    );
+  }
+
   return (
     <AbsoluteFill
       style={{
@@ -268,6 +329,7 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
           anchorX={bubbleAnchor?.x ?? 50}
           anchorY={bubbleAnchor?.y ?? 72}
           sceneFrame={localFrame}
+          bubbleStyle={scene.bubble_style}
         />
       </SceneEnvironment>
 
