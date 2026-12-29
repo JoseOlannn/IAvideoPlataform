@@ -31,6 +31,9 @@ from typing import Any
 
 import numpy as np
 
+from audio.mastering import apply_contextual_room_reverb, infer_room_reverb
+from audio.music_composer import compose_genre_bed, map_mood_to_family
+
 SAMPLE_RATE = 44100
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -1270,8 +1273,17 @@ def main() -> int:
     music_curve = timeline_data.get("musicCurve") if timeline_data else None
     music_resolution = str(timeline_data.get("musicResolution", "warm_fade")) if timeline_data else "warm_fade"
 
-    # 1. Música estéreo procedural evolutiva (9 géneros, 3 stems)
-    music_raw, music_evo_delta_db = build_music_with_cues(n_samples, chosen_mood, music_cues, music_curve)
+    # 1. Música estéreo procedural diferenciada por familia de género (6.0 — darbuka/modal, noir piano, marimba ciencia, documental)
+    if chosen_mood == "none":
+        music_raw = np.zeros((n_samples, 2), dtype=np.float32)
+        music_family = "none"
+        music_evo_delta_db = 0.0
+    else:
+        music_raw, music_family = compose_genre_bed(n_samples, chosen_mood)
+        half = max(1, n_samples // 2)
+        e_start = rms_db(music_raw[:half])
+        e_end = rms_db(music_raw[half:])
+        music_evo_delta_db = round(abs(e_end - e_start), 1)
     music = music_raw * (10.0 ** (args.music_db / 20.0))
 
     # 2. Sidechain ducking guiado por envolvente de narración
@@ -1503,6 +1515,7 @@ def main() -> int:
         "engineVersion": "audiovisual-2.0",
         "checkedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "musicMood": chosen_mood,
+        "musicFamily": music_family,
         "musicResolution": music_resolution,
         "musicEvolutionDeltaDb": music_evo_delta_db,
         "ambientBed": ambient_name,

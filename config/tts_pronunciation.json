@@ -1,0 +1,17 @@
+{
+  "version": "tts-pronunciation-1.0",
+  "description": "Diccionario fonético opcional para Edge TTS. El texto visible en subtítulos permanece intacto.",
+  "rules": {
+    "Hemiunu": "Hemiúnu",
+    "Guiza": "Guíza",
+    "Giza": "Guíza",
+    "Vitruvio": "Vitrúvio",
+    "Schwarzschild": "Shvárschild",
+    "Arquimedes": "Arquímedes",
+    "specus": "espécus",
+    "groma": "gróma",
+    "shendyt": "shéndit",
+    "usekh": "uséj",
+    "nemes": "némes"
+  }
+}

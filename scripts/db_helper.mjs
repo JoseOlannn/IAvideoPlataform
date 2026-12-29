@@ -342,6 +342,14 @@ async function cmdReplaceScenes(flags) {
       orbit_drift: "pan_left",
       push_in_lento: "zoom_in",
       shake_suave: "zoom_in",
+      dolly_track: "pan_right",
+      orbit_hero: "pan_left",
+      crane_up: "zoom_in",
+      crane_down: "zoom_out",
+      dolly_in: "zoom_in",
+      tracking: "pan_right",
+      tilt_up: "zoom_in",
+      tilt_down: "zoom_out",
     };
     const fxMap = {
       film_grain: "none",

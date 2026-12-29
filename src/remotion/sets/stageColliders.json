@@ -1,0 +1,199 @@
+{
+  "version": "stage-colliders-6.0",
+  "defaultSafetyMargin": 0.45,
+  "actorHalfWidth": 0.3,
+  "sets": {
+    "stage3d_egypt_pyramid_site": {
+      "childrenOffsetZ": 0.55,
+      "pyramidPos": [-0.25, 0, -9.6],
+      "pyramidBaseSize": 8.4,
+      "rampPos": [2.15, 0.85, -4.3],
+      "safeZones": [
+        { "minX": -2.4, "maxX": 2.4, "minZ": -0.25, "maxZ": 2.1 }
+      ],
+      "obstacles": [
+        { "id": "great_pyramid", "minX": -6.2, "maxX": 5.7, "minY": 0, "maxY": 7.6, "minZ": -15.6, "maxZ": -3.66, "blocksSightline": true },
+        { "id": "construction_ramp", "minX": 0.3, "maxX": 4.2, "minY": 0, "maxY": 2.6, "minZ": -7.1, "maxZ": -1.5, "blocksSightline": true },
+        { "id": "palm_left", "minX": -3.85, "maxX": -2.85, "minY": 0, "maxY": 4.2, "minZ": -3.0, "maxZ": -2.0, "blocksSightline": false },
+        { "id": "palm_right", "minX": 3.05, "maxX": 4.05, "minY": 0, "maxY": 4.2, "minZ": -4.4, "maxZ": -3.4, "blocksSightline": false }
+      ],
+      "heroProps": []
+    },
+    "stage3d_egypt_quarry_workshop": {
+      "childrenOffsetZ": 0.35,
+      "papyrusTablePos": [2.45, 0, -2.1],
+      "safeZones": [
+        { "minX": -2.2, "maxX": 2.2, "minZ": -0.4, "maxZ": 1.85 }
+      ],
+      "obstacles": [
+        { "id": "quarry_terrace", "minX": -6.3, "maxX": 6.3, "minY": 0, "maxY": 2.2, "minZ": -5.4, "maxZ": -3.55, "blocksSightline": true },
+        { "id": "papyrus_table", "minX": 1.75, "maxX": 3.15, "minY": 0, "maxY": 1.0, "minZ": -2.6, "maxZ": -1.6, "blocksSightline": false },
+        { "id": "foreground_rubble_left", "minX": -2.6, "maxX": -1.45, "minY": 0, "maxY": 0.55, "minZ": 1.65, "maxZ": 2.45, "blocksSightline": false },
+        { "id": "water_jar_right", "minX": 1.65, "maxX": 2.25, "minY": 0, "maxY": 0.65, "minZ": 1.65, "maxZ": 2.25, "blocksSightline": false }
+      ],
+      "heroProps": [
+        { "id": "compass-north-1", "x": 0, "y": 0.18, "z": -0.5 }
+      ]
+    },
+    "stage3d_egypt_palace_hall": {
+      "childrenOffsetZ": 0.45,
+      "planTablePos": [0, 0, -2.1],
+      "safeZones": [
+        { "minX": -2.2, "maxX": 2.2, "minZ": -0.55, "maxZ": 1.9 }
+      ],
+      "obstacles": [
+        { "id": "back_wall", "minX": -7.2, "maxX": 7.2, "minY": 0, "maxY": 7.5, "minZ": -4.2, "maxZ": -3.8, "blocksSightline": true },
+        { "id": "column_left", "minX": -3.3, "maxX": -2.3, "minY": 0, "maxY": 5.0, "minZ": -2.8, "maxZ": -1.8, "blocksSightline": true },
+        { "id": "column_right", "minX": 2.3, "maxX": 3.3, "minY": 0, "maxY": 5.0, "minZ": -2.8, "maxZ": -1.8, "blocksSightline": true },
+        { "id": "brazier_left", "minX": -2.35, "maxX": -1.55, "minY": 0, "maxY": 1.6, "minZ": -2.0, "maxZ": -1.2, "blocksSightline": false },
+        { "id": "brazier_right", "minX": 1.55, "maxX": 2.35, "minY": 0, "maxY": 1.6, "minZ": -2.0, "maxZ": -1.2, "blocksSightline": false },
+        { "id": "sandstone_table", "minX": -0.8, "maxX": 0.8, "minY": 0, "maxY": 1.0, "minZ": -2.65, "maxZ": -1.55, "blocksSightline": false }
+      ],
+      "heroProps": []
+    },
+    "stage3d_noir_rainy_alley": {
+      "childrenOffsetZ": 0.35,
+      "safeZones": [
+        { "minX": -2.1, "maxX": 2.1, "minZ": -0.6, "maxZ": 2.0 }
+      ],
+      "obstacles": [
+        { "id": "wall_left", "minX": -3.8, "maxX": -2.8, "minY": 0, "maxY": 6.8, "minZ": -7.5, "maxZ": 4.5, "blocksSightline": true },
+        { "id": "wall_right", "minX": 2.8, "maxX": 3.8, "minY": 0, "maxY": 6.8, "minZ": -7.5, "maxZ": 4.5, "blocksSightline": true },
+        { "id": "back_facade", "minX": -3.6, "maxX": 3.6, "minY": 0, "maxY": 6.8, "minZ": -3.8, "maxZ": -3.2, "blocksSightline": true }
+      ],
+      "heroProps": []
+    },
+    "stage3d_noir_archive_room": {
+      "childrenOffsetZ": 0.25,
+      "safeZones": [
+        { "minX": -2.2, "maxX": 2.2, "minZ": -0.8, "maxZ": 1.9 }
+      ],
+      "obstacles": [
+        { "id": "archive_back_wall", "minX": -6.2, "maxX": 6.2, "minY": 0, "maxY": 7.0, "minZ": -3.2, "maxZ": -2.8, "blocksSightline": true }
+      ],
+      "heroProps": [
+        { "id": "gear-hero", "x": 0, "y": 1.3, "z": -0.6 }
+      ]
+    },
+    "stage3d_noir_corridor": {
+      "childrenOffsetZ": 0.3,
+      "safeZones": [
+        { "minX": -1.55, "maxX": 1.55, "minZ": -2.0, "maxZ": 1.9 }
+      ],
+      "obstacles": [
+        { "id": "arch_left", "minX": -3.0, "maxX": -2.1, "minY": 0, "maxY": 5.2, "minZ": -9.0, "maxZ": -1.0, "blocksSightline": true },
+        { "id": "arch_right", "minX": 2.1, "maxX": 3.0, "minY": 0, "maxY": 5.2, "minZ": -9.0, "maxZ": -1.0, "blocksSightline": true },
+        { "id": "end_door", "minX": -1.2, "maxX": 1.2, "minY": 0, "maxY": 3.2, "minZ": -9.4, "maxZ": -8.9, "blocksSightline": true }
+      ],
+      "heroProps": []
+    },
+    "stage3d_edu_physics_lab": {
+      "childrenOffsetZ": 0.55,
+      "leverPos": [0, 0, -1.6],
+      "safeZones": [
+        { "minX": -2.2, "maxX": 2.2, "minZ": -0.25, "maxZ": 2.0 }
+      ],
+      "obstacles": [
+        { "id": "lab_back_wall", "minX": -7.2, "maxX": 7.2, "minY": 0, "maxY": 6.8, "minZ": -3.4, "maxZ": -3.0, "blocksSightline": true },
+        { "id": "lever_fulcrum", "minX": -1.85, "maxX": 1.85, "minY": 0, "maxY": 1.4, "minZ": -1.95, "maxZ": -1.25, "blocksSightline": false }
+      ],
+      "heroProps": [
+        { "id": "physics-board", "x": 0, "y": 3.25, "z": -2.96 }
+      ]
+    },
+    "stage3d_edu_hologram_stage": {
+      "childrenOffsetZ": 1.1,
+      "safeZones": [
+        { "minX": -2.2, "maxX": 2.2, "minZ": 0.4, "maxZ": 2.3 }
+      ],
+      "obstacles": [
+        { "id": "holo_lever_pedestal", "minX": -2.3, "maxX": 2.3, "minY": 0, "maxY": 2.2, "minZ": -1.05, "maxZ": 0.05, "blocksSightline": false }
+      ],
+      "heroProps": [
+        { "id": "holo-lever", "x": -0.35, "y": 1.12, "z": -0.4 }
+      ]
+    },
+    "stage3d_edu_workshop_studio": {
+      "childrenOffsetZ": 0.25,
+      "workbenchPos": [0, 0, -2.0],
+      "safeZones": [
+        { "minX": -2.2, "maxX": 2.2, "minZ": -0.5, "maxZ": 1.9 }
+      ],
+      "obstacles": [
+        { "id": "workshop_wall", "minX": -7.2, "maxX": 7.2, "minY": 0, "maxY": 7.2, "minZ": -3.4, "maxZ": -3.0, "blocksSightline": true },
+        { "id": "workbench", "minX": -1.75, "maxX": 1.75, "minY": 0, "maxY": 1.35, "minZ": -2.55, "maxZ": -1.45, "blocksSightline": false }
+      ],
+      "heroProps": []
+    },
+    "stage3d_lab_tech": {
+      "childrenOffsetZ": 0.35,
+      "safeZones": [
+        { "minX": -2.2, "maxX": 2.2, "minZ": -0.4, "maxZ": 1.9 }
+      ],
+      "obstacles": [
+        { "id": "lab_console_back", "minX": -5.0, "maxX": 5.0, "minY": 0, "maxY": 4.2, "minZ": -3.5, "maxZ": -2.6, "blocksSightline": true }
+      ],
+      "heroProps": [
+        { "id": "gear-edu", "x": 0, "y": 1.2, "z": -0.4 }
+      ]
+    },
+    "stage3d_modular_ancient_roman": {
+      "childrenOffsetZ": 0.45,
+      "safeZones": [
+        { "minX": -2.4, "maxX": 2.4, "minZ": -0.4, "maxZ": 2.0 }
+      ],
+      "obstacles": [
+        { "id": "aqueduct_bridge", "minX": -8.0, "maxX": 8.0, "minY": 0, "maxY": 6.4, "minZ": -5.6, "maxZ": -3.2, "blocksSightline": true },
+        { "id": "stone_bench_left", "minX": -3.6, "maxX": -2.5, "minY": 0, "maxY": 0.9, "minZ": -1.8, "maxZ": -0.9, "blocksSightline": false },
+        { "id": "survey_tripod_right", "minX": 2.45, "maxX": 3.3, "minY": 0, "maxY": 1.9, "minZ": -1.8, "maxZ": -0.9, "blocksSightline": false }
+      ],
+      "heroProps": [
+        { "id": "aqueduct-channel", "x": 0, "y": 4.2, "z": -4.4 }
+      ]
+    },
+    "stage3d_modular_space_cosmos": {
+      "childrenOffsetZ": 0.5,
+      "safeZones": [
+        { "minX": -2.2, "maxX": 2.2, "minZ": -0.2, "maxZ": 2.0 }
+      ],
+      "obstacles": [
+        { "id": "black_hole_core", "minX": -2.6, "maxX": 2.6, "minY": 0.5, "maxY": 5.8, "minZ": -7.8, "maxZ": -3.6, "blocksSightline": true }
+      ],
+      "heroProps": [
+        { "id": "accretion-disk", "x": 0, "y": 3.1, "z": -5.6 }
+      ]
+    },
+    "stage3d_modular_historical_plaza": {
+      "childrenOffsetZ": 0.45,
+      "safeZones": [
+        { "minX": -2.3, "maxX": 2.3, "minZ": -0.35, "maxZ": 2.0 }
+      ],
+      "obstacles": [
+        { "id": "plaza_monument", "minX": -3.8, "maxX": 3.8, "minY": 0, "maxY": 5.4, "minZ": -5.6, "maxZ": -3.1, "blocksSightline": true }
+      ],
+      "heroProps": []
+    },
+    "stage3d_modular_science_observatory": {
+      "childrenOffsetZ": 0.45,
+      "safeZones": [
+        { "minX": -2.2, "maxX": 2.2, "minZ": -0.35, "maxZ": 2.0 }
+      ],
+      "obstacles": [
+        { "id": "observatory_console", "minX": -2.2, "maxX": 2.2, "minY": 0, "maxY": 1.3, "minZ": -2.6, "maxZ": -1.6, "blocksSightline": false },
+        { "id": "dome_wall", "minX": -7.0, "maxX": 7.0, "minY": 0, "maxY": 7.0, "minZ": -5.2, "maxZ": -4.6, "blocksSightline": true }
+      ],
+      "heroProps": []
+    },
+    "stage3d_modular_stone_quarry": {
+      "childrenOffsetZ": 0.45,
+      "safeZones": [
+        { "minX": -2.3, "maxX": 2.3, "minZ": -0.4, "maxZ": 2.0 }
+      ],
+      "obstacles": [
+        { "id": "quarry_wall", "minX": -7.5, "maxX": 7.5, "minY": 0, "maxY": 4.2, "minZ": -6.0, "maxZ": -3.6, "blocksSightline": true },
+        { "id": "stone_arch_crane", "minX": 2.35, "maxX": 3.45, "minY": 0, "maxY": 3.8, "minZ": -2.6, "maxZ": -1.5, "blocksSightline": false }
+      ],
+      "heroProps": []
+    }
+  }
+}

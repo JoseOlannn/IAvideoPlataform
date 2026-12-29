@@ -28,8 +28,10 @@ import { AudioMemory, computeProjectAudioDiversity } from "../src/lib/audiovisua
 import { buildAudioTimeline } from "../src/lib/audiovisual/audioStorytelling.mjs";
 import { buildCreativeBrief } from "../src/lib/creative/brief.mjs";
 import { forgeCharacterBlueprints } from "../src/lib/character/characterForge.mjs";
+import { applyUniversalCrowdScaleRule, solveScenePlacements } from "../src/lib/director/autoPlacementSolver.mjs";
 import { loadStoryMemory, saveStoryMemory } from "../src/lib/creative/storyMemory.mjs";
 import { directVideoProduction } from "../src/lib/director/creativeDirector.mjs";
+import { generateScenesFromScriptAndTimestamps } from "../src/lib/director/visualSceneDirector.mjs";
 import { buildPublishingPackage } from "../src/lib/pipeline/core.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -360,14 +362,51 @@ export function runFactoryPipeline(flags) {
     appendCostEntry(costsPath, slug, "voice", `edge-tts:${voiceId}`, 1, 0, false);
   });
 
-  // 4. Storyboard compile & validate
+  // 4. Storyboard compile, auto-generation (Story-to-Action 6.0), Auto-Placement Solver & validate
   execStage("storyboard", () => {
     if (fs.existsSync(compactPath)) {
       runSubprocess("node", ["scripts/compile_storyboard.mjs", "--slug", slug], "Compilar storyboard compacto");
     }
+    const ts = readJsonIfExists(tsPath, { durationMs: 30000, words: [] });
     if (!fs.existsSync(scenesPath)) {
-      throw new Error(`No existe ${scenesPath} ni ${compactPath}`);
+      console.log("✨ Generando escenas automáticamente con Story-to-Action Engine 6.0...");
+      const autoScenes = generateScenesFromScriptAndTimestamps({
+        slug,
+        topic,
+        genre,
+        scriptText,
+        words: ts.words || [],
+        durationMs: Number(ts.durationMs || 30000),
+        maxSceneMs: 3350,
+      });
+      fs.writeFileSync(scenesPath, JSON.stringify(autoScenes, null, 2), "utf8");
     }
+
+    // Estandarización universal: Auto-Placement Solver + Crowd Scale Rule SIEMPRE en producción y pruebas
+    const rawScenes = readJsonIfExists(scenesPath, []);
+    const crowdScenes = applyUniversalCrowdScaleRule(rawScenes);
+    const { scenes: solvedScenes, totalAdjustments } = solveScenePlacements(crowdScenes);
+    if (totalAdjustments > 0) {
+      console.log(`🛡 Auto-Placement Solver reubicó ${totalAdjustments} posición(es) de actor fuera de obstáculos.`);
+    }
+    fs.writeFileSync(scenesPath, JSON.stringify(solvedScenes, null, 2), "utf8");
+
+    // Asegurar character_blueprints.json consistente con TODOS los actores finales de scenes.json
+    const bible = readJsonIfExists(biblePath, {});
+    const blueprints = forgeCharacterBlueprints({
+      slug,
+      genre,
+      topic,
+      cast: bible.cast || [],
+      scenes: solvedScenes,
+    });
+    fs.writeFileSync(path.join(dir, "character_blueprints.json"), JSON.stringify(blueprints, null, 2), "utf8");
+
+    const projCfgPath = path.join(dir, "project_config.json");
+    if (!fs.existsSync(projCfgPath)) {
+      fs.writeFileSync(projCfgPath, JSON.stringify({ slug, title, topic, genre, format, aspectRatio }, null, 2), "utf8");
+    }
+
     if (!allow3dFallback) {
       const profile = cfg.editProfile || (format === "long" ? "story" : "short");
       const rc = runSubprocess(
@@ -380,7 +419,7 @@ export function runFactoryPipeline(flags) {
         console.log("⚠ Validación reportó observaciones; revisa validate_scenes.mjs si afecta el estilo 3D.");
       }
     }
-    appendCostEntry(costsPath, slug, "storyboard", "local-validator", 1, 0, false);
+    appendCostEntry(costsPath, slug, "storyboard", "local-story-to-action-6.0", 1, 0, false);
   });
 
   // 5. Audio Timeline (Audio Storytelling)

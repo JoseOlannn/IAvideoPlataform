@@ -1,16 +1,17 @@
-# IAvideoPlataform 5.0 — Estudio Cinematográfico Autónomo ($0 en APIs)
+# IAvideoPlataform 6.0 — Estudio de Animación IA Estandarizado ($0 en APIs)
 
-Plataforma full-stack para producir, revisar, auditar con **QC bloqueante de 4 capas (`qc_narrative_visual.py` v4)** + **QC técnico de 7 ejes** y preparar para distribución videos verticales (**`9:16` · `1080×1920` · `30 fps` nativo `social_1080p`**), horizontales (`16:9`) y cuadrados (`1:1`), combinando **AI Character Forge (personajes 3D paramétricos con rostro UV y lip-sync real)**, **dioramas 3D de 3 capas**, **documental 3D**, **narración en español (`edge-tts`)**, **música y SFX procedurales con reverb de sala contextual** y **control de calidad real con FFprobe/PIL** — todo con **costo $0.00 en APIs externas**.
+Plataforma full-stack para producir, revisar, auditar con **QC bloqueante v6.0 (4 capas + colisiones compartidas + calidad artística)** + **QC técnico de 7 ejes** y preparar para distribución videos verticales (**`9:16` · `1080×1920` · `30 fps` nativo `social_1080p`**), horizontales (`16:9`) y cuadrados (`1:1`), combinando **AI Character Forge 6.0 (`ModularActor3D` orgánico)**, **escenarios modulares (`src/remotion/sets/` + `stageColliders.json`)**, **Story-to-Action Engine**, **Auto-Placement Solver**, **`TopBanner` sin parpadeo**, **normalización fonética para Edge TTS**, **música procedural diferenciada por género** y **reverb de sala contextual** — todo con **costo $0.00 en APIs externas**.
 
 - **Producción (Vercel):** https://iavideo-plataform.vercel.app/
 - **Repositorio:** https://github.com/JoseOlannn/IAvideoPlataform
-- **Contrato visual y audiovisual 5.0:** [STYLE.md](STYLE.md)
+- **Contrato visual y audiovisual 6.0:** [STYLE.md](STYLE.md)
+- **Informe 6.0 (Estandarización Total + Prueba Ciega):** [docs/INFORME_6_0_STUDIO_ESTANDARIZADO.md](docs/INFORME_6_0_STUDIO_ESTANDARIZADO.md)
 - **Informe AI Character Forge 5.0:** [docs/INFORME_5_0_CHARACTER_FORGE.md](docs/INFORME_5_0_CHARACTER_FORGE.md)
 - **Manual operativo detallado:** [docs/GUIA_COMPLETA_OPERACION.md](docs/GUIA_COMPLETA_OPERACION.md)
 - **Auditoría y Matriz 4.0:** [docs/AUDIT_4_0.md](docs/AUDIT_4_0.md)
 - **Guía de Thumbnail & Cover Studio:** [docs/THUMBNAIL_STUDIO_GUIDE.md](docs/THUMBNAIL_STUDIO_GUIDE.md)
 
-> **Novedades 5.0 (AI Character Forge):** personajes 3D paramétricos fieles a época y género (`src/lib/character/characterForge.mjs` + `ModularActor3D.tsx`), rostro UV `512×512` con lip-sync real por visemas en español, **modelos KayKit RPG restringidos estrictamente a `fantasy`**, `ContinuityMemory` (`cinematicDirector.mjs`), reverb contextual procedural (`audio_engine.py --room-reverb`), perfil nativo **`social_1080p`** (`src/lib/video/exportProfiles.mjs`) y **QC bloqueante de 4 capas v4**.
+> **Novedades 6.0 / v5.1 (Estandarización Total · Cero Hardcoding):** escenarios refactorizados en `src/remotion/sets/` con fuente única de colisiones (`stageColliders.json`), `Auto-Placement Solver`, `ModularActor3D` orgánico (`LatheGeometry`, cuello/hombros continuos, manos/sandalias esculpidas, lip-sync `+35 %`), `LivingExtra3D`, continuidad sin parpadeo en `TopBanner`, pronunciación fonética (`config/tts_pronunciation.json`), `scripts/audio/` modular con música diferenciada por familia (`historical_ancient`, `noir_thriller`, `science_edu`, `documentary`), registro de **7 dominios** de proveedores y **QC v6.0** validado con prueba ciega autónoma (`ciega-acueductos-romanos`).
 
 ---
 

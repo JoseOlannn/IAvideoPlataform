@@ -25,7 +25,11 @@ export type CameraMotion =
   | "tracking"
   | "dolly_in"
   | "tilt_up"
-  | "tilt_down";
+  | "tilt_down"
+  | "crane_up"
+  | "crane_down"
+  | "dolly_track"
+  | "orbit_hero";
 
 export type SceneTransition =
   | "cut"
@@ -224,6 +228,8 @@ export type CharacterBodyType =
 export type CharacterEra =
   | "historical_egypt"
   | "historical_greece"
+  | "ancient_roman"
+  | "space_cosmos"
   | "noir_1940s"
   | "modern_lab"
   | "contemporary"
@@ -811,6 +817,7 @@ export type SceneRecord = {
   render_mode?: RenderMode;
   genre?: string;
   era?: CharacterEra;
+  crowd_count?: number;
   scene_actions?: SceneActionSpec[];
   interactive_props_3d?: InteractiveProp3DSpec[];
 };

@@ -30,6 +30,7 @@ type Stage3DProps = {
   interactiveProps3d?: InteractiveProp3DSpec[];
   sceneActions?: SceneActionSpec[];
   genre?: string;
+  crowdCount?: number;
 };
 
 const CameraRig3D: React.FC<{
@@ -190,6 +191,24 @@ const CameraRig3D: React.FC<{
     case "whip_pan":
       cx += (1 - Math.min(1, p * 3.0)) * 2.6;
       break;
+    case "crane_up":
+      cy += -0.6 + ease * 2.25;
+      cz += ease * 1.1;
+      ly += ease * 0.6;
+      break;
+    case "crane_down":
+      cy += 2.0 - ease * 1.9;
+      cz -= ease * 0.8;
+      break;
+    case "dolly_track":
+      cx += -1.1 + ease * 2.2;
+      cz -= ease * 1.2;
+      lx += -0.3 + ease * 0.6;
+      break;
+    case "orbit_hero":
+      cx += Math.sin(ease * Math.PI * 0.65 - 0.55) * 2.1;
+      cz = 6.5 - Math.cos(ease * Math.PI * 0.65 - 0.55) * 0.6;
+      break;
     default:
       cz -= ease * 0.45;
       break;
@@ -218,6 +237,7 @@ export const Stage3D: React.FC<Stage3DProps> = ({
   interactiveProps3d,
   sceneActions,
   genre,
+  crowdCount,
 }) => {
   const { width, height } = useVideoConfig();
   const hasExplicitSpeaker = characters.some((c) => c.speaking === true);
@@ -262,6 +282,7 @@ export const Stage3D: React.FC<Stage3DProps> = ({
         sceneFrame={sceneFrame}
         sceneDurationFrames={sceneDurationFrames}
         interactiveProps3d={interactiveProps3d}
+        crowdCount={crowdCount}
       >
         {characters.map((ch, idx) => {
           const isSpeaking =

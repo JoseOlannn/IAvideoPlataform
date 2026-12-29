@@ -354,41 +354,41 @@ function buildFaceUvTexture(opts: {
       ctx.fill();
     }
 
-    // Boca con estados REALES de lip-sync (closed / narrow_f / smile_e / round_o / wide_a)
-    const mouthY = 304;
+    // Boca con estados REALES de lip-sync (+35% rango visual legible en móvil)
+    const mouthY = 306;
     const activeViseme = opts.isSpeaking ? opts.viseme : "closed";
     ctx.save();
     ctx.translate(cx, mouthY);
     if (activeViseme === "wide_a") {
-      ctx.fillStyle = "#4C1D24";
+      ctx.fillStyle = "#3F1219";
       ctx.beginPath();
-      ctx.ellipse(0, 2, 16, 12.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 3, 21.5, 16.5, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "#F8FAFC";
-      ctx.fillRect(-10, -7, 20, 4.5);
+      ctx.fillRect(-13, -9, 26, 5.5);
       ctx.fillStyle = "#E11D48";
       ctx.beginPath();
-      ctx.ellipse(0, 9.5, 9, 4.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 12.5, 12, 5.4, 0, 0, Math.PI * 2);
       ctx.fill();
     } else if (activeViseme === "round_o") {
-      ctx.fillStyle = "#4C1D24";
+      ctx.fillStyle = "#3F1219";
       ctx.beginPath();
-      ctx.ellipse(0, 2, 9.5, 11.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 3, 12.8, 15.2, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = opts.isFemale ? "#9F1239" : "#7C2D12";
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 3.2;
       ctx.stroke();
     } else if (activeViseme === "smile_e") {
-      ctx.fillStyle = "#4C1D24";
+      ctx.fillStyle = "#3F1219";
       ctx.beginPath();
-      ctx.ellipse(0, 1, 18, 7.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 2, 23, 9.8, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "#F8FAFC";
-      ctx.fillRect(-13, -4, 26, 4.2);
+      ctx.fillRect(-17, -5.5, 34, 5.2);
     } else if (activeViseme === "narrow_f") {
       ctx.fillStyle = "#5B232B";
       ctx.beginPath();
-      ctx.ellipse(0, 1, 13.5, 4.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 2, 17, 6.2, 0, 0, Math.PI * 2);
       ctx.fill();
     } else {
       ctx.strokeStyle = opts.isFemale ? "#9F1239" : "#6B3322";
@@ -925,8 +925,25 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
     blueprint.garmentTop === "long_overcoat" ||
     blueprint.garmentTop === "lab_coat";
   const isSkirtGarment =
-    blueprint.garmentBottom === "shendyt" || blueprint.garmentBottom === "greek_chiton";
+    blueprint.garmentBottom === "shendyt" ||
+    blueprint.garmentBottom === "greek_chiton" ||
+    blueprint.garmentBottom === "roman_tunic";
   const hasGlasses = blueprint.accessories.includes("glasses") || character.accessory === "glasses";
+
+  // Geometría orgánica de torso (LatheGeometry esculpida por bodyType — adiós cilindro rígido)
+  const torsoGeo = useMemo(() => {
+    const pts = [
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(metrics.hipR * 0.96, 0.04),
+      new THREE.Vector2(metrics.waistR * 0.98, torsoLen * 0.34),
+      new THREE.Vector2(metrics.chestR * 1.12, torsoLen * 0.72),
+      new THREE.Vector2(metrics.chestR * 1.04, torsoLen * 0.92),
+      new THREE.Vector2(0.135, torsoLen),
+      new THREE.Vector2(0.0, torsoLen),
+    ];
+    return new THREE.LatheGeometry(pts, 20);
+  }, [metrics.hipR, metrics.waistR, metrics.chestR, torsoLen]);
+  useEffect(() => () => torsoGeo.dispose(), [torsoGeo]);
 
   const torsoMatColor = isBareTorso ? skinColor : "#FFFFFF";
   const legColor = isSkirtGarment || blueprint.footwear === "sandals"
@@ -970,11 +987,23 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
               <capsuleGeometry args={[0.072, lowerLegLen * 0.56, 6, 10]} />
               <meshStandardMaterial color={legColor} roughness={0.76} />
             </mesh>
-            {/* Pie / calzado */}
-            <mesh position={[0, -lowerLegLen - 0.02, 0.06]} castShadow receiveShadow={false}>
-              <boxGeometry args={[0.135, 0.085, 0.25]} />
-              <meshStandardMaterial color={shoeColor} roughness={0.68} />
-            </mesh>
+            {/* Pie / calzado esculpido con volumen real (suela + puntera redondeada + correa en sandalias) */}
+            <group position={[0, -lowerLegLen - 0.02, 0.04]}>
+              <mesh position={[0, -0.025, 0.015]} castShadow receiveShadow={false}>
+                <boxGeometry args={[0.14, 0.036, 0.24]} />
+                <meshStandardMaterial color={shoeColor} roughness={0.78} />
+              </mesh>
+              <mesh position={[0, 0.008, 0.075]} scale={[1.0, 0.65, 1.15]} castShadow receiveShadow={false}>
+                <sphereGeometry args={[0.07, 10, 8]} />
+                <meshStandardMaterial color={blueprint.footwear === "sandals" ? skinColor : shoeColor} roughness={blueprint.footwear === "sandals" ? 0.56 : 0.62} />
+              </mesh>
+              {blueprint.footwear === "sandals" ? (
+                <mesh position={[0, 0.022, 0.045]} rotation={[0.15, 0, Math.PI / 2]} receiveShadow={false}>
+                  <cylinderGeometry args={[0.018, 0.018, 0.145, 8]} />
+                  <meshStandardMaterial color={shoeColor} roughness={0.72} />
+                </mesh>
+              ) : null}
+            </group>
           </group>
         </group>
 
@@ -993,10 +1022,22 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
               <capsuleGeometry args={[0.072, lowerLegLen * 0.56, 6, 10]} />
               <meshStandardMaterial color={legColor} roughness={0.76} />
             </mesh>
-            <mesh position={[0, -lowerLegLen - 0.02, 0.06]} castShadow receiveShadow={false}>
-              <boxGeometry args={[0.135, 0.085, 0.25]} />
-              <meshStandardMaterial color={shoeColor} roughness={0.68} />
-            </mesh>
+            <group position={[0, -lowerLegLen - 0.02, 0.04]}>
+              <mesh position={[0, -0.025, 0.015]} castShadow receiveShadow={false}>
+                <boxGeometry args={[0.14, 0.036, 0.24]} />
+                <meshStandardMaterial color={shoeColor} roughness={0.78} />
+              </mesh>
+              <mesh position={[0, 0.008, 0.075]} scale={[1.0, 0.65, 1.15]} castShadow receiveShadow={false}>
+                <sphereGeometry args={[0.07, 10, 8]} />
+                <meshStandardMaterial color={blueprint.footwear === "sandals" ? skinColor : shoeColor} roughness={blueprint.footwear === "sandals" ? 0.56 : 0.62} />
+              </mesh>
+              {blueprint.footwear === "sandals" ? (
+                <mesh position={[0, 0.022, 0.045]} rotation={[0.15, 0, Math.PI / 2]} receiveShadow={false}>
+                  <cylinderGeometry args={[0.018, 0.018, 0.145, 8]} />
+                  <meshStandardMaterial color={shoeColor} roughness={0.72} />
+                </mesh>
+              ) : null}
+            </group>
           </group>
         </group>
 
@@ -1018,11 +1059,17 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
               <meshStandardMaterial color={blueprint.id === "hemiunu" ? trimCol : primaryCol} roughness={0.72} />
             </mesh>
           </group>
-        ) : blueprint.garmentBottom === "greek_chiton" ? (
-          <mesh position={[0, -0.22, 0]} castShadow receiveShadow={false}>
-            <cylinderGeometry args={[metrics.hipR + 0.02, metrics.hipR + 0.14, 0.56, 16]} />
-            <meshStandardMaterial color="#FFFFFF" map={fabricTex ?? undefined} roughness={0.82} />
-          </mesh>
+        ) : blueprint.garmentBottom === "greek_chiton" || blueprint.garmentBottom === "roman_tunic" ? (
+          <group>
+            <mesh position={[0, -0.22, 0]} castShadow receiveShadow={false}>
+              <cylinderGeometry args={[metrics.hipR + 0.02, metrics.hipR + 0.14, 0.52, 16]} />
+              <meshStandardMaterial color="#FFFFFF" map={fabricTex ?? undefined} roughness={0.88} />
+            </mesh>
+            <mesh position={[0, 0.04, 0]} receiveShadow={false}>
+              <cylinderGeometry args={[metrics.hipR + 0.036, metrics.hipR + 0.036, 0.07, 16]} />
+              <meshStandardMaterial color={trimCol} roughness={0.35} metalness={0.55} />
+            </mesh>
+          </group>
         ) : hasLongCoat ? (
           <mesh position={[0, -0.18, 0]} castShadow receiveShadow={false}>
             <cylinderGeometry args={[metrics.hipR + 0.035, metrics.hipR + 0.13, 0.44, 14]} />
@@ -1037,13 +1084,21 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
 
         {/* TORSO + CUELLO + CABEZA + BRAZOS */}
         <group rotation={[hipRotX, 0, 0]}>
-          {/* Torso esculpido */}
-          <mesh position={[0, torsoLen * 0.5, 0]} castShadow receiveShadow={false}>
-            <cylinderGeometry args={[metrics.chestR + 0.035, metrics.waistR, torsoLen, 16]} />
+          {/* Torso esculpido orgánico con LatheGeometry (adiós cilindro recto) */}
+          <mesh geometry={torsoGeo} castShadow receiveShadow={false}>
             <meshStandardMaterial
               color={torsoMatColor}
               map={isBareTorso ? undefined : fabricTex ?? undefined}
-              roughness={isBareTorso ? 0.62 : 0.78}
+              roughness={isBareTorso ? 0.56 : 0.88}
+              metalness={0.02}
+            />
+          </mesh>
+          {/* Puente anatómico de clavícula y hombros */}
+          <mesh position={[0, torsoLen - 0.06, 0]} scale={[1.05, 0.42, 0.72]} castShadow receiveShadow={false}>
+            <sphereGeometry args={[metrics.shoulderW * 0.94, 16, 12]} />
+            <meshStandardMaterial
+              color={isBareTorso ? skinColor : primaryCol}
+              roughness={isBareTorso ? 0.56 : 0.86}
             />
           </mesh>
 
@@ -1077,10 +1132,10 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
             </group>
           ) : null}
 
-          {blueprint.garmentTop === "greek_himation" ? (
-            <mesh position={[0.02, torsoLen * 0.55, 0]} rotation={[0.18, 0.25, -0.58]} receiveShadow={false}>
-              <torusGeometry args={[metrics.chestR + 0.045, 0.068, 8, 24]} />
-              <meshStandardMaterial color={secondaryCol} roughness={0.76} />
+          {blueprint.garmentTop === "greek_himation" || blueprint.garmentTop === "roman_tunic_toga" ? (
+            <mesh position={[0.02, torsoLen * 0.56, 0]} rotation={[0.18, 0.25, -0.58]} receiveShadow={false}>
+              <torusGeometry args={[metrics.chestR + 0.052, 0.072, 8, 24]} />
+              <meshStandardMaterial color={secondaryCol} roughness={0.86} />
             </mesh>
           ) : null}
 
@@ -1142,10 +1197,10 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
             </>
           ) : null}
 
-          {/* Cuello */}
-          <mesh position={[0, torsoLen + 0.06, 0]} castShadow receiveShadow={false}>
-            <cylinderGeometry args={[0.085, 0.1, 0.15, 12]} />
-            <meshStandardMaterial color={skinColor} roughness={0.62} />
+          {/* Cuello anatómico engrosado y suavizado (adiós cuello de palillo) */}
+          <mesh position={[0, torsoLen + 0.05, 0]} castShadow receiveShadow={false}>
+            <cylinderGeometry args={[0.118, 0.148, 0.17, 16]} />
+            <meshStandardMaterial color={skinColor} roughness={0.56} />
           </mesh>
 
           {/* CABEZA 3D con textura UV 512x512 + nariz/orejas 3D + tocado */}
@@ -1310,10 +1365,17 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
                   <meshStandardMaterial color={primaryCol} roughness={0.86} />
                 </mesh>
               ) : null}
-              <mesh position={[0, -foreArmLen, 0]} receiveShadow={false}>
-                <sphereGeometry args={[0.068, 10, 8]} />
-                <meshStandardMaterial color={skinColor} roughness={0.62} />
-              </mesh>
+              {/* Mano estilizada con palma + pulgar */}
+              <group position={[0, -foreArmLen, 0]}>
+                <mesh receiveShadow={false}>
+                  <sphereGeometry args={[0.068, 12, 10]} />
+                  <meshStandardMaterial color={skinColor} roughness={0.56} />
+                </mesh>
+                <mesh position={[0.052, 0.012, 0.032]} receiveShadow={false}>
+                  <sphereGeometry args={[0.03, 8, 6]} />
+                  <meshStandardMaterial color={skinColor} roughness={0.56} />
+                </mesh>
+              </group>
             </group>
           </group>
 
@@ -1342,10 +1404,16 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
                   <meshStandardMaterial color={primaryCol} roughness={0.86} />
                 </mesh>
               ) : null}
-              <mesh position={[0, -foreArmLen, 0]} receiveShadow={false}>
-                <sphereGeometry args={[0.068, 10, 8]} />
-                <meshStandardMaterial color={skinColor} roughness={0.62} />
-              </mesh>
+              <group position={[0, -foreArmLen, 0]}>
+                <mesh receiveShadow={false}>
+                  <sphereGeometry args={[0.068, 12, 10]} />
+                  <meshStandardMaterial color={skinColor} roughness={0.56} />
+                </mesh>
+                <mesh position={[-0.052, 0.012, 0.032]} receiveShadow={false}>
+                  <sphereGeometry args={[0.03, 8, 6]} />
+                  <meshStandardMaterial color={skinColor} roughness={0.56} />
+                </mesh>
+              </group>
             </group>
           </group>
         </group>

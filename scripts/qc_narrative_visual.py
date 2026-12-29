@@ -37,7 +37,23 @@ from PIL import Image
 from qc_video import compute_dhash64, extract_frame_rgb, find_remotion_binary, hamming_distance_hex
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+COLLIDERS_PATH = PROJECT_ROOT / "src" / "remotion" / "sets" / "stageColliders.json"
 FORBIDDEN_RPG_MODELS = {"barbarian", "rogue", "mage", "knight", "rogue_hooded"}
+
+
+def load_stage_colliders() -> dict[str, Any]:
+    if not COLLIDERS_PATH.is_file():
+        return {"defaultSafetyMargin": 0.45, "sets": {}}
+    try:
+        return json.loads(COLLIDERS_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        return {"defaultSafetyMargin": 0.45, "sets": {}}
+
+
+def actor_pct_to_world_x(pct_x: float, single: bool) -> float:
+    raw = (float(pct_x if pct_x is not None else 50.0) - 50.0) * 0.048
+    mx = 0.95 if single else 1.55
+    return max(-mx, min(mx, raw))
 
 
 def norm_text(raw: str) -> str:
@@ -135,6 +151,9 @@ def audit_scenes_json(
 
     eff_genre = str(genre or scenes[0].get("genre") or "").lower().strip()
     is_fantasy = eff_genre in ("fantasy", "fantasia", "fantasía")
+    colliders_reg = load_stage_colliders()
+    colliders_sets = colliders_reg.get("sets") or {}
+    safety_margin = float(colliders_reg.get("defaultSafetyMargin", 0.45))
 
     bgs: dict[str, int] = {}
     shots: set[str] = set()
@@ -148,6 +167,9 @@ def audit_scenes_json(
     consecutive_dups = 0
     narration_aligned = 0
     edge_clip_violations: list[str] = []
+    collision_violations: list[str] = []
+    sightline_violations: list[str] = []
+    crowd_violations: list[str] = []
     banner_num_mismatches: list[str] = []
     semantic_mismatches: list[str] = []
     narrated_obj_missing: list[str] = []
@@ -157,6 +179,7 @@ def audit_scenes_json(
     long_cuts: list[str] = []
     fact_errors: list[str] = []
     manual_actions = {"build_chisel", "haul_rope", "lift_heavy", "open_door", "inspect_flashlight"}
+    crowd_re = re.compile(r"\b(\d{2,3}(?:,\d{3})+|[5-9]\d|\d{3,}|miles|millones|cientos|multitud|ejercito|obreros|trabajadores|legiones|ciudad|romanos|equipo)\b")
     prev_key = ""
 
     bp_map = (blueprints or {}).get("characters") if isinstance(blueprints, dict) else None
@@ -209,6 +232,28 @@ def audit_scenes_json(
         }
 
         sorted_ids = ",".join(sorted(str(c.get("id") or "") for c in chars if isinstance(c, dict)))
+        set_cfg = colliders_sets.get(bg)
+        offset_z = float((set_cfg or {}).get("childrenOffsetZ", 0.0))
+        obstacles = (set_cfg or {}).get("obstacles") or []
+        single_actor = len(chars) == 1
+
+        # Regla universal de multitudes: si narra escala grande en Escena 1+, exigir crowd_count >= 6
+        sample_scale = norm_text(f"{excerpt} {sc.get('banner_text') or ''}")
+        if crowd_re.search(sample_scale) and bg in ("stage3d_egypt_pyramid_site", "stage3d_modular_ancient_roman", "stage3d_modular_historical_plaza"):
+            if int(sc.get("crowd_count") or 0) < 6:
+                crowd_violations.append(f"Escena {order}: menciona escala masiva sin crowd_count>=6")
+
+        # Línea de visión limpia hacia prop protagonista en prop_focus
+        if shot == "prop_focus" and set_cfg:
+            for hp in set_cfg.get("heroProps") or []:
+                for c in chars:
+                    if not isinstance(c, dict):
+                        continue
+                    wx = actor_pct_to_world_x(c.get("x", 50), single_actor)
+                    wz = float(c.get("z_depth", 0) or 0) + offset_z
+                    if wz > float(hp.get("z", 0)) and abs(wx - float(hp.get("x", 0))) < 0.85:
+                        sightline_violations.append(f"Escena {order}: actor '{c.get('id')}' bloquea prop '{hp.get('id')}'")
+
         for c in chars:
             if not isinstance(c, dict) or not c.get("id"):
                 continue
@@ -217,6 +262,21 @@ def audit_scenes_json(
             cx = float(c.get("x", 50) if c.get("x") is not None else 50)
             if cx < 22.0 or cx > 78.0:
                 edge_clip_violations.append(f"Escena {order}: actor '{cid}' en x={cx}")
+
+            # actor_obstacle_collision_check usando la MISMA fuente única de verdad stageColliders.json
+            if obstacles:
+                wx = actor_pct_to_world_x(cx, single_actor)
+                wz = float(c.get("z_depth", 0) or 0) + offset_z
+                for obs in obstacles:
+                    if (
+                        wx >= float(obs["minX"]) - safety_margin
+                        and wx <= float(obs["maxX"]) + safety_margin
+                        and wz >= float(obs["minZ"]) - safety_margin
+                        and wz <= float(obs["maxZ"]) + safety_margin
+                    ):
+                        collision_violations.append(
+                            f"Escena {order}: actor '{cid}' ({wx:.2f},{wz:.2f}) colisiona con '{obs['id']}'"
+                        )
 
             # Guardia estricta anti-RPG fuera de fantasy
             rig_type = str(c.get("rig_type") or "")
@@ -327,6 +387,12 @@ def audit_scenes_json(
         layer_defects["visual"].append(f"{floating_props} objeto(s) 3D flotando sin flying=true.")
     if edge_clip_violations:
         layer_defects["visual"].append(f"actor_edge_clipping_check FAIL: {'; '.join(edge_clip_violations)}")
+    if collision_violations:
+        layer_defects["visual"].append(f"actor_obstacle_collision_check FAIL: {'; '.join(collision_violations)}")
+    if sightline_violations:
+        layer_defects["visual"].append(f"prop_sightline_check FAIL: {'; '.join(sightline_violations)}")
+    if crowd_violations:
+        layer_defects["narrativeAndAudio"].append(f"crowd_scale_alignment_check FAIL: {'; '.join(crowd_violations)}")
     if rpg_violations:
         layer_defects["visual"].append(f"no_rpg_models_in_non_fantasy FAIL: {'; '.join(rpg_violations)}")
     if blueprint_violations:
@@ -365,6 +431,12 @@ def audit_scenes_json(
         "characterBlueprintsVerifiedPassed": len(blueprint_violations) == 0,
         "actorEdgeClippingCount": len(edge_clip_violations),
         "actorEdgeClippingPassed": len(edge_clip_violations) == 0,
+        "actorObstacleCollisionCount": len(collision_violations),
+        "actorObstacleCollisionPassed": len(collision_violations) == 0,
+        "propSightlineViolationCount": len(sightline_violations),
+        "propSightlinePassed": len(sightline_violations) == 0,
+        "crowdScaleViolationCount": len(crowd_violations),
+        "crowdScaleAlignmentPassed": len(crowd_violations) == 0,
         "bannerNumberMismatchCount": len(banner_num_mismatches),
         "bannerNumberConsistencyPassed": len(banner_num_mismatches) == 0,
         "semanticAlignmentMismatchCount": len(semantic_mismatches),
@@ -598,11 +670,19 @@ def main() -> None:
         "narrativeAndAudioQc": {"passed": len(layer_defects["narrativeAndAudio"]) == 0, "defects": layer_defects["narrativeAndAudio"]},
     }
     passed = all(layer["passed"] for layer in layers.values()) and final_score >= 70
+    artistic_quality = {
+        "technicalQuality": 100 if layers["technicalQc"]["passed"] else max(0, 100 - len(layer_defects["technical"]) * 25),
+        "visualQuality": 100 if layers["visualQc"]["passed"] else max(0, 100 - len(layer_defects["visual"]) * 20),
+        "narrativeQuality": 100 if layers["narrativeAndAudioQc"]["passed"] else max(0, 100 - len(layer_defects["narrativeAndAudio"]) * 20),
+        "scenarioDiversity": len(set(str(s.get("background_id") or "") for s in scenes)),
+        "actionDiversity": len(set(str(c.get("action_name") or "") for s in scenes for c in (s.get("characters_json") or []) if isinstance(c, dict) and c.get("action_name"))),
+    }
     report = {
-        "version": "narrative-visual-qc-v4",
+        "version": "narrative-visual-qc-v6",
         "slug": args.slug,
         "passed": passed,
         "score": final_score,
+        "artisticQuality": artistic_quality,
         "layers": layers,
         "metrics": scene_metrics,
         "pixels": pixel_metrics,

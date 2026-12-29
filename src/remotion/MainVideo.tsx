@@ -29,6 +29,7 @@ import { isStage3DBackground } from "./three/DioramaSets3D";
 import { Stage3D } from "./three/Stage3D";
 import { computeCharacterRigPose } from "../lib/animation/ikRig.mjs";
 import { evaluateSceneInteractions } from "../lib/animation/interactions.mjs";
+import { computeBannerContinuityFlags } from "../lib/video/bannerContinuity.mjs";
 import { getLayoutMetrics } from "./formats";
 
 const CROSSFADE_FRAMES = 8;
@@ -47,6 +48,8 @@ type SceneLayerProps = {
   sceneDurationFrames: number;
   totalDurationFrames: number;
   captions: WordTimestamp[];
+  bannerContinuesFromPrev?: boolean;
+  bannerContinuesToNext?: boolean;
 };
 
 const SceneLayer: React.FC<SceneLayerProps> = ({
@@ -55,6 +58,8 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
   sceneDurationFrames,
   totalDurationFrames,
   captions,
+  bannerContinuesFromPrev = false,
+  bannerContinuesToNext = false,
 }) => {
   const localFrame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
@@ -203,6 +208,7 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
           interactiveProps3d={scene.interactive_props_3d}
           sceneActions={scene.scene_actions}
           genre={scene.genre}
+          crowdCount={scene.crowd_count}
         />
 
         <StoryWidgets
@@ -224,6 +230,8 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
           sceneFrame={localFrame}
           sceneDurationFrames={sceneDurationFrames}
           bannerStyle={scene.banner_style}
+          continuesFromPrev={bannerContinuesFromPrev}
+          continuesToNext={bannerContinuesToNext}
         />
 
         <ColorGradeLayer grade={autoGrade} />
@@ -359,6 +367,8 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
         sceneFrame={localFrame}
         sceneDurationFrames={sceneDurationFrames}
         bannerStyle={scene.banner_style}
+        continuesFromPrev={bannerContinuesFromPrev}
+        continuesToNext={bannerContinuesToNext}
       />
 
       <MotionGraphicOverlay
@@ -434,6 +444,7 @@ export const MainVideo: React.FC<MainVideoProps> = ({
   }
 
   const totalFrames = Math.max(1, Math.round(durationInFrames));
+  const bannerFlags = computeBannerContinuityFlags(sortedScenes);
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#0f172a" }}>
@@ -473,6 +484,8 @@ export const MainVideo: React.FC<MainVideoProps> = ({
                 sceneDurationFrames={baseDuration}
                 totalDurationFrames={totalFrames}
                 captions={captions}
+                bannerContinuesFromPrev={bannerFlags[index]?.continuesFromPrev ?? false}
+                bannerContinuesToNext={bannerFlags[index]?.continuesToNext ?? false}
               />
             </Sequence>
           );

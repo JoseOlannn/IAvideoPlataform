@@ -8,6 +8,10 @@ type TopBannerProps = {
   sceneFrame: number;
   sceneDurationFrames?: number;
   bannerStyle?: BannerStyle;
+  /** Si el texto coincide con la escena previa, no reinicia la entrada ni parpadea */
+  continuesFromPrev?: boolean;
+  /** Si el texto coincide con la escena siguiente, no desvanece opacidad al salir */
+  continuesToNext?: boolean;
 };
 
 const BANNER_THEMES: Record<
@@ -84,6 +88,8 @@ export const TopBanner: React.FC<TopBannerProps> = ({
   sceneFrame,
   sceneDurationFrames = 90,
   bannerStyle = "default",
+  continuesFromPrev = false,
+  continuesToNext = false,
 }) => {
   const { fps, width, height } = useVideoConfig();
 
@@ -94,24 +100,26 @@ export const TopBanner: React.FC<TopBannerProps> = ({
   const metrics = getLayoutMetrics(width, height);
   const theme = BANNER_THEMES[bannerStyle] ?? BANNER_THEMES.default;
 
-  const enter = spring({
-    frame: sceneFrame,
-    fps,
-    config: { damping: 12, stiffness: 190, mass: 0.65 },
-  });
+  const enter = continuesFromPrev
+    ? 1
+    : spring({
+        frame: sceneFrame,
+        fps,
+        config: { damping: 12, stiffness: 190, mass: 0.65 },
+      });
 
   const exitOpacity =
-    sceneDurationFrames > 20
-      ? interpolate(
+    continuesToNext || sceneDurationFrames <= 20
+      ? 1
+      : interpolate(
           sceneFrame,
           [sceneDurationFrames - 8, sceneDurationFrames - 1],
           [1, 0],
           { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-        )
-      : 1;
+        );
 
-  const translateY = (1 - enter) * -90;
-  const scale = 0.88 + enter * 0.12;
+  const translateY = continuesFromPrev ? 0 : (1 - enter) * -90;
+  const scale = continuesFromPrev ? 1 : 0.88 + enter * 0.12;
   const fontSize =
     text.length > 42 ? metrics.bannerFontSizeLong : metrics.bannerFontSize;
 

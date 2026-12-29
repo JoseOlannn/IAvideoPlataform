@@ -377,7 +377,7 @@ test("qc_narrative_visual.py v4 bloquea Barbarian/gltf_cc0 en género historia",
     );
     assert.equal(proc.status, 2, `Esperaba FAIL (2), obtuve ${proc.status}`);
     const parsed = JSON.parse(proc.stdout);
-    assert.equal(parsed.version, "narrative-visual-qc-v4");
+    assert.equal(parsed.version, "narrative-visual-qc-v6");
     assert.equal(parsed.layers.visualQc.passed, false);
     assert.equal(parsed.metrics.noRpgModelsInNonFantasyPassed, false);
   } finally {

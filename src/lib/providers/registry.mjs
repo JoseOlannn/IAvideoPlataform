@@ -1,5 +1,5 @@
 /**
- * P2 — Provider Abstraction Registry (4 dominios intercambiables, fallback automático a $0).
+ * 6.0 — Provider Abstraction Registry (7 dominios intercambiables, fallback automático a $0).
  * No simula respuestas de APIs pagadas: si falta la credencial o el presupuesto no alcanza,
  * degrada honestamente al proveedor local gratuito.
  */
@@ -7,7 +7,7 @@
 /**
  * @typedef {Object} ProviderSpec
  * @property {string} id
- * @property {"image" | "video" | "voice" | "sound"} domain
+ * @property {"image" | "video" | "animation" | "models_3d" | "voice" | "sound" | "music" | "sfx"} domain
  * @property {string} label
  * @property {boolean} isLocalFree
  * @property {number} unitCostUsd
@@ -16,7 +16,7 @@
  * @property {string} commercialLicense
  */
 
-/** @type {Record<"image" | "video" | "voice" | "sound", ProviderSpec[]>} */
+/** @type {Record<string, ProviderSpec[]>} */
 export const PROVIDER_CATALOG = {
   image: [
     { id: "procedural-local", domain: "image", label: "Procedural SVG/Canvas Local", isLocalFree: true, unitCostUsd: 0, unitLabel: "image", requiredEnvAny: [], commercialLicense: "Original-Local" },
@@ -29,10 +29,27 @@ export const PROVIDER_CATALOG = {
     { id: "wan-2.1", domain: "video", label: "Wan 2.1 I2V (API)", isLocalFree: false, unitCostUsd: 0.09, unitLabel: "second", requiredEnvAny: ["FAL_KEY", "REPLICATE_API_TOKEN"], commercialLicense: "Apache-2.0 / API" },
     { id: "hailuo", domain: "video", label: "Hailuo / MiniMax H3 (API)", isLocalFree: false, unitCostUsd: 0.08, unitLabel: "second", requiredEnvAny: ["MINIMAX_API_KEY"], commercialLicense: "Commercial-API" },
   ],
+  animation: [
+    { id: "modular-fk-local", domain: "animation", label: "ModularActor3D + ActionEngine FK Local", isLocalFree: true, unitCostUsd: 0, unitLabel: "scene", requiredEnvAny: [], commercialLicense: "Original-Local" },
+    { id: "mixamo-gltf-optional", domain: "animation", label: "Clips glTF CC0 Externos (fantasy/opt-in)", isLocalFree: true, unitCostUsd: 0, unitLabel: "clip", requiredEnvAny: [], commercialLicense: "CC0" },
+  ],
+  models_3d: [
+    { id: "character-forge-local", domain: "models_3d", label: "AI Character Forge 6.0 (Three.js Lathe/UV)", isLocalFree: true, unitCostUsd: 0, unitLabel: "actor", requiredEnvAny: [], commercialLicense: "Original-Local" },
+    { id: "blender-headless-optional", domain: "models_3d", label: "Blender CLI Headless (si está instalado)", isLocalFree: true, unitCostUsd: 0, unitLabel: "asset", requiredEnvAny: [], commercialLicense: "Original-Local" },
+    { id: "tripo-3d-api", domain: "models_3d", label: "Tripo / Meshy 3D (API futura)", isLocalFree: false, unitCostUsd: 0.2, unitLabel: "model", requiredEnvAny: ["TRIPO_API_KEY", "MESHY_API_KEY"], commercialLicense: "Commercial-API" },
+  ],
   voice: [
-    { id: "edge-tts-local", domain: "voice", label: "Edge TTS Local (14 voces ES)", isLocalFree: true, unitCostUsd: 0, unitLabel: "1k_chars", requiredEnvAny: [], commercialLicense: "Consumer-Endpoint-Check" },
+    { id: "edge-tts-local", domain: "voice", label: "Edge TTS Local (14 voces ES + fonética)", isLocalFree: true, unitCostUsd: 0, unitLabel: "1k_chars", requiredEnvAny: [], commercialLicense: "Consumer-Endpoint-Check" },
     { id: "kokoro-local", domain: "voice", label: "Kokoro-82M Local (CPU)", isLocalFree: true, unitCostUsd: 0, unitLabel: "1k_chars", requiredEnvAny: [], commercialLicense: "Apache-2.0" },
     { id: "elevenlabs", domain: "voice", label: "ElevenLabs v4 / Flash v2.5", isLocalFree: false, unitCostUsd: 0.06, unitLabel: "1k_chars", requiredEnvAny: ["ELEVENLABS_API_KEY"], commercialLicense: "Commercial-Paid-Tier" },
+  ],
+  music: [
+    { id: "music-composer-local", domain: "music", label: "Audio Composer Modal/Genre Procedural Local", isLocalFree: true, unitCostUsd: 0, unitLabel: "track", requiredEnvAny: [], commercialLicense: "Original-Local" },
+    { id: "ace-step-music", domain: "music", label: "ACE-Step Music (API futura)", isLocalFree: false, unitCostUsd: 0.04, unitLabel: "track", requiredEnvAny: ["FAL_KEY", "REPLICATE_API_TOKEN"], commercialLicense: "Apache-2.0 / MIT" },
+  ],
+  sfx: [
+    { id: "sfx-synth-local", domain: "sfx", label: "SFX Synth Estéreo 40+ Local / CC0", isLocalFree: true, unitCostUsd: 0, unitLabel: "sfx", requiredEnvAny: [], commercialLicense: "CC0 / Original" },
+    { id: "elevenlabs-sfx-api", domain: "sfx", label: "ElevenLabs SFX (API futura)", isLocalFree: false, unitCostUsd: 0.02, unitLabel: "sfx", requiredEnvAny: ["ELEVENLABS_API_KEY"], commercialLicense: "Commercial-Paid-Tier" },
   ],
   sound: [
     { id: "audio-engine-cc0", domain: "sound", label: "Audio Engine 2.0 + Librería CC0 Local", isLocalFree: true, unitCostUsd: 0, unitLabel: "track", requiredEnvAny: [], commercialLicense: "CC0 / Original" },

@@ -33,6 +33,8 @@ from typing import Any
 
 import edge_tts
 
+from audio.pronunciation import normalize_for_tts, restore_display_word
+
 DEFAULT_VOICE = "es-MX-JorgeNeural"
 DEFAULT_PAUSE_MS = 450
 SAMPLE_RATE = 44100
@@ -425,8 +427,9 @@ async def synthesize(
     pitch: str,
     audio_path: Path,
 ) -> list[dict[str, Any]]:
+    tts_text, applied_rules = normalize_for_tts(text)
     kwargs: dict[str, Any] = {
-        "text": text,
+        "text": tts_text,
         "voice": voice,
         "rate": rate,
         "pitch": pitch,
@@ -449,6 +452,7 @@ async def synthesize(
                 word = str(chunk.get("text", "")).strip()
                 if not word:
                     continue
+                word = restore_display_word(word, applied_rules)
                 offset = chunk.get("offset", 0)
                 duration = chunk.get("duration", 0)
                 start_ms = round(offset / 10_000)

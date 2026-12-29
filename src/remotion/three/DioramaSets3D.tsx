@@ -13,6 +13,7 @@ type DioramaSetProps = {
   sceneFrame: number;
   sceneDurationFrames?: number;
   interactiveProps3d?: InteractiveProp3DSpec[];
+  crowdCount?: number;
   children?: React.ReactNode;
 };
 
@@ -879,6 +880,7 @@ export const DioramaSets3D: React.FC<DioramaSetProps> = ({
   sceneFrame,
   sceneDurationFrames = 90,
   interactiveProps3d,
+  crowdCount,
   children,
 }) => {
   const { fps } = useVideoConfig();
@@ -892,6 +894,7 @@ export const DioramaSets3D: React.FC<DioramaSetProps> = ({
         t={t}
         progress={progress}
         interactiveProps3d={interactiveProps3d}
+        crowdCount={crowdCount}
       >
         {children}
       </DioramaSetsNarrative3D>
