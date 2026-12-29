@@ -95,13 +95,13 @@ SFX_CATEGORIES: dict[str, list[str]] = {
     "espacio": ["cosmic_drift", "solar_flare", "deep_telemetry", "sub_drop"],
     "tecnologia": ["notificacion", "keyboard", "relay_click", "scanner_beep", "data_burst"],
     "ciencia": ["sonar_pulse", "crystal_ping", "harmonic_hum", "oscillator_sweep", "lab_hum_pulse", "ecg_beep"],
-    "movimiento": ["whoosh", "footsteps", "cloth_rush", "jump_land", "gravel_slide"],
-    "impactos": ["impact", "deep_boom", "heavy_thud", "metal_clang", "frenazo"],
+    "movimiento": ["whoosh", "footsteps", "cloth_rush", "jump_land", "gravel_slide", "rope_haul"],
+    "impactos": ["impact", "deep_boom", "heavy_thud", "metal_clang", "frenazo", "chisel_strike"],
     "explosiones": ["shockwave_blast", "debris_scatter", "rumble"],
-    "objetos": ["door", "door_latch", "paper_flip", "glass_tap", "crystal_chime", "stone_click", "wood_knock", "golpe_banner", "ui_pop"],
+    "objetos": ["door", "door_latch", "paper_flip", "glass_tap", "crystal_chime", "stone_click", "wood_knock", "golpe_banner", "ui_pop", "lever_click", "compass_chime"],
     "criaturas": ["heartbeat", "distant_whisper", "creature_growl", "wing_flap"],
     "maquinas": ["turbine_spin", "hydraulic_hiss", "servo_whir", "jet_flyby", "electric_zap"],
-    "ambientes_interiores": ["metal_creak", "tunnel_echo", "distant_rail", "resonant_swell", "horizon_chord", "chime_complete", "soft_breath_pad", "riser"],
+    "ambientes_interiores": ["metal_creak", "metal_door_creak", "tunnel_echo", "distant_rail", "resonant_swell", "horizon_chord", "chime_complete", "soft_breath_pad", "riser"],
 }
 
 SFX_TO_CATEGORY: dict[str, str] = {
@@ -146,6 +146,13 @@ SFX_ALIASES: dict[str, str] = {
     "turbina": "turbine_spin",
     "nave": "jet_flyby",
     "rugido": "creature_growl",
+    "cincel": "chisel_strike",
+    "cuerda": "rope_haul",
+    "arrastre": "rope_haul",
+    "puerta_metal": "metal_door_creak",
+    "palanca": "lever_click",
+    "brujula": "compass_chime",
+    "norte": "compass_chime",
 }
 
 AMBIENT_ALIASES: dict[str, str] = {
@@ -621,17 +628,32 @@ def _synth_genre_stems(n_samples: int, genre: str) -> tuple[np.ndarray, np.ndarr
             lead_r[start:end] += np.roll(piano, 180)
 
         elif genre == "historia":
-            # Bordón modal en quinta + arpegio pulsado tipo laúd/arpa en 3/4
-            drone = (np.sin(2.0 * np.pi * chord[0] * bt) * 0.24 + np.sin(2.0 * np.pi * chord[1] * bt) * 0.14) * bar_env
-            base_l[start:end] += drone
-            base_r[start:end] += drone * 0.92
-            pluck_rate = 2.0 / beat_sec
-            pl_idx = (bt * pluck_rate).astype(np.int32) % len(chord)
-            pl_ph = (bt * pluck_rate) % 1.0
-            pf = np.array([c * 2.0 for c in chord], dtype=np.float32)[pl_idx]
-            pluck = (np.sin(2.0 * np.pi * pf * bt) + 0.35 * np.sin(2.0 * np.pi * pf * 3.0 * bt)) * np.exp(-pl_ph * 7.2) * 0.26
-            lead_l[start:end] += pluck * 0.9
-            lead_r[start:end] += np.roll(pluck, 120) * 0.85
+            # Percusión de marco/darbuka grave + bordón modal frigio cálido tipo oud/ney (cero synth brillante)
+            drone = (
+                np.sin(2.0 * np.pi * chord[0] * bt) * 0.28
+                + np.sin(2.0 * np.pi * (chord[0] * 1.498) * bt) * 0.16
+            ) * bar_env
+            base_l[start:end] += smooth_moving_avg(drone, 18)
+            base_r[start:end] += smooth_moving_avg(np.roll(drone, 220), 18) * 0.94
+            # Tambor de marco grave (dum/tak) en 3/4
+            hit_ph = (bt % beat_sec) / beat_sec
+            hit_idx = (bt / beat_sec).astype(np.int32) % 3
+            dum_f = np.where(hit_idx == 0, 74.0 * np.exp(-hit_ph * 8.0) + 42.0, 148.0 * np.exp(-hit_ph * 14.0) + 92.0)
+            drum = np.sin(np.cumsum(2.0 * np.pi * dum_f / SAMPLE_RATE)) * np.exp(-hit_ph * 9.5) * np.where(hit_idx == 0, 0.34, 0.18)
+            rhy_l[start:end] += drum
+            rhy_r[start:end] += drum * 0.95
+            # Frase modal cálida filtrada (escala frigia)
+            phryg = [chord[0] * 2.0, chord[0] * 2.118, chord[0] * 2.52, chord[0] * 2.996]
+            pl_rate = 1.0 / beat_sec
+            pl_idx = (bt * pl_rate).astype(np.int32) % len(phryg)
+            pl_ph = (bt * pl_rate) % 1.0
+            pf = np.array(phryg, dtype=np.float32)[pl_idx]
+            oud = smooth_moving_avg(
+                (np.sin(2.0 * np.pi * pf * bt) + 0.28 * np.sin(2.0 * np.pi * pf * 2.0 * bt)) * np.exp(-pl_ph * 4.5),
+                12,
+            ) * 0.24
+            lead_l[start:end] += oud * 0.88
+            lead_r[start:end] += np.roll(oud, 150) * 0.82
 
         elif genre == "motivacion":
             # Acordes Maj7 luminosos + melodía ascendente en octava
@@ -946,14 +968,14 @@ def synth_sfx(kind: str, pan: float = 0.0, pitch_factor: float = 1.0, variant: i
             mono = sum(np.sin(2.0 * np.pi * f * t) for f in f_list) * (0.28 / len(f_list)) * env * 1.4
         haas = 13.0
 
-    elif canonical in ("metal_creak", "tunnel_echo", "distant_rail", "metal_clang"):
+    elif canonical in ("metal_creak", "metal_door_creak", "tunnel_echo", "distant_rail", "metal_clang"):
         dur = 1.05 if canonical != "metal_clang" else 0.72
         n = int(dur * SAMPLE_RATE)
         t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
-        if canonical == "metal_creak":
+        if canonical in ("metal_creak", "metal_door_creak"):
             f = 340.0 + 160.0 * np.sin(2.0 * np.pi * 4.5 * t) * np.exp(-t * 1.2)
             raw = np.tanh(np.sin(np.cumsum(2.0 * np.pi * f / SAMPLE_RATE)) * 2.5)
-            mono = raw * np.sin(np.pi * t / dur) * 0.34
+            mono = raw * np.sin(np.pi * t / dur) * 0.36
         elif canonical == "metal_clang":
             mono = (np.sin(2.0 * np.pi * 440.0 * t) + np.sin(2.0 * np.pi * 665.0 * t) * 0.6 + np.sin(2.0 * np.pi * 1180.0 * t) * 0.4) * np.exp(-t * 5.0) * 0.32
         else:
@@ -961,6 +983,42 @@ def synth_sfx(kind: str, pan: float = 0.0, pitch_factor: float = 1.0, variant: i
             tone = np.sin(2.0 * np.pi * 128.0 * t) * 0.28
             mono = (low + tone) * np.sin(np.pi * t / dur) * 0.55
         haas = 14.0
+
+    elif canonical == "chisel_strike":
+        # Golpe seco metálico de cincel + chasquido de piedra caliza
+        dur = 0.78
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        hit1 = (np.sin(2.0 * np.pi * 1420.0 * t) * 0.45 + np.sin(2.0 * np.pi * 2380.0 * t) * 0.28) * np.exp(-t * 28.0)
+        chip1 = smooth_moving_avg(rng.normal(0, 1, n).astype(np.float32), 4) * np.exp(-t * 36.0) * 0.55
+        hit2 = np.where(t >= 0.34, (np.sin(2.0 * np.pi * 1360.0 * np.maximum(0.0, t - 0.34)) * 0.42 + np.sin(2.0 * np.pi * 2260.0 * np.maximum(0.0, t - 0.34)) * 0.24) * np.exp(-np.maximum(0.0, t - 0.34) * 28.0), 0.0)
+        mono = np.tanh((hit1 + chip1 + hit2) * 1.1) * 0.62
+        haas = 8.0
+
+    elif canonical == "rope_haul":
+        # Arrastre pesado de trineo de madera y piedra sobre arena
+        dur = 1.15
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        scrape = smooth_moving_avg(rng.normal(0, 1, n).astype(np.float32), 24)
+        env = np.sin(np.pi * t / dur) ** 0.85 * (0.65 + 0.35 * np.sin(2.0 * np.pi * 3.8 * t))
+        creak = np.sin(2.0 * np.pi * (140.0 + 35.0 * np.sin(2.0 * np.pi * 5.0 * t)) * t) * 0.16 * env
+        mono = (scrape * 1.15 + creak) * env * 0.48
+        haas = 11.0
+
+    elif canonical == "lever_click":
+        dur = 0.45
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        mono = (np.sin(2.0 * np.pi * 520.0 * t) * np.exp(-t * 40.0) + np.where(t >= 0.14, np.sin(2.0 * np.pi * 780.0 * np.maximum(0.0, t - 0.14)) * np.exp(-np.maximum(0.0, t - 0.14) * 32.0), 0.0)) * 0.48
+        haas = 7.0
+
+    elif canonical == "compass_chime":
+        dur = 0.92
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        mono = (np.sin(2.0 * np.pi * 1046.5 * t) * 0.5 + np.sin(2.0 * np.pi * 1568.0 * t) * 0.3) * np.exp(-t * 4.5) * 0.42
+        haas = 11.0
 
     elif canonical in ("shockwave_blast", "fire_burst", "debris_scatter", "thunder", "rumble"):
         dur = 1.75 if canonical in ("thunder", "rumble") else 1.15

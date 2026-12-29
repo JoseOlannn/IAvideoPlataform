@@ -122,6 +122,14 @@ export const TopBanner: React.FC<TopBannerProps> = ({
     bannerStyle === "ribbon_red";
 
   if (isRibbon) {
+    const accentColor =
+      bannerStyle === "ribbon_yellow"
+        ? "#FACC15"
+        : bannerStyle === "ribbon_blue"
+          ? "#38BDF8"
+          : bannerStyle === "ribbon_orange"
+            ? "#FB923C"
+            : "#EF4444";
     return (
       <div
         style={{
@@ -141,23 +149,34 @@ export const TopBanner: React.FC<TopBannerProps> = ({
         <div
           style={{
             position: "relative",
-            backgroundColor: theme.bg,
-            border: `7px solid ${theme.border}`,
-            padding: "16px 52px",
-            clipPath: "polygon(0% 0%, 100% 0%, 95% 50%, 100% 100%, 0% 100%, 5% 50%)",
-            boxShadow: "0 12px 24px rgba(0,0,0,0.45)",
+            backgroundColor: "rgba(15, 23, 42, 0.92)",
+            border: `6px solid ${accentColor}`,
+            borderRadius: 16,
+            padding: "14px 36px 14px 44px",
+            boxShadow: `0 12px 28px rgba(0, 0, 0, 0.52), 0 0 0 3px #020617`,
             textAlign: "center",
             fontFamily: '"Inter", "Segoe UI", system-ui, sans-serif',
             fontWeight: 900,
             fontSize: Math.max(36, fontSize - 4),
             lineHeight: 1.08,
-            color: theme.text,
+            color: bannerStyle === "ribbon_yellow" ? "#FEF08A" : "#FFFFFF",
             textTransform: "uppercase",
-            letterSpacing: "0.01em",
+            letterSpacing: "0.02em",
             minWidth: "56%",
             maxWidth: "88%",
+            overflow: "hidden",
           }}
         >
+          <div
+            style={{
+              position: "absolute",
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: 14,
+              backgroundColor: accentColor,
+            }}
+          />
           {text}
         </div>
       </div>

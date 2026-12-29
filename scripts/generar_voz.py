@@ -472,6 +472,7 @@ def synthesize_with_directives(
     audio_path: Path,
     normalize: bool,
     allow_multi_voice: bool = False,
+    max_silence_ms: int = 0,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int, str | None, bool, dict[str, Any]]:
     """Sintetiza fragmentos hablados respetando [PAUSA], [EMOCION], [ENFASIS] y consistencia de voz."""
     has_segmented_directives = any(
@@ -537,10 +538,13 @@ def synthesize_with_directives(
             nonlocal offset_ms, total_pause_ms
             if ms <= 0:
                 return
-            n_frames = max(1, round((ms / 1000.0) * SAMPLE_RATE))
+            eff_ms = min(int(ms), int(max_silence_ms)) if max_silence_ms > 0 else int(ms)
+            if eff_ms <= 0:
+                return
+            n_frames = max(1, round((eff_ms / 1000.0) * SAMPLE_RATE))
             pcm_chunks.append(b"\x00" * (n_frames * 4))
-            offset_ms += ms
-            total_pause_ms += ms
+            offset_ms += eff_ms
+            total_pause_ms += eff_ms
 
         for tok in tokens:
             kind = tok["kind"]
@@ -669,6 +673,12 @@ def parse_args() -> argparse.Namespace:
         help="Permite cambiar de voz con [VOZ: ...] (útil en podcast; desactivado por defecto).",
     )
     parser.add_argument(
+        "--max-silence-ms",
+        type=int,
+        default=0,
+        help="Tope máximo por pausa/silencio entre frases en ms (ej. 180 para Shorts ágiles).",
+    )
+    parser.add_argument(
         "--no-normalize",
         action="store_true",
         help="Desactiva la normalización de sonoridad (-16 LUFS) con ffmpeg.",
@@ -713,6 +723,7 @@ def main() -> int:
             audio_path=audio_path,
             normalize=not args.no_normalize,
             allow_multi_voice=bool(args.allow_multi_voice),
+            max_silence_ms=max(0, int(args.max_silence_ms or 0)),
         )
     except Exception as exc:
         print(f"Error al generar audio con edge-tts: {exc}", file=sys.stderr)

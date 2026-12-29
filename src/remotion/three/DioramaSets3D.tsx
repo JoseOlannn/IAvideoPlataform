@@ -489,22 +489,92 @@ const EgyptVillageSet3D: React.FC<{ t: number; children?: React.ReactNode }> = (
   );
 };
 
-/** 6. Laboratorio científico 3D con cámara de levitación y actor centrado */
+/** 6. Laboratorio científico 3D con paneles técnicos luminosos, vigas superiores y cámara de levitación */
 const LabTechSet3D: React.FC<{ t: number; children?: React.ReactNode }> = ({ t, children }) => {
+  const labWallTex = useProceduralTexture("lab-tech-wall-v2", 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#0F172A";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(56,189,248,0.34)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i <= w; i += 32) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i, h);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, i);
+      ctx.lineTo(w, i);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(14,165,233,0.18)";
+    ctx.fillRect(16, 24, 96, 56);
+    ctx.fillRect(144, 24, 96, 56);
+    ctx.strokeStyle = "#38BDF8";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(16, 24, 96, 56);
+    ctx.strokeRect(144, 24, 96, 56);
+    ctx.fillStyle = "#FACC15";
+    for (let b = 0; b < 4; b += 1) {
+      ctx.fillRect(28 + b * 20, 62 - b * 8, 12, 10 + b * 8);
+    }
+    ctx.strokeStyle = "#22D3EE";
+    ctx.beginPath();
+    ctx.moveTo(154, 64);
+    ctx.lineTo(176, 44);
+    ctx.lineTo(198, 56);
+    ctx.lineTo(226, 36);
+    ctx.stroke();
+  });
+
+  const labFloorTex = useProceduralTexture("lab-floor-grid-v2", 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#0B1526";
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 32) {
+      for (let x = 0; x < w; x += 32) {
+        ctx.fillStyle = ((x + y) / 32) % 2 === 0 ? "#16243D" : "#0E1A2E";
+        ctx.fillRect(x + 1, y + 1, 30, 30);
+        ctx.strokeStyle = "rgba(56,189,248,0.4)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, y + 1, 30, 30);
+      }
+    }
+    ctx.fillStyle = "rgba(250,204,21,0.3)";
+    ctx.fillRect(0, 120, w, 10);
+  });
+
   return (
     <>
       <color attach="background" args={["#071A33"]} />
       <fog attach="fog" args={["#071A33", 10, 24]} />
-      <ambientLight intensity={0.62} color="#BAE6FD" />
-      <directionalLight position={[4, 7, 5]} intensity={1.5} color="#E0F2FE" castShadow shadow-mapSize={[512, 512]} />
+      <ambientLight intensity={0.66} color="#BAE6FD" />
+      <directionalLight position={[4, 7, 5]} intensity={1.55} color="#E0F2FE" castShadow shadow-mapSize={[512, 512]} shadow-bias={-0.0006} shadow-normalBias={0.045} />
       <pointLight position={[0, 2.8, 0.8]} intensity={2.2} color="#22D3EE" distance={8} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[18, 16]} />
-        <meshStandardMaterial color="#0F172A" roughness={0.45} metalness={0.2} />
+        <meshStandardMaterial color="#FFFFFF" map={labFloorTex ?? undefined} roughness={0.42} metalness={0.25} />
       </mesh>
       <mesh position={[0, 3.4, -2.5]} receiveShadow>
         <boxGeometry args={[14, 8, 0.25]} />
-        <meshStandardMaterial color="#1E293B" />
+        <meshStandardMaterial color="#FFFFFF" map={labWallTex ?? undefined} roughness={0.78} />
+      </mesh>
+      {/* Vigas estructurales y barras luminosas en el tercio superior */}
+      <mesh position={[0, 4.55, -2.18]}>
+        <boxGeometry args={[12, 0.26, 0.4]} />
+        <meshStandardMaterial color="#334155" metalness={0.72} roughness={0.28} />
+      </mesh>
+      <mesh position={[0, 4.3, -2.18]}>
+        <boxGeometry args={[7.4, 0.12, 0.16]} />
+        <meshBasicMaterial color="#38BDF8" />
+      </mesh>
+      {[-2.2, 0, 2.2].map((bx, i) => (
+        <mesh key={`lab-rib-${i}`} position={[bx, 3.9, -2.32]}>
+          <boxGeometry args={[0.16, 2.6, 0.14]} />
+          <meshStandardMaterial color="#475569" metalness={0.65} roughness={0.32} />
+        </mesh>
+      ))}
+      <mesh position={[0, 3.45, -2.3]} rotation={[0, 0, t * 0.25]}>
+        <torusGeometry args={[1.65, 0.04, 8, 28]} />
+        <meshBasicMaterial color="#38BDF8" transparent opacity={0.55} />
       </mesh>
       <group position={[1.15, 2.1 + Math.sin(t * 2.8) * 0.24, 0.2]}>
         <mesh castShadow>
@@ -520,7 +590,7 @@ const LabTechSet3D: React.FC<{ t: number; children?: React.ReactNode }> = ({ t, 
       <group position={[0.0, 0, -0.2]}>{children}</group>
       <mesh position={[0, 0.95, 1.2]} castShadow receiveShadow>
         <boxGeometry args={[5.8, 0.16, 1.1]} />
-        <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.35} />
+        <meshStandardMaterial color="#FFFFFF" map={labFloorTex ?? undefined} metalness={0.5} roughness={0.35} />
       </mesh>
     </>
   );

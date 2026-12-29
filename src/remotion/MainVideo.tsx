@@ -61,8 +61,8 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
   const metrics = getLayoutMetrics(width, height);
   const globalMs = scene.start_ms + (localFrame / fps) * 1000;
 
-  const transition = scene.transition ?? "fade";
-  const isHardCut = transition === "hard_cut" || isFirst;
+  const transition = scene.transition ?? "hard_cut";
+  const isHardCut = transition === "hard_cut" || transition === "cut" || isFirst;
   const isFlashWhite = transition === "flash_white" && !isFirst;
 
   const t = isHardCut
@@ -446,10 +446,15 @@ export const MainVideo: React.FC<MainVideoProps> = ({
             Math.round((scene.end_ms / 1000) * fps)
           );
           const isLast = index === sortedScenes.length - 1;
+          const nextScene = !isLast ? sortedScenes[index + 1] : null;
+          const nextTransition = nextScene?.transition ?? "hard_cut";
+          const nextIsHardCut = nextTransition === "hard_cut" || nextTransition === "cut";
           const baseDuration = endFrame - startFrame;
           const extendedDuration = isLast
             ? Math.max(baseDuration, totalFrames - startFrame)
-            : Math.min(totalFrames - startFrame, baseDuration + CROSSFADE_FRAMES);
+            : nextIsHardCut
+              ? Math.min(totalFrames - startFrame, baseDuration)
+              : Math.min(totalFrames - startFrame, baseDuration + CROSSFADE_FRAMES);
 
           if (extendedDuration <= 0) {
             return null;

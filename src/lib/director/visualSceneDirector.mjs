@@ -443,3 +443,122 @@ export function directNarrativeScenes({
     };
   });
 }
+
+function normalizeAnchorToken(w) {
+  return String(w || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]/g, "");
+}
+
+const ALT_SHOT_CYCLE = ["medium", "low_angle", "high_angle", "over_the_shoulder", "wide", "closeup"];
+const ALT_CAM_CYCLE = ["orbit_drift", "tracking", "pan_right", "pan_left", "dolly_in", "dolly_out"];
+
+/**
+ * Alinea exactamente el inicio de cada escena al timestamp en `words` de su `anchor_phrase`
+ * (o primeras palabras clave de `narration_excerpt`), y divide automáticamente las escenas
+ * que superen `maxSceneMs` en cortes distintos para respetar ritmo `short` (<= 4.2s).
+ * @param {Array<Record<string, any>>} rawScenes
+ * @param {Array<{ word: string, startMs: number, endMs: number }>} words
+ * @param {number} totalDurationMs
+ * @param {{ maxSceneMs?: number }} [opts]
+ */
+export function alignScenesToTimestamps(rawScenes, words, totalDurationMs, opts = {}) {
+  const maxSceneMs = Number(opts.maxSceneMs || 4050);
+  const totalMs = Math.max(1000, Math.round(Number(totalDurationMs || 0)));
+  const normWords = (Array.isArray(words) ? words : []).map((w) => ({
+    tok: normalizeAnchorToken(w.word),
+    startMs: Math.round(Number(w.startMs || 0)),
+  }));
+
+  // 1. Buscar startMs exacto de cada escena en orden monótono
+  const starts = [];
+  let cursorIdx = 0;
+  for (let i = 0; i < rawScenes.length; i += 1) {
+    if (i === 0) {
+      starts.push(0);
+      continue;
+    }
+    const sc = rawScenes[i];
+    const phrase = String(sc.anchor_phrase || sc.narration_excerpt || "");
+    const phraseToks = phrase
+      .split(/\s+/)
+      .map(normalizeAnchorToken)
+      .filter((t) => t.length >= 2)
+      .slice(0, 3);
+
+    let matchedMs = -1;
+    if (phraseToks.length > 0 && normWords.length > 0) {
+      for (let wIdx = cursorIdx; wIdx < normWords.length; wIdx += 1) {
+        if (normWords[wIdx].tok === phraseToks[0]) {
+          const secondOk =
+            phraseToks.length < 2 ||
+            (wIdx + 1 < normWords.length && normWords[wIdx + 1].tok === phraseToks[1]);
+          if (secondOk) {
+            matchedMs = normWords[wIdx].startMs;
+            cursorIdx = wIdx + 1;
+            break;
+          }
+        }
+      }
+      if (matchedMs < 0) {
+        for (let wIdx = cursorIdx; wIdx < normWords.length; wIdx += 1) {
+          if (normWords[wIdx].tok === phraseToks[0]) {
+            matchedMs = normWords[wIdx].startMs;
+            cursorIdx = wIdx + 1;
+            break;
+          }
+        }
+      }
+    }
+    const fallbackMs = Math.round((i / rawScenes.length) * totalMs);
+    const prevStart = starts[i - 1];
+    const minStart = prevStart + 1200;
+    const maxStart = totalMs - (rawScenes.length - i) * 1000;
+    const chosen = matchedMs >= minStart ? matchedMs : fallbackMs;
+    starts.push(Math.max(minStart, Math.min(Math.max(minStart, maxStart), chosen)));
+  }
+
+  // 2. Dividir automáticamente escenas > maxSceneMs en sub-planos distintos
+  const result = [];
+  for (let i = 0; i < rawScenes.length; i += 1) {
+    const sc = rawScenes[i];
+    const sStart = starts[i];
+    const sEnd = i === rawScenes.length - 1 ? totalMs : starts[i + 1];
+    const dur = Math.max(800, sEnd - sStart);
+    const pieces = maxSceneMs > 0 && dur > maxSceneMs ? Math.ceil(dur / maxSceneMs) : 1;
+    const slice = Math.floor(dur / pieces);
+
+    for (let k = 0; k < pieces; k += 1) {
+      const pStart = sStart + k * slice;
+      const pEnd = k === pieces - 1 ? sEnd : sStart + (k + 1) * slice;
+      const isSplit = k > 0;
+      const shot = isSplit
+        ? ALT_SHOT_CYCLE.find((st) => st !== sc.shot_type && st !== result[result.length - 1]?.shot_type) || "medium"
+        : sc.shot_type;
+      const cam = isSplit
+        ? ALT_CAM_CYCLE.find((cm) => cm !== sc.camera_motion && cm !== result[result.length - 1]?.camera_motion) || "orbit_drift"
+        : sc.camera_motion;
+
+      result.push({
+        ...sc,
+        scene_order: result.length + 1,
+        start_ms: pStart,
+        end_ms: pEnd,
+        shot_type: shot,
+        camera_motion: cam,
+        transition:
+          result.length === 0
+            ? "hard_cut"
+            : isSplit
+              ? "hard_cut"
+              : result.length % 3 === 0
+                ? "cross_dissolve"
+                : "slide_left",
+        is_approved: true,
+      });
+    }
+  }
+  return result;
+}

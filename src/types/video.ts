@@ -28,6 +28,7 @@ export type CameraMotion =
   | "tilt_down";
 
 export type SceneTransition =
+  | "cut"
   | "fade"
   | "cross_dissolve"
   | "slide_left"
@@ -283,7 +284,8 @@ export type InteractiveProp3DSpec = {
     | "energy_core"
     | "door_metal"
     | "pillar"
-    | "balance_scale";
+    | "balance_scale"
+    | "compass_north";
   x: number;
   y?: number;
   z: number;
@@ -579,6 +581,9 @@ export type SceneCharacter = {
   move_to_z?: number;
   action_name?: ActionName3D;
   action_phase?: number;
+  rig_type?: "gltf_cc0" | "procedural";
+  gltf_model?: string;
+  hand_contact_verified?: boolean;
   motion_profile?: {
     irregularity?: number;
     pause_at?: number;
@@ -726,6 +731,7 @@ export type SceneRecord = {
   bubble_style?: "rounded" | "comic_rect";
   comic_panel?: ComicSceneSpec | null;
   narration_excerpt?: string;
+  anchor_phrase?: string;
   visual_description?: string;
   render_mode?: RenderMode;
   scene_actions?: SceneActionSpec[];

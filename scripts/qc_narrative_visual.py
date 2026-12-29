@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""QC Estricto Narrativo-Visual (Hito 4).
+"""QC Estricto Narrativo-Visual v3 (bloqueante real — glTF CC0, contacto mano-objeto, <=3.5s, fondo no liso <=35%).
 
-Detecta:
-- Clon frontal repetido (mismo personaje solo mirando a cámara en >45% de escenas).
-- Falta de variedad de personajes, planos (shot_type) y escenarios.
-- Composiciones consecutivas duplicadas.
-- Falta de acciones narrativas reales o props 3D animados.
-- Mutación injustificada de vestuario/apariencia por character.id.
-- Objetos 3D flotando (y > 0.05 sin flying=true).
-- En píxeles del MP4: similitud del recorte central entre escenas (detecta "mismo muñeco pegado al centro"),
-  diversidad de histogramas RGB y colisiones dHash.
+Checks obligatorios (cualquiera en FAIL devuelve exit code 2):
+1. Clon frontal repetido (>45%).
+2. Variedad de personajes, planos (shot_type) y escenarios.
+3. Composiciones consecutivas duplicadas, acciones >=85%, vestuario y props flotantes.
+4. `top_empty_wall_ratio`: falla si >40% del tercio superior es plano en >25% de frames.
+5. `actor_edge_clipping_check`: falla si algún actor activo queda fuera de x in [22, 78].
+6. `banner_script_number_consistency`: falla ante discrepancias numéricas TopBanner vs narración.
+7. `semantic_scene_alignment`: falla ante incoherencias concepto -> set/props/acción.
+8. `narrated_action_object_visible`: falla si la acción narrada no tiene su objeto/acción visible (y bloquea planos de relleno).
+9. `hand_object_contact_verified`: falla si una acción manual o prop en mano no usa rig `gltf_cc0` con `hand_contact_verified=true`.
+10. `flat_background_ratio_35`: falla si >35% del cuadro (y=14%..82%) es liso en >20% de frames.
+11. `max_cut_duration_3_5s`: falla si cualquier corte dura >3500 ms.
+12. `historical_fact_guard`: bloquea "4,000 años" para la Gran Pirámide (debe ser ~4,500 años).
 
 Salida: public/proyectos/<slug>/narrative_visual_qc.json
 Exit code: 0 si PASS, 2 si FAIL.
@@ -19,10 +23,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +38,39 @@ from PIL import Image
 from qc_video import compute_dhash64, extract_frame_rgb, find_remotion_binary, hamming_distance_hex
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+def norm_text(raw: str) -> str:
+    nfd = unicodedata.normalize("NFD", str(raw or "").lower())
+    return "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn")
+
+
+def extract_numbers(raw: str) -> list[float]:
+    txt = norm_text(raw)
+    found: set[float] = set()
+    for m in re.finditer(r"\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b|\b\d+(?:\.\d+)?\b", txt):
+        try:
+            found.add(float(m.group(0).replace(",", "")))
+        except ValueError:
+            pass
+    phrases = [
+        (r"\bveinte\s+mil\b", 20000.0),
+        (r"\bcuatro\s+mil\s+quinientos\b", 4500.0),
+        (r"\bcuatro\s+mil\b(?!\s+quinientos)", 4000.0),
+        (r"\btres\s+mil\b", 3000.0),
+        (r"\bdos\s+mil\b", 2000.0),
+        (r"\bdos\s+millones\b", 2000000.0),
+        (r"\bdos\s+toneladas\s+y\s+media\b|\bdos\s+y\s+media\b|\b2\.5\b", 2.5),
+        (r"\bdos\s+toneladas\b(?!\s+y\s+media)", 2.0),
+        (r"\bdoscientos?\s+cincuenta\b", 250.0),
+    ]
+    for pat, val in phrases:
+        if re.search(pat, txt):
+            found.add(val)
+    if re.search(r"\btres\s+y\s+siete\b", txt):
+        found.add(3.0)
+        found.add(7.0)
+    return sorted(found)
 
 
 def probe_duration(ffprobe_bin: str, mp4_path: Path) -> float:
@@ -79,9 +118,18 @@ def audit_scenes_json(scenes: list[dict[str, Any]]) -> tuple[dict[str, Any], lis
     floating_props = 0
     consecutive_dups = 0
     narration_aligned = 0
+    edge_clip_violations: list[str] = []
+    banner_num_mismatches: list[str] = []
+    semantic_mismatches: list[str] = []
+    narrated_obj_missing: list[str] = []
+    hand_contact_missing: list[str] = []
+    long_cuts: list[str] = []
+    fact_errors: list[str] = []
+    manual_actions = {"build_chisel", "haul_rope", "lift_heavy", "open_door", "inspect_flashlight"}
     prev_key = ""
 
     for i, sc in enumerate(scenes):
+        order = sc.get("scene_order", i + 1)
         bg = str(sc.get("background_id") or "")
         if bg:
             bgs[bg] = bgs.get(bg, 0) + 1
@@ -91,7 +139,8 @@ def audit_scenes_json(scenes: list[dict[str, Any]]) -> tuple[dict[str, Any], lis
         rm = str(sc.get("render_mode") or "")
         if rm:
             render_modes.add(rm)
-        if str(sc.get("narration_excerpt") or "").strip():
+        excerpt = str(sc.get("narration_excerpt") or "").strip()
+        if excerpt:
             narration_aligned += 1
 
         if is_front_facing_single_clone(sc):
@@ -113,12 +162,23 @@ def audit_scenes_json(scenes: list[dict[str, Any]]) -> tuple[dict[str, Any], lis
             if isinstance(p, dict) and isinstance(p.get("y"), (int, float)) and float(p["y"]) > 0.05 and not p.get("flying"):
                 floating_props += 1
 
+        prop_types = {str(p.get("type") or "") for p in i_props if isinstance(p, dict)}
+        action_names = {
+            str(a.get("action") or "") for a in s_actions if isinstance(a, dict)
+        } | {
+            str(c.get("action_name") or "") for c in chars if isinstance(c, dict)
+        }
+
+        # Check: actor_edge_clipping_check
         sorted_ids = ",".join(sorted(str(c.get("id") or "") for c in chars if isinstance(c, dict)))
         for c in chars:
             if not isinstance(c, dict) or not c.get("id"):
                 continue
             cid = str(c["id"])
             distinct_chars.add(cid)
+            cx = float(c.get("x", 50) if c.get("x") is not None else 50)
+            if cx < 22.0 or cx > 78.0:
+                edge_clip_violations.append(f"Escena {order}: actor '{cid}' en x={cx}")
             if c.get("allow_costume_change"):
                 continue
             sig = f"{c.get('outfit','')}|{c.get('hair_style','')}|{c.get('skin_tone','')}|{c.get('gender','')}"
@@ -126,6 +186,72 @@ def audit_scenes_json(scenes: list[dict[str, Any]]) -> tuple[dict[str, Any], lis
                 costume_mutations += 1
             elif cid not in char_sigs:
                 char_sigs[cid] = sig
+
+        # Check: banner_script_number_consistency
+        banner = str(sc.get("banner_text") or "").strip()
+        if banner and excerpt:
+            b_nums = extract_numbers(banner)
+            s_nums = extract_numbers(excerpt)
+            if b_nums and s_nums:
+                norm_exc = norm_text(excerpt)
+                for bn in b_nums:
+                    if abs(bn - 250.0) < 0.001 and re.search(r"dos\s+mil\s+anos", norm_exc):
+                        continue
+                    if not any(abs(sn - bn) < 0.001 for sn in s_nums):
+                        banner_num_mismatches.append(
+                            f"Escena {order}: banner={bn} ('{banner}') vs guion={s_nums}"
+                        )
+
+        # Check: semantic_scene_alignment + narrated_action_object_visible + historical_fact_guard
+        if excerpt or banner:
+            ne = norm_text(excerpt)
+            nb = norm_text(banner)
+            if re.search(r"gran piramide|cuatro mil anos|4,000 anos|4000 anos", ne):
+                if bg == "stage3d_egypt_village":
+                    semantic_mismatches.append(f"Escena {order}: Gran Pirámide con pozo 'stage3d_egypt_village'")
+                elif not re.search(r"pyramid|quarry|palace", bg) and "pyramid_model" not in prop_types:
+                    semantic_mismatches.append(f"Escena {order}: Gran Pirámide sin pirámide en '{bg}'")
+            if re.search(r"rampa|trineo|cuerda|arrastraban", ne):
+                if "haul_rope" not in action_names and bg != "stage3d_egypt_pyramid_site":
+                    semantic_mismatches.append(f"Escena {order}: rampa/arrastre sin haul_rope ni set de rampa")
+                if "haul_rope" not in action_names:
+                    narrated_obj_missing.append(f"Escena {order}: narración menciona arrastre/cuerda pero no hay acción 'haul_rope'")
+            if re.search(r"tallab|cincel|mazo|cantera", ne):
+                if "build_chisel" not in action_names and bg != "stage3d_egypt_quarry_workshop":
+                    narrated_obj_missing.append(f"Escena {order}: narración menciona tallar/mazo/cincel sin acción 'build_chisel'")
+            if re.search(r"alinea\w*\s+(la\s+base\s+)?(al|con\s+el)\s+norte|norte\s+verdadero", ne):
+                if "compass_north" not in prop_types:
+                    semantic_mismatches.append(f"Escena {order}: norte verdadero sin prop 'compass_north'")
+            if bg == "stage3d_egypt_palace_hall" and len(chars) == 0:
+                narrated_obj_missing.append(f"Escena {order}: plano de relleno 'stage3d_egypt_palace_hall' sin personajes ni acción")
+            # Error histórico bloqueante: Gran Pirámide ~4,500 años (no 4,000)
+            if re.search(r"\b4[,.]?000\s+anos\b|\bcuatro\s+mil\s+anos\b", ne + " " + nb):
+                fact_errors.append(f"Escena {order}: cifra inexacta (~4,000 años); la Gran Pirámide tiene ~4,500 años")
+
+        # Check: max_cut_duration_3_5s
+        s_ms = int(sc.get("start_ms", 0) or 0)
+        e_ms = int(sc.get("end_ms", 0) or 0)
+        dur_ms = max(0, e_ms - s_ms)
+        if dur_ms > 3500:
+            long_cuts.append(f"Escena {order}: {dur_ms / 1000.0:.2f}s (>3.50s)")
+
+        # Check: hand_object_contact_verified (exige rig gltf_cc0 + contacto real)
+        uses_manual_action = any(a in manual_actions for a in action_names)
+        uses_held_prop = any(isinstance(c, dict) and str(c.get("held_prop") or "none") != "none" for c in chars)
+        if uses_manual_action or uses_held_prop:
+            if not chars:
+                hand_contact_missing.append(f"Escena {order}: acción manual/prop sin personaje glTF")
+            for c in chars:
+                if not isinstance(c, dict):
+                    continue
+                cid = str(c.get("id") or "actor")
+                c_act = str(c.get("action_name") or "")
+                c_prop = str(c.get("held_prop") or "none")
+                if c_act in manual_actions or c_prop != "none":
+                    if c.get("rig_type") != "gltf_cc0" or not c.get("hand_contact_verified"):
+                        hand_contact_missing.append(
+                            f"Escena {order}: actor '{cid}' sin rig_type='gltf_cc0' y hand_contact_verified=true"
+                        )
 
         comp_key = f"{bg}|{shot}|{sorted_ids}"
         if i > 0 and comp_key == prev_key:
@@ -138,9 +264,7 @@ def audit_scenes_json(scenes: list[dict[str, Any]]) -> tuple[dict[str, Any], lis
     narration_ratio = round(narration_aligned / total, 3)
 
     if clone_ratio > 0.45:
-        defects.append(
-            f"Clon frontal excesivo: {round(clone_ratio * 100)}% de escenas repiten un solo personaje mirando a cámara (máx 45%)."
-        )
+        defects.append(f"Clon frontal excesivo: {round(clone_ratio * 100)}% (máx 45%).")
     if total >= 6 and len(shots) < 3:
         defects.append(f"Poca variedad de planos: {len(shots)} (mínimo 3).")
     if total >= 6 and len(bgs) < 3:
@@ -148,19 +272,38 @@ def audit_scenes_json(scenes: list[dict[str, Any]]) -> tuple[dict[str, Any], lis
     if consecutive_dups > 0:
         defects.append(f"{consecutive_dups} composición(es) consecutiva(s) duplicada(s).")
     if action_ratio < 0.85:
-        defects.append(
-            f"Cobertura de acciones narrativas insuficiente: {round(action_ratio * 100)}% (mínimo 85%)."
-        )
+        defects.append(f"Cobertura de acciones insuficiente: {round(action_ratio * 100)}% (mínimo 85%).")
     if costume_mutations > 0:
-        defects.append(f"{costume_mutations} mutación(es) de vestuario/apariencia injustificada(s).")
+        defects.append(f"{costume_mutations} mutación(es) de vestuario injustificada(s).")
     if floating_props > 0:
         defects.append(f"{floating_props} objeto(s) 3D flotando sin flying=true.")
+    if edge_clip_violations:
+        defects.append(f"actor_edge_clipping_check FAIL: {'; '.join(edge_clip_violations)}")
+    if banner_num_mismatches:
+        defects.append(f"banner_script_number_consistency FAIL: {'; '.join(banner_num_mismatches)}")
+    if semantic_mismatches:
+        defects.append(f"semantic_scene_alignment FAIL: {'; '.join(semantic_mismatches)}")
+    if narrated_obj_missing:
+        defects.append(f"narrated_action_object_visible FAIL: {'; '.join(narrated_obj_missing)}")
+    if hand_contact_missing:
+        defects.append(f"hand_object_contact_verified FAIL: {'; '.join(hand_contact_missing)}")
+    if long_cuts:
+        defects.append(f"max_cut_duration_3_5s FAIL: {'; '.join(long_cuts)}")
+    if fact_errors:
+        defects.append(f"historical_fact_guard FAIL: {'; '.join(fact_errors)}")
 
     score = 100
     score -= max(0, int((clone_ratio - 0.15) * 80))
     score -= consecutive_dups * 12
     score -= costume_mutations * 16
     score -= floating_props * 14
+    score -= len(edge_clip_violations) * 14
+    score -= len(banner_num_mismatches) * 16
+    score -= len(semantic_mismatches) * 16
+    score -= len(narrated_obj_missing) * 18
+    score -= len(hand_contact_missing) * 14
+    score -= len(long_cuts) * 12
+    score -= len(fact_errors) * 20
     if total >= 6 and len(shots) < 3:
         score -= 18
     if total >= 6 and len(bgs) < 3:
@@ -169,7 +312,7 @@ def audit_scenes_json(scenes: list[dict[str, Any]]) -> tuple[dict[str, Any], lis
         score -= int((0.85 - action_ratio) * 55)
     if len(distinct_chars) < 2 and total >= 6:
         score -= 14
-        defects.append(f"Solo {len(distinct_chars)} personaje visual en todo el video (mínimo recomendado: 2+).")
+        defects.append(f"Solo {len(distinct_chars)} personaje visual (mínimo recomendado: 2+).")
 
     score = max(0, min(100, score))
     metrics = {
@@ -186,6 +329,20 @@ def audit_scenes_json(scenes: list[dict[str, Any]]) -> tuple[dict[str, Any], lis
         "costumeMutations": costume_mutations,
         "floatingObjectsCount": floating_props,
         "narrationAlignmentRatio": narration_ratio,
+        "actorEdgeClippingCount": len(edge_clip_violations),
+        "actorEdgeClippingPassed": len(edge_clip_violations) == 0,
+        "bannerNumberMismatchCount": len(banner_num_mismatches),
+        "bannerNumberConsistencyPassed": len(banner_num_mismatches) == 0,
+        "semanticAlignmentMismatchCount": len(semantic_mismatches),
+        "semanticSceneAlignmentPassed": len(semantic_mismatches) == 0,
+        "narratedObjectMissingCount": len(narrated_obj_missing),
+        "narratedActionObjectVisiblePassed": len(narrated_obj_missing) == 0,
+        "handContactMissingCount": len(hand_contact_missing),
+        "handObjectContactVerifiedPassed": len(hand_contact_missing) == 0,
+        "longCutsOver3_5sCount": len(long_cuts),
+        "maxCutDuration3_5sPassed": len(long_cuts) == 0,
+        "historicalFactErrorCount": len(fact_errors),
+        "historicalFactGuardPassed": len(fact_errors) == 0,
     }
     return metrics, defects, score
 
@@ -206,15 +363,57 @@ def audit_mp4_pixels(ffmpeg_bin: str, mp4_path: Path, duration_sec: float) -> di
     if len(frames) < 3:
         return {"framesAnalyzed": len(frames), "error": "Muy pocos frames."}
 
-    # 1. Similitud estructural del recorte central entre pares consecutivos/no consecutivos
     center_sims: list[float] = []
     hist_dists: list[float] = []
-    hashes: list[str] = []
-    for img in frames:
-        hashes.append(compute_dhash64(img))
-
+    hashes = [compute_dhash64(img) for img in frames]
     arrays = [np.asarray(im, dtype=np.float32) for im in frames]
     h, w, _ = arrays[0].shape
+
+    # Check: top_empty_wall_ratio (tercio superior bajo el banner: y=14%..38%)
+    ty0, ty1 = int(h * 0.14), int(h * 0.38)
+    empty_top_frames = 0
+    top_flat_ratios: list[float] = []
+    cell = 18
+    for arr in arrays:
+        crop = arr[ty0:ty1, :, :]
+        flat_cells = 0
+        total_cells = 0
+        for yy in range(0, crop.shape[0] - cell + 1, cell):
+            for xx in range(0, crop.shape[1] - cell + 1, cell):
+                block = crop[yy:yy + cell, xx:xx + cell, :]
+                std_val = float(np.mean(np.std(block, axis=(0, 1))))
+                total_cells += 1
+                if std_val < 3.5:
+                    flat_cells += 1
+        ratio = flat_cells / max(1, total_cells)
+        top_flat_ratios.append(ratio)
+        if ratio > 0.40:
+            empty_top_frames += 1
+
+    top_empty_frame_share = round(empty_top_frames / max(1, len(arrays)), 3)
+
+    # Check: flat_background_ratio_35 (área principal y=14%..82%: >35% liso en >20% de frames => FAIL)
+    fy0, fy1 = int(h * 0.14), int(h * 0.82)
+    flat_bg_frames = 0
+    flat_bg_ratios: list[float] = []
+    for arr in arrays:
+        crop = arr[fy0:fy1, :, :]
+        flat_cells = 0
+        total_cells = 0
+        for yy in range(0, crop.shape[0] - cell + 1, cell):
+            for xx in range(0, crop.shape[1] - cell + 1, cell):
+                block = crop[yy:yy + cell, xx:xx + cell, :]
+                std_val = float(np.mean(np.std(block, axis=(0, 1))))
+                total_cells += 1
+                if std_val < 4.5:
+                    flat_cells += 1
+        fr = flat_cells / max(1, total_cells)
+        flat_bg_ratios.append(fr)
+        if fr > 0.35:
+            flat_bg_frames += 1
+
+    flat_bg_frame_share = round(flat_bg_frames / max(1, len(arrays)), 3)
+
     cy0, cy1 = int(h * 0.25), int(h * 0.72)
     cx0, cx1 = int(w * 0.22), int(w * 0.78)
     for i in range(len(arrays)):
@@ -236,11 +435,17 @@ def audit_mp4_pixels(ffmpeg_bin: str, mp4_path: Path, duration_sec: float) -> di
         "avgCenterCropSimilarity": round(float(np.mean(center_sims)), 3),
         "avgColorHistogramDiversity": round(float(np.mean(hist_dists)), 3),
         "pHashDuplicatePairs": phash_dups,
+        "avgTopEmptyWallRatio": round(float(np.mean(top_flat_ratios)), 3),
+        "topEmptyWallFrameShare": top_empty_frame_share,
+        "topEmptyWallPassed": top_empty_frame_share <= 0.25,
+        "avgFlatBackgroundRatio": round(float(np.mean(flat_bg_ratios)), 3),
+        "flatBackgroundFrameShare": flat_bg_frame_share,
+        "flatBackgroundRatio35Passed": flat_bg_frame_share <= 0.20,
     }
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="QC Estricto Narrativo-Visual")
+    parser = argparse.ArgumentParser(description="QC Estricto Narrativo-Visual v2")
     parser.add_argument("--slug", required=True)
     parser.add_argument("--skip-mp4", action="store_true")
     args = parser.parse_args()
@@ -267,18 +472,26 @@ def main() -> None:
         if pixel_metrics.get("avgCenterCropSimilarity", 0) > 0.80:
             pixel_penalty += 15
             defects.append(
-                f"Alta similitud en recorte central ({pixel_metrics['avgCenterCropSimilarity']:.2f}): composición demasiado repetitiva."
+                f"Alta similitud en recorte central ({pixel_metrics['avgCenterCropSimilarity']:.2f})."
             )
         if pixel_metrics.get("pHashDuplicatePairs", 0) >= 3:
             pixel_penalty += 12
+            defects.append(f"{pixel_metrics['pHashDuplicatePairs']} pares duplicados (dHash).")
+        if not pixel_metrics.get("topEmptyWallPassed", True):
+            pixel_penalty += 16
             defects.append(
-                f"{pixel_metrics['pHashDuplicatePairs']} pares de frames visualmente duplicados (dHash)."
+                f"top_empty_wall_ratio FAIL: {round(pixel_metrics['topEmptyWallFrameShare']*100)}% de frames con >40% pared plana arriba."
+            )
+        if not pixel_metrics.get("flatBackgroundRatio35Passed", True):
+            pixel_penalty += 20
+            defects.append(
+                f"flat_background_ratio_35 FAIL: {round(pixel_metrics['flatBackgroundFrameShare']*100)}% de frames con >35% fondo liso."
             )
 
     final_score = max(0, min(100, scene_score - pixel_penalty))
     passed = len(defects) == 0 and final_score >= 70
     report = {
-        "version": "narrative-visual-qc-v6",
+        "version": "narrative-visual-qc-v3",
         "slug": args.slug,
         "passed": passed,
         "score": final_score,

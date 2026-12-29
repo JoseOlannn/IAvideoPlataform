@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { useCurrentFrame, useVideoConfig } from "remotion";
 import type { SubtitleStyle, WordTimestamp } from "../../types/video";
+import { formatCaptionNumbers } from "../../lib/captions/numberFormatter.mjs";
 import { getLayoutMetrics } from "../formats";
 
 type AnimatedCaptionsProps = {
@@ -68,7 +69,10 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({
   const currentMs = (frame / fps) * 1000;
   const metrics = getLayoutMetrics(width, height);
 
-  const pages = useMemo(() => groupIntoPages(captions), [captions]);
+  const pages = useMemo(
+    () => groupIntoPages(formatCaptionNumbers(captions)),
+    [captions]
+  );
   if (pages.length === 0) return null;
 
   const activePage = pages.find(

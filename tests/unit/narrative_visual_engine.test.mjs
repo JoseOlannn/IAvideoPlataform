@@ -4,18 +4,48 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-import { ACTION_CATALOG_3D, evaluateAction3D } from "../../src/lib/animation/actionEngine3d.mjs";
-import { validateSceneContract } from "../../src/lib/director/sceneContract.mjs";
-import { buildCastBible, directNarrativeScenes } from "../../src/lib/director/visualSceneDirector.mjs";
+import {
+  ACTION_CATALOG_3D,
+  HAND_SOCKET_CONFIG,
+  clampArmAnglesSafe,
+  evaluateAction3D,
+} from "../../src/lib/animation/actionEngine3d.mjs";
+import { formatCaptionNumbers } from "../../src/lib/captions/numberFormatter.mjs";
+import {
+  validateActorEdgeMarginAndCollisions,
+  validateBannerNumberConsistency,
+  validateSceneContract,
+  validateSemanticSceneAlignment,
+} from "../../src/lib/director/sceneContract.mjs";
+import {
+  alignScenesToTimestamps,
+  buildCastBible,
+  directNarrativeScenes,
+} from "../../src/lib/director/visualSceneDirector.mjs";
 import { directVideoProduction } from "../../src/lib/director/creativeDirector.mjs";
 
 const ROOT = process.cwd();
 
-test("ActionEngine3D expone 17 acciones deterministas con cinemática diferenciada", () => {
+test("ActionEngine3D expone 17 acciones deterministas, handSocket y límites anti-clipping", () => {
   assert.equal(ACTION_CATALOG_3D.length, 17);
   const a1 = evaluateAction3D({ action: "build_chisel", progress: 0.45, t: 1.2 });
   const a2 = evaluateAction3D({ action: "build_chisel", progress: 0.45, t: 1.2 });
   assert.deepEqual(a1, a2);
+
+  // handSocket validado para mazo/cincel/linterna/cuerda
+  assert.ok(HAND_SOCKET_CONFIG.mallet.headClearanceMin >= 0.4);
+  assert.ok(HAND_SOCKET_CONFIG.flashlight.headClearanceMin >= 0.4);
+  assert.ok(HAND_SOCKET_CONFIG.rope.side === "both");
+
+  // Límites anti-clipping
+  const safeL = clampArmAnglesSafe({ shoulderX: -3.5, shoulderZ: 0.01, elbowX: 0.5, side: "left" });
+  assert.ok(safeL.shoulderZ >= 0.24 && safeL.elbowX <= -0.1 && safeL.shoulderX >= -2.05);
+  const safeR = clampArmAnglesSafe({ shoulderX: -3.5, shoulderZ: -0.01, elbowX: 0.5, side: "right" });
+  assert.ok(safeR.shoulderZ <= -0.24);
+
+  // build_chisel ya no golpea hacia atrás/cabeza
+  const chiselPeak = evaluateAction3D({ action: "build_chisel", progress: 0.5, t: 0.0 });
+  assert.ok(chiselPeak.rightShoulderX >= -1.25 && chiselPeak.rightShoulderZ <= -0.3);
 
   const haul = evaluateAction3D({ action: "haul_rope", progress: 0.5, t: 0.4 });
   const jump = evaluateAction3D({ action: "jump", progress: 0.5, t: 0.5 });
@@ -23,6 +53,104 @@ test("ActionEngine3D expone 17 acciones deterministas con cinemática diferencia
   assert.ok(haul.torsoLeanX < -0.2, "haul_rope debe inclinar hacia atrás");
   assert.ok(jump.hipY > 0.3, "jump debe elevar cadera en el aire");
   assert.ok(sit.hipY < -0.3 && sit.leftKneeX > 1.0, "sit debe flexionar rodillas");
+});
+
+test("SceneContract v2 detecta contradicciones numéricas, desalineación semántica y borde/colisión", () => {
+  const numBad = validateBannerNumberConsistency([
+    {
+      scene_order: 1,
+      banner_text: "BLOQUES DE 2.5 TONELADAS",
+      narration_excerpt: "Otros equipos arrastraban bloques de dos toneladas por rampas.",
+    },
+  ]);
+  assert.equal(numBad.passed, false);
+
+  const numOk = validateBannerNumberConsistency([
+    {
+      scene_order: 1,
+      banner_text: "BLOQUES DE 2 TONELADAS",
+      narration_excerpt: "Otros equipos arrastraban bloques de dos toneladas por rampas.",
+    },
+  ]);
+  assert.equal(numOk.passed, true);
+
+  const semBad = validateSemanticSceneAlignment([
+    {
+      scene_order: 1,
+      background_id: "stage3d_egypt_village",
+      narration_excerpt: "La Gran Pirámide se mantuvo en pie cuatro mil años.",
+      interactive_props_3d: [],
+      scene_actions: [],
+    },
+    {
+      scene_order: 2,
+      background_id: "stage3d_egypt_quarry_workshop",
+      narration_excerpt: "Lograron alinear la base con el norte verdadero.",
+      interactive_props_3d: [],
+      scene_actions: [],
+    },
+  ]);
+  assert.equal(semBad.passed, false);
+  assert.equal(semBad.errors.length, 2);
+
+  const marginBad = validateActorEdgeMarginAndCollisions([
+    {
+      scene_order: 1,
+      characters_json: [
+        { id: "a", x: 12, z_depth: 0 },
+        { id: "b", x: 20, z_depth: 0 },
+      ],
+    },
+  ]);
+  assert.equal(marginBad.passed, false);
+});
+
+test("alignScenesToTimestamps alinea a palabra clave y divide escenas > maxSceneMs", () => {
+  const words = [
+    { word: "Veinte", startMs: 0, endMs: 400 },
+    { word: "mil", startMs: 400, endMs: 800 },
+    { word: "obreros", startMs: 800, endMs: 1300 },
+    { word: "Hemiunu", startMs: 6200, endMs: 6800 },
+    { word: "coordinaba", startMs: 6800, endMs: 7400 },
+  ];
+  const raw = [
+    {
+      background_id: "stage3d_egypt_pyramid_site",
+      shot_type: "establishing",
+      camera_motion: "dolly_in",
+      anchor_phrase: "Veinte mil",
+      narration_excerpt: "Veinte mil obreros",
+      characters_json: [],
+    },
+    {
+      background_id: "stage3d_egypt_palace_hall",
+      shot_type: "over_the_shoulder",
+      camera_motion: "pan_left",
+      anchor_phrase: "Hemiunu",
+      narration_excerpt: "Hemiunu coordinaba",
+      characters_json: [],
+    },
+  ];
+  const aligned = alignScenesToTimestamps(raw, words, 9000, { maxSceneMs: 4050 });
+  assert.ok(aligned.every((s) => s.end_ms - s.start_ms <= 4050));
+  assert.ok(aligned.some((s) => s.start_ms === 6200), "Debe cortar exactamente en 'Hemiunu' (6200ms)");
+});
+
+test("formatCaptionNumbers convierte palabras numéricas españolas a dígitos preservando timestamps", () => {
+  const caps = [
+    { word: "Veinte", startMs: 0, endMs: 300 },
+    { word: "mil", startMs: 300, endMs: 600 },
+    { word: "obreros", startMs: 600, endMs: 1000 },
+    { word: "durante", startMs: 1000, endMs: 1300 },
+    { word: "cuatro", startMs: 1300, endMs: 1600 },
+    { word: "mil", startMs: 1600, endMs: 1900 },
+    { word: "años.", startMs: 1900, endMs: 2200 },
+  ];
+  const out = formatCaptionNumbers(caps);
+  assert.equal(out[0].word, "20,000");
+  assert.equal(out[0].startMs, 0);
+  assert.equal(out[0].endMs, 600);
+  assert.equal(out[3].word, "4,000");
 });
 
 test("SceneContract rechaza clones frontales, props flotantes y mutación de vestuario", () => {

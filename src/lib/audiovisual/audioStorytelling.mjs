@@ -44,10 +44,33 @@ function deterministicUnit(str) {
  * @param {string} genre
  * @returns {{ sfx: string, category: string, reason: string }}
  */
+const ACTION_3D_SFX_MAP = {
+  build_chisel: { sfx: "chisel_strike", category: "impactos" },
+  haul_rope: { sfx: "rope_haul", category: "movimiento" },
+  lift_heavy: { sfx: "rope_haul", category: "movimiento" },
+  open_door: { sfx: "metal_door_creak", category: "ambientes_interiores" },
+  inspect_flashlight: { sfx: "footsteps", category: "movimiento" },
+  run: { sfx: "cloth_rush", category: "movimiento" },
+  point_explain: { sfx: "compass_chime", category: "objetos" },
+};
+
 function pickContextualSfxForScene(scene, idx, recentSfx, genre) {
   if (scene.sfx_cue) {
     const explicit = String(scene.sfx_cue).trim().toLowerCase();
     return { sfx: explicit, category: "explicit_scene", reason: "Declarado en escena" };
+  }
+
+  // SFX diegéticos directos por acción 3D real
+  const sceneActions = Array.isArray(scene.scene_actions) ? scene.scene_actions : [];
+  for (const act of sceneActions) {
+    const mapped = ACTION_3D_SFX_MAP[String(act?.action || "")];
+    if (mapped && !recentSfx.slice(-1).includes(mapped.sfx)) {
+      return {
+        sfx: mapped.sfx,
+        category: mapped.category,
+        reason: `SFX diegético por acción 3D (${act.action})`,
+      };
+    }
   }
 
   const textBlob = [

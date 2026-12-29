@@ -61,84 +61,84 @@ const CameraRig3D: React.FC<{
 
   switch (shotType) {
     case "establishing":
-      cx = 1.65;
-      cy = 4.65;
-      cz = 10.6;
+      cx = 1.25;
+      cy = 3.25;
+      cz = 9.4;
       lx = 0;
-      ly = 1.85;
+      ly = 2.05;
       lz = -1.6;
-      fov = 52;
+      fov = 50;
       break;
     case "wide":
       cx = 0.0;
-      cy = 2.85;
-      cz = 8.4;
+      cy = 2.45;
+      cz = 8.9;
       lx = 0;
-      ly = 1.9;
-      lz = -0.5;
+      ly = 1.65;
+      lz = -0.4;
       fov = 50;
       break;
     case "medium":
-      cx = targetX * 0.55;
-      cy = 2.55;
-      cz = 6.3;
-      lx = targetX * 0.72;
-      ly = 2.15;
-      fov = 44;
+      cx = targetX * 0.35 + 0.55;
+      cy = 2.15;
+      cz = 6.9;
+      lx = targetX * 0.45 + 0.15;
+      ly = 1.35;
+      fov = 48;
       break;
     case "closeup":
-      cx = targetX * 0.65 + 0.18;
-      cy = 2.68;
-      cz = 5.15 + targetZ;
-      lx = targetX * 0.88;
-      ly = 2.48;
-      lz = targetZ;
-      fov = 42;
+      cx = 0.0;
+      cy = 1.85;
+      cz = 6.9;
+      lx = 0.0;
+      ly = 1.22;
+      lz = 0.0;
+      fov = 48;
       break;
     case "extreme_closeup":
-      cx = targetX + 0.15;
-      cy = 2.72;
-      cz = 3.15 + targetZ;
-      lx = targetX;
-      ly = 2.66;
+      cx = targetX * 0.8 + 0.12;
+      cy = 2.66;
+      cz = 3.85 + targetZ;
+      lx = targetX * 0.9;
+      ly = 2.56;
       lz = targetZ;
-      fov = 34;
+      fov = 36;
       break;
     case "over_the_shoulder":
-      cx = targetX > 0 ? -1.85 : 1.85;
-      cy = 2.9;
-      cz = 4.25;
-      lx = targetX * 0.8;
-      ly = 2.3;
-      lz = targetZ - 0.3;
-      fov = 44;
+      cx = targetX > 0 ? -1.45 : 1.45;
+      cy = 2.55;
+      cz = 5.25;
+      lx = targetX * 0.5;
+      ly = 2.15;
+      lz = targetZ - 0.35;
+      fov = 46;
       break;
     case "low_angle":
-      cx = 0.45;
-      cy = 0.88;
-      cz = 5.4;
-      lx = targetX * 0.5;
-      ly = 2.95;
-      lz = -0.8;
-      fov = 54;
+      cx = 0.1;
+      cy = 1.35;
+      cz = 7.5;
+      lx = 0.0;
+      ly = 1.45;
+      lz = -0.4;
+      fov = 50;
       break;
     case "high_angle":
-      cx = -0.9;
-      cy = 5.3;
-      cz = 6.5;
-      lx = targetX * 0.4;
-      ly = 1.3;
-      lz = -0.6;
+      cx = -0.75;
+      cy = 4.65;
+      cz = 7.4;
+      lx = targetX * 0.35;
+      ly = 1.5;
+      lz = -0.7;
       fov = 50;
       break;
     case "prop_focus":
-      cx = 1.25;
-      cy = 2.25;
-      cz = 5.1;
+      cx = 0.95;
+      cy = 2.3;
+      cz = 5.4;
       lx = 0.0;
-      ly = 1.15;
-      lz = -0.75;
-      fov = 42;
+      ly = 1.05;
+      lz = -0.6;
+      fov = 44;
       break;
     default:
       break;
@@ -276,6 +276,7 @@ export const Stage3D: React.FC<Stage3DProps> = ({
               activeWord={isSpeaking ? activeWord : null}
               wordProgress={wordProgress}
               sceneAction={matchingAction}
+              singleActor={characters.length === 1}
             />
           );
         })}

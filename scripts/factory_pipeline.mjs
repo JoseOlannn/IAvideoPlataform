@@ -336,16 +336,19 @@ export function runFactoryPipeline(flags) {
     appendCostEntry(costsPath, slug, "creative_plan", "local-director-v6", 1, 0, false);
   });
 
-  // 3. Voice (edge-tts local $0)
+  // 3. Voice (edge-tts local $0 — ágil para Shorts con recorte de silencios >180ms)
   execStage("voice", () => {
     const plan = readJsonIfExists(planPath, {});
     const voiceId = cfg.voiceId || plan?.voicePlan?.voiceId || "es-MX-JorgeNeural";
-    const rate = cfg.voiceRate || "+3%";
+    const rate = cfg.voiceRate || (format === "short" ? "+8%" : "+3%");
     const args = ["scripts/generar_voz.py", "--slug", slug, "--text-file", scriptPath, "--voice", voiceId, `--rate=${rate}`];
+    if (format === "short") {
+      args.push("--max-silence-ms", String(cfg.maxSilenceMs || 180));
+    }
     if (cfg.allowMultiVoice || cfg.contentType === "podcast") {
       args.push("--allow-multi-voice");
     }
-    runSubprocess("python", args, `Voz edge-tts (${voiceId})`);
+    runSubprocess("python", args, `Voz edge-tts (${voiceId}, ${rate})`);
     appendCostEntry(costsPath, slug, "voice", `edge-tts:${voiceId}`, 1, 0, false);
   });
 

@@ -1,5 +1,6 @@
 /**
- * Action Engine 3D — Cinemática procedural determinista de 17 acciones narrativas.
+ * Action Engine 3D v2 — Cinemática procedural determinista de 17 acciones narrativas
+ * con `HAND_SOCKET_CONFIG` seguro y `clampArmAnglesSafe` anti-clipping.
  * Cada acción tiene fases claras: inicio (0..0.22), desarrollo (0.22..0.78) y final (0.78..1.0).
  * 100% determinista (sin Math.random), costo $0.
  */
@@ -24,13 +25,116 @@ export const ACTION_CATALOG_3D = [
   "react_shock",
 ];
 
+/**
+ * Offsets y rotaciones validadas por prop para el `handSocket` real en el extremo del antebrazo.
+ * Garantiza que ningún prop (mazo, cincel, linterna, vara) apunte hacia la cabeza o cara.
+ */
+export const HAND_SOCKET_CONFIG = {
+  mallet: {
+    side: "right",
+    position: [0.02, -0.04, 0.16],
+    rotation: [1.32, 0.0, 0.0],
+    headClearanceMin: 0.42,
+  },
+  chisel: {
+    side: "left",
+    position: [0.0, -0.04, 0.15],
+    rotation: [Math.PI / 2, 0.0, 0.0],
+    headClearanceMin: 0.42,
+  },
+  rope: {
+    side: "both",
+    position: [0.0, -0.02, 0.08],
+    rotation: [0.0, 0.0, 0.0],
+    headClearanceMin: 0.5,
+  },
+  stone_block: {
+    side: "both",
+    position: [0.42, 0.02, 0.36],
+    rotation: [0.0, 0.0, 0.0],
+    headClearanceMin: 0.45,
+  },
+  papyrus_scroll: {
+    side: "left",
+    position: [0.1, 0.02, 0.22],
+    rotation: [0.35, 0.22, 0.0],
+    headClearanceMin: 0.4,
+  },
+  flashlight: {
+    side: "right",
+    position: [0.0, -0.01, 0.16],
+    rotation: [Math.PI / 2, 0.0, 0.0],
+    headClearanceMin: 0.46,
+  },
+  magnifying_glass: {
+    side: "right",
+    position: [0.0, 0.02, 0.18],
+    rotation: [0.55, 0.0, 0.0],
+    headClearanceMin: 0.38,
+  },
+  briefcase: {
+    side: "right",
+    position: [0.02, -0.18, 0.0],
+    rotation: [0.0, 0.0, 0.0],
+    headClearanceMin: 0.65,
+  },
+  key: {
+    side: "right",
+    position: [0.0, 0.02, 0.12],
+    rotation: [0.55, 0.0, 0.0],
+    headClearanceMin: 0.48,
+  },
+  flask: {
+    side: "right",
+    position: [0.0, 0.02, 0.14],
+    rotation: [0.0, 0.0, 0.0],
+    headClearanceMin: 0.45,
+  },
+  pointer: {
+    side: "right",
+    position: [0.0, 0.02, 0.28],
+    rotation: [1.38, 0.0, 0.0],
+    headClearanceMin: 0.48,
+  },
+  tablet: {
+    side: "right",
+    position: [-0.04, 0.02, 0.18],
+    rotation: [-0.45, 0.0, 0.0],
+    headClearanceMin: 0.42,
+  },
+  torch: {
+    side: "right",
+    position: [0.06, 0.08, 0.14],
+    rotation: [0.22, 0.0, -0.12],
+    headClearanceMin: 0.5,
+  },
+};
+
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v));
+}
+
 function clamp01(v) {
-  return Math.max(0, Math.min(1, v));
+  return clamp(v, 0, 1);
 }
 
 function smooth(p) {
   const x = clamp01(p);
   return x * x * (3 - 2 * x);
+}
+
+/**
+ * Límites angulares seguros de brazo para impedir que antebrazos o props atraviesen torso o cabeza.
+ * @param {{ shoulderX: number, shoulderZ: number, elbowX: number, side: "left" | "right" }} input
+ */
+export function clampArmAnglesSafe({ shoulderX, shoulderZ, elbowX, side }) {
+  const sx = clamp(shoulderX, -2.05, 0.72);
+  const sz =
+    side === "left"
+      ? clamp(shoulderZ, 0.24, 2.15)
+      : clamp(shoulderZ, -2.15, -0.24);
+  const ex = clamp(elbowX, -1.25, -0.1);
+  return { shoulderX: sx, shoulderZ: sz, elbowX: ex };
 }
 
 /**
@@ -101,20 +205,20 @@ export function evaluateAction3D({
   const easeIn = smooth(p / 0.22);
   const easeOut = smooth((1 - p) / 0.22);
   const envelope = Math.min(easeIn, easeOut);
-  const speakBob = isSpeaking ? Math.abs(Math.sin(tt * 9.2)) * 0.045 : 0;
+  const speakBob = isSpeaking ? Math.abs(Math.sin(tt * 9.2)) * 0.04 : 0;
 
   let hipY = 0;
   let torsoLeanX = 0;
   let torsoTwistY = 0;
   let headPitchX = 0;
-  let headYawY = Math.sin(tt * 1.1) * 0.09 + (facingDeg * 0.002);
+  let headYawY = Math.sin(tt * 1.1) * 0.08 + facingDeg * 0.0018;
   let headRollZ = 0;
   let leftShoulderX = 0;
-  let leftShoulderZ = 0.16;
-  let leftElbowX = -0.18;
+  let leftShoulderZ = 0.26;
+  let leftElbowX = -0.22;
   let rightShoulderX = 0;
-  let rightShoulderZ = -0.16;
-  let rightElbowX = -0.18;
+  let rightShoulderZ = -0.26;
+  let rightElbowX = -0.22;
   let leftHipX = 0;
   let leftKneeX = 0;
   let rightHipX = 0;
@@ -122,22 +226,22 @@ export function evaluateAction3D({
   let propSwing = 0;
   let effectPulse = 0;
   let walkStrideOffset = 0;
-  let phase = p < 0.22 ? "start" : p < 0.78 ? "develop" : "end";
+  const phase = p < 0.22 ? "start" : p < 0.78 ? "develop" : "end";
 
   switch (name) {
     case "walk": {
       const cyc = tt * 5.8;
       const s = Math.sin(cyc);
-      hipY = Math.abs(s) * 0.075;
-      torsoLeanX = 0.08;
-      torsoTwistY = s * 0.16;
-      leftHipX = s * 0.56;
-      leftKneeX = Math.max(0, -Math.cos(cyc)) * 0.58;
-      rightHipX = -s * 0.56;
-      rightKneeX = Math.max(0, Math.cos(cyc)) * 0.58;
-      leftShoulderX = -s * 0.48;
+      hipY = Math.abs(s) * 0.07;
+      torsoLeanX = 0.07;
+      torsoTwistY = s * 0.14;
+      leftHipX = s * 0.54;
+      leftKneeX = Math.max(0, -Math.cos(cyc)) * 0.54;
+      rightHipX = -s * 0.54;
+      rightKneeX = Math.max(0, Math.cos(cyc)) * 0.54;
+      leftShoulderX = -s * 0.46;
       leftElbowX = -0.35;
-      rightShoulderX = s * 0.48;
+      rightShoulderX = s * 0.46;
       rightElbowX = -0.35;
       walkStrideOffset = s;
       break;
@@ -146,18 +250,18 @@ export function evaluateAction3D({
     case "run": {
       const cyc = tt * 10.6;
       const s = Math.sin(cyc);
-      hipY = Math.abs(s) * 0.16;
-      torsoLeanX = 0.26;
-      torsoTwistY = s * 0.28;
-      leftHipX = s * 0.88;
-      leftKneeX = Math.max(0.1, -Math.cos(cyc) * 0.92);
-      rightHipX = -s * 0.88;
-      rightKneeX = Math.max(0.1, Math.cos(cyc) * 0.92);
-      leftShoulderX = -s * 0.95;
-      leftElbowX = -1.15;
-      rightShoulderX = s * 0.95;
-      rightElbowX = -1.15;
-      headPitchX = -0.14;
+      hipY = Math.abs(s) * 0.15;
+      torsoLeanX = 0.24;
+      torsoTwistY = s * 0.24;
+      leftHipX = s * 0.84;
+      leftKneeX = Math.max(0.1, -Math.cos(cyc) * 0.88);
+      rightHipX = -s * 0.84;
+      rightKneeX = Math.max(0.1, Math.cos(cyc) * 0.88);
+      leftShoulderX = -s * 0.9;
+      leftElbowX = -1.05;
+      rightShoulderX = s * 0.9;
+      rightElbowX = -1.05;
+      headPitchX = -0.12;
       effectPulse = 0.5 + Math.abs(s) * 0.5;
       walkStrideOffset = s * 1.4;
       break;
@@ -167,21 +271,21 @@ export function evaluateAction3D({
       if (p < 0.22) {
         const c = smooth(p / 0.22);
         hipY = -0.22 * c;
-        torsoLeanX = 0.28 * c;
+        torsoLeanX = 0.24 * c;
         leftHipX = -0.58 * c;
         leftKneeX = 0.95 * c;
         rightHipX = -0.58 * c;
         rightKneeX = 0.95 * c;
-        leftShoulderX = 0.55 * c;
-        rightShoulderX = 0.55 * c;
+        leftShoulderX = 0.52 * c;
+        rightShoulderX = 0.52 * c;
       } else if (p < 0.78) {
         const u = (p - 0.22) / 0.56;
         hipY = 4 * u * (1 - u) * 0.95;
-        torsoLeanX = -0.12;
-        leftShoulderZ = 1.95;
-        rightShoulderZ = -1.95;
-        leftShoulderX = -0.6;
-        rightShoulderX = -0.6;
+        torsoLeanX = -0.1;
+        leftShoulderZ = 1.85;
+        rightShoulderZ = -1.85;
+        leftShoulderX = -0.55;
+        rightShoulderX = -0.55;
         leftHipX = -0.45 * (1 - u) + 0.2 * u;
         leftKneeX = 0.75 * (1 - u * 0.6);
         rightHipX = 0.25 - u * 0.5;
@@ -190,7 +294,7 @@ export function evaluateAction3D({
       } else {
         const l = smooth((p - 0.78) / 0.22);
         hipY = -0.18 * (1 - l);
-        torsoLeanX = 0.22 * (1 - l);
+        torsoLeanX = 0.2 * (1 - l);
         leftHipX = -0.45 * (1 - l);
         leftKneeX = 0.78 * (1 - l);
         rightHipX = -0.45 * (1 - l);
@@ -201,7 +305,7 @@ export function evaluateAction3D({
 
     case "sit": {
       hipY = -0.42;
-      torsoLeanX = 0.06 + Math.sin(tt * 2.1) * 0.03;
+      torsoLeanX = 0.05 + Math.sin(tt * 2.1) * 0.025;
       leftHipX = -1.35;
       leftKneeX = 1.38;
       rightHipX = -1.35;
@@ -216,40 +320,42 @@ export function evaluateAction3D({
     case "lift_heavy": {
       if (p < 0.28) {
         const sq = smooth(p / 0.28);
-        hipY = -0.34 * sq;
-        torsoLeanX = 0.55 * sq;
-        leftHipX = -0.82 * sq;
-        leftKneeX = 1.15 * sq;
-        rightHipX = -0.82 * sq;
-        rightKneeX = 1.15 * sq;
-        leftShoulderX = -0.95 * sq;
-        rightShoulderX = -0.95 * sq;
+        hipY = -0.32 * sq;
+        torsoLeanX = 0.36 * sq;
+        leftHipX = -0.78 * sq;
+        leftKneeX = 1.08 * sq;
+        rightHipX = -0.78 * sq;
+        rightKneeX = 1.08 * sq;
+        leftShoulderX = -0.92 * sq;
+        rightShoulderX = -0.92 * sq;
+        leftShoulderZ = 0.3;
+        rightShoulderZ = -0.3;
         leftElbowX = -0.35;
         rightElbowX = -0.35;
       } else if (p < 0.72) {
         const rise = smooth((p - 0.28) / 0.44);
-        hipY = -0.34 * (1 - rise) + Math.sin(tt * 10) * 0.015;
-        torsoLeanX = 0.55 * (1 - rise) - 0.14 * rise;
-        leftHipX = -0.82 * (1 - rise);
-        leftKneeX = 1.15 * (1 - rise);
-        rightHipX = -0.82 * (1 - rise);
-        rightKneeX = 1.15 * (1 - rise);
-        leftShoulderX = -0.95 - rise * 1.15;
-        rightShoulderX = -0.95 - rise * 1.15;
-        leftShoulderZ = 0.28;
-        rightShoulderZ = -0.28;
-        leftElbowX = -0.48 + rise * 0.2;
-        rightElbowX = -0.48 + rise * 0.2;
-        effectPulse = rise;
-      } else {
-        const hold = Math.sin(tt * 6) * 0.03;
-        torsoLeanX = -0.15 + hold;
-        leftShoulderX = -2.1 + hold;
-        rightShoulderX = -2.1 + hold;
+        hipY = -0.32 * (1 - rise) + Math.sin(tt * 10) * 0.012;
+        torsoLeanX = 0.36 * (1 - rise) - 0.12 * rise;
+        leftHipX = -0.78 * (1 - rise);
+        leftKneeX = 1.08 * (1 - rise);
+        rightHipX = -0.78 * (1 - rise);
+        rightKneeX = 1.08 * (1 - rise);
+        leftShoulderX = -0.92 - rise * 0.72;
+        rightShoulderX = -0.92 - rise * 0.72;
         leftShoulderZ = 0.3;
         rightShoulderZ = -0.3;
-        leftElbowX = -0.32;
-        rightElbowX = -0.32;
+        leftElbowX = -0.48 + rise * 0.18;
+        rightElbowX = -0.48 + rise * 0.18;
+        effectPulse = rise;
+      } else {
+        const hold = Math.sin(tt * 6) * 0.025;
+        torsoLeanX = -0.12 + hold;
+        leftShoulderX = -1.62 + hold;
+        rightShoulderX = -1.62 + hold;
+        leftShoulderZ = 0.32;
+        rightShoulderZ = -0.32;
+        leftElbowX = -0.34;
+        rightElbowX = -0.34;
         effectPulse = 0.85;
       }
       break;
@@ -258,74 +364,76 @@ export function evaluateAction3D({
     case "throw_object": {
       if (p < 0.36) {
         const wind = smooth(p / 0.36);
-        torsoTwistY = -0.58 * wind;
-        torsoLeanX = -0.14 * wind;
-        rightShoulderX = 0.65 * wind;
-        rightShoulderZ = -0.75 * wind;
-        rightElbowX = -0.9 * wind;
-        leftShoulderX = -0.4 * wind;
+        torsoTwistY = -0.52 * wind;
+        torsoLeanX = -0.12 * wind;
+        rightShoulderX = 0.6 * wind;
+        rightShoulderZ = -0.72 * wind - 0.24;
+        rightElbowX = -0.82 * wind - 0.12;
+        leftShoulderX = -0.38 * wind;
         leftHipX = -0.22 * wind;
         rightHipX = 0.26 * wind;
       } else if (p < 0.62) {
         const whip = smooth((p - 0.36) / 0.26);
-        torsoTwistY = -0.58 + 1.25 * whip;
-        torsoLeanX = -0.14 + 0.42 * whip;
-        rightShoulderX = 0.65 - 2.35 * whip;
-        rightShoulderZ = -0.35;
-        rightElbowX = -0.9 * (1 - whip);
-        leftShoulderX = -0.4 + 0.65 * whip;
+        torsoTwistY = -0.52 + 1.15 * whip;
+        torsoLeanX = -0.12 + 0.36 * whip;
+        rightShoulderX = 0.6 - 2.15 * whip;
+        rightShoulderZ = -0.36;
+        rightElbowX = -0.82 * (1 - whip) - 0.14;
+        leftShoulderX = -0.38 + 0.62 * whip;
         propSwing = whip;
         effectPulse = whip;
       } else {
         const follow = smooth((p - 0.62) / 0.38);
-        torsoTwistY = 0.67 * (1 - follow * 0.6);
-        torsoLeanX = 0.28 * (1 - follow * 0.5);
-        rightShoulderX = -1.7 + 0.75 * follow;
-        rightElbowX = -0.22;
+        torsoTwistY = 0.63 * (1 - follow * 0.6);
+        torsoLeanX = 0.24 * (1 - follow * 0.5);
+        rightShoulderX = -1.55 + 0.68 * follow;
+        rightElbowX = -0.24;
         effectPulse = 1 - follow;
       }
       break;
     }
 
     case "build_chisel": {
-      const strikeCycle = Math.sin(tt * 7.2);
+      // Golpe hacia adelante y abajo (NUNCA hacia cabeza/oreja)
+      const strikeCycle = Math.sin(tt * 7.4);
       const hit = Math.max(0, strikeCycle);
-      torsoLeanX = 0.22 + hit * 0.14;
-      torsoTwistY = -0.18 + hit * 0.22;
-      headPitchX = 0.25;
-      // Mano izquierda sostiene cincel firme hacia adelante
-      leftShoulderX = -0.95;
-      leftShoulderZ = 0.26;
-      leftElbowX = -0.55;
-      // Mano derecha golpea con mazo cíclicamente
-      rightShoulderX = -1.95 + hit * 1.15;
-      rightShoulderZ = -0.22;
-      rightElbowX = -0.75 + hit * 0.45;
-      leftHipX = -0.22;
-      leftKneeX = 0.28;
-      rightHipX = 0.18;
+      torsoLeanX = 0.18 + hit * 0.12;
+      torsoTwistY = -0.12 + hit * 0.18;
+      headPitchX = 0.22;
+      // Mano izquierda sostiene cincel firme frente al bloque
+      leftShoulderX = -0.86;
+      leftShoulderZ = 0.32;
+      leftElbowX = -0.46;
+      // Mano derecha golpea hacia adelante y abajo con despeje lateral seguro
+      rightShoulderX = -1.22 + hit * 0.7;
+      rightShoulderZ = -0.34;
+      rightElbowX = -0.85 + hit * 0.63;
+      leftHipX = -0.18;
+      leftKneeX = 0.24;
+      rightHipX = 0.16;
       rightKneeX = 0.12;
       propSwing = strikeCycle;
-      effectPulse = hit > 0.75 ? 1 : 0.1;
+      effectPulse = hit > 0.72 ? 1 : 0.1;
       break;
     }
 
     case "haul_rope": {
-      const tug = Math.sin(tt * 4.4);
+      // Ambos brazos hacia adelante y ligeramente abajo agarrando la cuerda tensada
+      const tug = Math.sin(tt * 4.6);
       const pull = Math.max(0, tug);
-      hipY = -0.14 - pull * 0.08;
-      torsoLeanX = -0.34 - pull * 0.18;
-      torsoTwistY = 0.12;
-      leftShoulderX = -1.15 - pull * 0.25;
-      leftShoulderZ = 0.22;
-      leftElbowX = -0.45 + pull * 0.2;
-      rightShoulderX = -1.08 - pull * 0.25;
-      rightShoulderZ = -0.22;
-      rightElbowX = -0.5 + pull * 0.2;
-      leftHipX = -0.55;
-      leftKneeX = 0.42;
-      rightHipX = 0.36;
-      rightKneeX = 0.28;
+      hipY = -0.12 - pull * 0.06;
+      torsoLeanX = -0.24 - pull * 0.12;
+      torsoTwistY = 0.08;
+      leftShoulderX = -0.95 - pull * 0.2;
+      leftShoulderZ = 0.28;
+      leftElbowX = -0.35 - pull * 0.2;
+      rightShoulderX = -0.95 - pull * 0.2;
+      rightShoulderZ = -0.28;
+      rightElbowX = -0.35 - pull * 0.2;
+      leftHipX = -0.5;
+      leftKneeX = 0.4;
+      rightHipX = 0.34;
+      rightKneeX = 0.26;
       propSwing = tug;
       effectPulse = pull;
       walkStrideOffset = tug * 0.3;
@@ -333,7 +441,7 @@ export function evaluateAction3D({
     }
 
     case "drive": {
-      const steer = Math.sin(tt * 2.6) * 0.28;
+      const steer = Math.sin(tt * 2.6) * 0.24;
       hipY = -0.36;
       torsoLeanX = 0.08;
       leftHipX = -1.25;
@@ -341,10 +449,10 @@ export function evaluateAction3D({
       rightHipX = -1.25;
       rightKneeX = 1.25;
       leftShoulderX = -0.92;
-      leftShoulderZ = 0.25 + steer * 0.3;
+      leftShoulderZ = 0.3 + steer * 0.18;
       leftElbowX = -0.55;
       rightShoulderX = -0.92;
-      rightShoulderZ = -0.25 + steer * 0.3;
+      rightShoulderZ = -0.3 + steer * 0.18;
       rightElbowX = -0.55;
       propSwing = steer;
       break;
@@ -352,41 +460,48 @@ export function evaluateAction3D({
 
     case "fall": {
       const f = smooth(p / 0.65);
-      hipY = -0.55 * f;
-      torsoLeanX = -0.18 + 1.15 * f;
-      torsoTwistY = 0.3 * f;
-      leftShoulderZ = 2.1 * (1 - f * 0.3);
-      rightShoulderZ = -2.1 * (1 - f * 0.3);
-      leftShoulderX = -0.9 * (1 - f) - 0.3 * f;
-      rightShoulderX = -0.9 * (1 - f) - 0.3 * f;
+      hipY = -0.52 * f;
+      torsoLeanX = -0.14 + 0.54 * f;
+      torsoTwistY = 0.28 * f;
+      leftShoulderZ = 1.95 * (1 - f * 0.3);
+      rightShoulderZ = -1.95 * (1 - f * 0.3);
+      leftShoulderX = -0.82 * (1 - f) - 0.3 * f;
+      rightShoulderX = -0.82 * (1 - f) - 0.3 * f;
       leftHipX = 0.35 * f;
       leftKneeX = 0.55 * f;
       rightHipX = -0.4 * f;
       rightKneeX = 0.45 * f;
-      headRollZ = 0.32 * f;
+      headRollZ = 0.3 * f;
       effectPulse = p > 0.62 && p < 0.85 ? 1 : 0;
       break;
     }
 
     case "fight_choreo": {
       const combo = (tt * 1.9) % 2;
-      torsoTwistY = combo < 1 ? 0.55 * Math.sin(combo * Math.PI) : -0.55 * Math.sin((combo - 1) * Math.PI);
-      torsoLeanX = 0.2;
-      hipY = -0.12 + Math.abs(Math.sin(tt * 6)) * 0.05;
-      leftHipX = -0.35;
-      leftKneeX = 0.4;
-      rightHipX = 0.3;
-      rightKneeX = 0.3;
+      torsoTwistY =
+        combo < 1
+          ? 0.48 * Math.sin(combo * Math.PI)
+          : -0.48 * Math.sin((combo - 1) * Math.PI);
+      torsoLeanX = 0.18;
+      hipY = -0.1 + Math.abs(Math.sin(tt * 6)) * 0.04;
+      leftHipX = -0.32;
+      leftKneeX = 0.38;
+      rightHipX = 0.28;
+      rightKneeX = 0.28;
       if (combo < 1) {
-        rightShoulderX = -1.48 * Math.sin(combo * Math.PI) - 0.3;
+        rightShoulderX = -1.4 * Math.sin(combo * Math.PI) - 0.3;
+        rightShoulderZ = -0.32;
         rightElbowX = -0.25;
-        leftShoulderX = -0.95;
-        leftElbowX = -1.15;
+        leftShoulderX = -0.9;
+        leftShoulderZ = 0.34;
+        leftElbowX = -1.05;
       } else {
-        leftShoulderX = -1.48 * Math.sin((combo - 1) * Math.PI) - 0.3;
+        leftShoulderX = -1.4 * Math.sin((combo - 1) * Math.PI) - 0.3;
+        leftShoulderZ = 0.32;
         leftElbowX = -0.25;
-        rightShoulderX = -0.95;
-        rightElbowX = -1.15;
+        rightShoulderX = -0.9;
+        rightShoulderZ = -0.34;
+        rightElbowX = -1.05;
       }
       propSwing = Math.sin(tt * 7);
       effectPulse = Math.abs(Math.sin(tt * 5));
@@ -395,15 +510,15 @@ export function evaluateAction3D({
 
     case "point_explain": {
       const g = Math.sin(tt * 3.2);
-      torsoTwistY = -0.18 + g * 0.08;
-      torsoLeanX = 0.06;
-      rightShoulderX = -1.15 + g * 0.16;
-      rightShoulderZ = -0.68;
+      torsoTwistY = -0.16 + g * 0.08;
+      torsoLeanX = 0.05;
+      rightShoulderX = -1.08 + g * 0.14;
+      rightShoulderZ = -0.62;
       rightElbowX = -0.22;
-      leftShoulderX = -0.22 + Math.cos(tt * 2.8) * 0.14;
-      leftShoulderZ = 0.34;
-      leftElbowX = -0.65;
-      headYawY = -0.22 + Math.sin(tt * 1.8) * 0.12;
+      leftShoulderX = -0.22 + Math.cos(tt * 2.8) * 0.12;
+      leftShoulderZ = 0.36;
+      leftElbowX = -0.6;
+      headYawY = -0.2 + Math.sin(tt * 1.8) * 0.1;
       headPitchX = -0.04;
       effectPulse = 0.45 + 0.35 * Math.abs(g);
       break;
@@ -411,34 +526,35 @@ export function evaluateAction3D({
 
     case "converse": {
       const talk = Math.sin(tt * 5.0);
-      torsoTwistY = Math.sin(tt * 1.4) * 0.16;
+      torsoTwistY = Math.sin(tt * 1.4) * 0.14;
       torsoLeanX = 0.04;
-      leftShoulderX = -0.52 + talk * 0.24;
-      leftShoulderZ = 0.32;
-      leftElbowX = -0.82;
-      rightShoulderX = -0.44 - talk * 0.22;
-      rightShoulderZ = -0.32;
-      rightElbowX = -0.78;
-      headPitchX = isSpeaking ? Math.sin(tt * 7.0) * 0.07 : Math.sin(tt * 2.2) * 0.05;
-      headYawY = Math.sin(tt * 1.5) * 0.12;
+      leftShoulderX = -0.5 + talk * 0.22;
+      leftShoulderZ = 0.36;
+      leftElbowX = -0.78;
+      rightShoulderX = -0.42 - talk * 0.2;
+      rightShoulderZ = -0.36;
+      rightElbowX = -0.74;
+      headPitchX = isSpeaking ? Math.sin(tt * 7.0) * 0.06 : Math.sin(tt * 2.2) * 0.04;
+      headYawY = Math.sin(tt * 1.5) * 0.1;
       break;
     }
 
     case "inspect_flashlight": {
       const sweep = Math.sin(tt * 2.2);
-      torsoLeanX = 0.28;
-      torsoTwistY = sweep * 0.36;
-      headYawY = sweep * 0.42;
-      headPitchX = 0.14;
-      rightShoulderX = -1.32 + Math.cos(tt * 2.2) * 0.14;
-      rightShoulderZ = -0.25 + sweep * 0.35;
-      rightElbowX = -0.3;
+      torsoLeanX = 0.24;
+      torsoTwistY = sweep * 0.32;
+      headYawY = sweep * 0.38;
+      headPitchX = 0.12;
+      rightShoulderX = -1.24 + Math.cos(tt * 2.2) * 0.12;
+      rightShoulderZ = -0.34 + Math.min(0, sweep * 0.24);
+      rightElbowX = -0.28;
       leftShoulderX = -0.35;
-      leftElbowX = -0.7;
-      leftHipX = -0.25;
-      leftKneeX = 0.3;
-      rightHipX = 0.22;
-      rightKneeX = 0.18;
+      leftShoulderZ = 0.32;
+      leftElbowX = -0.65;
+      leftHipX = -0.22;
+      leftKneeX = 0.28;
+      rightHipX = 0.2;
+      rightKneeX = 0.16;
       propSwing = sweep;
       effectPulse = 0.75 + Math.sin(tt * 9) * 0.1;
       break;
@@ -447,13 +563,14 @@ export function evaluateAction3D({
     case "open_door": {
       const reach = smooth(Math.min(1, p / 0.35));
       const pull = smooth(Math.max(0, (p - 0.35) / 0.5));
-      torsoLeanX = 0.22 * reach - 0.28 * pull;
-      torsoTwistY = -0.25 * pull;
-      rightShoulderX = -1.35 * reach + 0.45 * pull;
-      rightShoulderZ = -0.2;
-      rightElbowX = -0.25 - 0.65 * pull;
-      leftShoulderX = -0.35;
-      leftElbowX = -0.6;
+      torsoLeanX = 0.2 * reach - 0.22 * pull;
+      torsoTwistY = -0.22 * pull;
+      rightShoulderX = -1.28 * reach + 0.42 * pull;
+      rightShoulderZ = -0.3;
+      rightElbowX = -0.25 - 0.58 * pull;
+      leftShoulderX = -0.32;
+      leftShoulderZ = 0.3;
+      leftElbowX = -0.58;
       propSwing = pull;
       effectPulse = pull;
       break;
@@ -461,15 +578,15 @@ export function evaluateAction3D({
 
     case "react_shock": {
       const recoil = envelope;
-      hipY = -0.06 * recoil + Math.abs(Math.sin(tt * 6)) * 0.03;
-      torsoLeanX = -0.26 * recoil;
-      headPitchX = -0.14 * recoil;
-      leftShoulderZ = 2.05 * recoil + 0.25;
-      rightShoulderZ = -2.05 * recoil - 0.25;
-      leftShoulderX = -0.65 * recoil;
-      rightShoulderX = -0.65 * recoil;
-      leftElbowX = -0.55;
-      rightElbowX = -0.55;
+      hipY = -0.06 * recoil + Math.abs(Math.sin(tt * 6)) * 0.025;
+      torsoLeanX = -0.22 * recoil;
+      headPitchX = -0.12 * recoil;
+      leftShoulderZ = 1.95 * recoil + 0.28;
+      rightShoulderZ = -1.95 * recoil - 0.28;
+      leftShoulderX = -0.62 * recoil;
+      rightShoulderX = -0.62 * recoil;
+      leftElbowX = -0.52;
+      rightElbowX = -0.52;
       leftHipX = 0.15 * recoil;
       rightHipX = -0.18 * recoil;
       effectPulse = recoil;
@@ -480,17 +597,32 @@ export function evaluateAction3D({
     default: {
       const breath = Math.sin(tt * 2.3);
       hipY = 0;
-      torsoLeanX = breath * 0.025;
-      torsoTwistY = Math.sin(tt * 0.9) * 0.08;
-      leftShoulderZ = 0.22 + breath * 0.04;
-      rightShoulderZ = -0.22 - breath * 0.04;
-      leftShoulderX = isSpeaking ? Math.sin(tt * 4.5) * 0.15 - 0.12 : 0.04;
-      rightShoulderX = isSpeaking ? Math.cos(tt * 4.1) * 0.18 - 0.14 : -0.04;
+      torsoLeanX = breath * 0.022;
+      torsoTwistY = Math.sin(tt * 0.9) * 0.07;
+      leftShoulderZ = 0.28 + breath * 0.04;
+      rightShoulderZ = -0.28 - breath * 0.04;
+      leftShoulderX = isSpeaking ? Math.sin(tt * 4.5) * 0.14 - 0.1 : 0.04;
+      rightShoulderX = isSpeaking ? Math.cos(tt * 4.1) * 0.16 - 0.12 : -0.04;
       leftElbowX = -0.26;
       rightElbowX = -0.26;
       break;
     }
   }
+
+  // Aplicar límites anti-clipping en ambos brazos y torso
+  torsoLeanX = clamp(torsoLeanX, -0.36, 0.4);
+  const leftArm = clampArmAnglesSafe({
+    shoulderX: leftShoulderX,
+    shoulderZ: leftShoulderZ,
+    elbowX: leftElbowX,
+    side: "left",
+  });
+  const rightArm = clampArmAnglesSafe({
+    shoulderX: rightShoulderX,
+    shoulderZ: rightShoulderZ,
+    elbowX: rightElbowX,
+    side: "right",
+  });
 
   return {
     action: name,
@@ -498,15 +630,15 @@ export function evaluateAction3D({
     hipY: Number(hipY.toFixed(4)),
     torsoLeanX: Number(torsoLeanX.toFixed(4)),
     torsoTwistY: Number(torsoTwistY.toFixed(4)),
-    headPitchX: Number((headPitchX + speakBob * 0.5).toFixed(4)),
+    headPitchX: Number((headPitchX + speakBob * 0.45).toFixed(4)),
     headYawY: Number(headYawY.toFixed(4)),
     headRollZ: Number(headRollZ.toFixed(4)),
-    leftShoulderX: Number(leftShoulderX.toFixed(4)),
-    leftShoulderZ: Number(leftShoulderZ.toFixed(4)),
-    leftElbowX: Number(leftElbowX.toFixed(4)),
-    rightShoulderX: Number(rightShoulderX.toFixed(4)),
-    rightShoulderZ: Number(rightShoulderZ.toFixed(4)),
-    rightElbowX: Number(rightElbowX.toFixed(4)),
+    leftShoulderX: Number(leftArm.shoulderX.toFixed(4)),
+    leftShoulderZ: Number(leftArm.shoulderZ.toFixed(4)),
+    leftElbowX: Number(leftArm.elbowX.toFixed(4)),
+    rightShoulderX: Number(rightArm.shoulderX.toFixed(4)),
+    rightShoulderZ: Number(rightArm.shoulderZ.toFixed(4)),
+    rightElbowX: Number(rightArm.elbowX.toFixed(4)),
     leftHipX: Number(leftHipX.toFixed(4)),
     leftKneeX: Number(leftKneeX.toFixed(4)),
     rightHipX: Number(rightHipX.toFixed(4)),
