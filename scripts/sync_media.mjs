@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
+import { resolveExportProfile } from "../src/lib/video/exportProfiles.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -107,7 +108,44 @@ async function ensurePublicBucket(supabase, bucket) {
   return bucket;
 }
 
-function compressForWeb(srcMp4, dstMp4, crf, maxWidth = 720) {
+function findFfprobe() {
+  const remotionDir = path.join(PROJECT_ROOT, "node_modules", "@remotion");
+  if (fs.existsSync(remotionDir)) {
+    for (const entry of fs.readdirSync(remotionDir)) {
+      if (!entry.startsWith("compositor-")) continue;
+      for (const name of ["ffprobe.exe", "ffprobe"]) {
+        const candidate = path.join(remotionDir, entry, name);
+        if (fs.existsSync(candidate)) return candidate;
+      }
+    }
+  }
+  return "ffprobe";
+}
+
+function probeVideoDimensions(mp4Path) {
+  const ffprobe = findFfprobe();
+  const res = spawnSync(
+    ffprobe,
+    ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,r_frame_rate,codec_name", "-of", "json", mp4Path],
+    { encoding: "utf8", windowsHide: true }
+  );
+  if (res.status !== 0) return null;
+  try {
+    const parsed = JSON.parse(res.stdout);
+    const st = parsed?.streams?.[0];
+    if (!st) return null;
+    return {
+      width: Number(st.width || 0),
+      height: Number(st.height || 0),
+      codec: String(st.codec_name || ""),
+      frameRate: String(st.r_frame_rate || ""),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function compressForWeb(srcMp4, dstMp4, crf, maxWidth = 1080, audioBitrate = "128k") {
   const ffmpeg = findFfmpeg();
   const args = [
     "-y",
@@ -130,7 +168,7 @@ function compressForWeb(srcMp4, dstMp4, crf, maxWidth = 720) {
     "-c:a",
     "aac",
     "-b:a",
-    "96k",
+    audioBitrate,
     dstMp4,
   ];
   const res = spawnSync(ffmpeg, args, { encoding: "utf8", windowsHide: true });
@@ -163,11 +201,13 @@ async function main() {
     process.exit(1);
   }
 
+  const profile = resolveExportProfile(flags.profile);
   const bucket = String(
     flags.bucket || process.env.SUPABASE_STORAGE_BUCKET?.trim() || "iavideo-media"
   );
-  const crf = Number(flags.crf || 28);
-  const maxWidth = Number(flags["max-width"] || 720);
+  const crf = Number(flags.crf || profile.crf);
+  const maxWidth = Number(flags["max-width"] || profile.maxWidth);
+  const audioBitrate = String(flags["audio-bitrate"] || profile.audioBitrate);
   const dir = path.resolve(PROJECTS_ROOT, slug);
   if (!dir.startsWith(PROJECTS_ROOT + path.sep) || !fs.existsSync(dir)) {
     throw new Error(`No existe carpeta de proyecto: ${dir}`);
@@ -182,11 +222,12 @@ async function main() {
   const originalBytes = fs.statSync(finalMp4).size;
   let videoToUpload = finalMp4;
   if (!flags["skip-compress"]) {
-    compressForWeb(finalMp4, webMp4, crf, maxWidth);
+    compressForWeb(finalMp4, webMp4, crf, maxWidth, audioBitrate);
     const webBytes = fs.statSync(webMp4).size;
     videoToUpload = webBytes < originalBytes ? webMp4 : finalMp4;
   }
   const uploadBytes = fs.statSync(videoToUpload).size;
+  const outputDims = probeVideoDimensions(videoToUpload);
 
   const supabase = getSupabase();
   await ensurePublicBucket(supabase, bucket);
@@ -250,6 +291,8 @@ async function main() {
   const mergedMeta = {
     ...prevMeta,
     storage_bucket: bucket,
+    export_profile: profile.id,
+    ...(outputDims ? { output_dimensions: outputDims } : {}),
     original_size_bytes: originalBytes,
     web_size_bytes: uploadBytes,
     ...(uploads.audioMix ? { audio_mix_path: uploads.audioMix.url } : {}),

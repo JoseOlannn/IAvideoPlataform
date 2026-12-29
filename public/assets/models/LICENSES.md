@@ -1,4 +1,6 @@
-# Licencias de Modelos 3D glTF (Costo $0 · CC0)
+# Licencias de Modelos 3D glTF (Costo $0 · CC0 — USO EXCLUSIVO `fantasy`)
+
+> **Restricción de dirección artística (IAvideoPlataform 5.0):** Los modelos KayKit de esta carpeta (`Barbarian.glb`, `Rogue.glb`, `Mage.glb`, `Knight.glb`, `Rogue_Hooded.glb`) están **ESTRICTAMENTE PROHIBIDOS fuera del género `fantasy`**. Para todos los demás géneros (`historia`, `misterio`, `terror`, `educacion`, `ciencia`, etc.) el motor genera personajes 3D paramétricos auténticos en tiempo de ejecución mediante **AI Character Forge** (`src/lib/character/characterForge.mjs` + `src/remotion/three/ModularActor3D.tsx`), 100 % originales y con costo `$0.00`.
 
 Todos los modelos 3D riggeados incluidos en `public/assets/models/kaykit/` provienen de un paquete oficial con licencia **Creative Commons Zero (CC0 1.0 Universal — Dominio Público)**.
 

@@ -1172,7 +1172,56 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--ambient-db", type=float, default=-21.0)
     parser.add_argument("--scenes-file", help="JSON de escenas.")
     parser.add_argument("--timeline-file", help="JSON audio_timeline.json generado por AudioStorytelling.")
+    parser.add_argument(
+        "--room-reverb",
+        default="auto",
+        help="Reverb acústica contextual: auto, dry, stone_hall, noir_corridor, lab_room.",
+    )
     return parser.parse_args()
+
+
+def infer_room_reverb(raw_choice: str, mood: str, ambient_name: str) -> str:
+    choice = str(raw_choice or "auto").strip().lower()
+    if choice in ("dry", "stone_hall", "noir_corridor", "lab_room"):
+        return choice
+    if mood == "historia" or ambient_name in ("subterraneo", "cueva_cristal"):
+        return "stone_hall"
+    if mood in ("misterio", "terror") or ambient_name in ("estacion_abandonada", "oficina_noche"):
+        return "noir_corridor"
+    if mood in ("ciencia", "educacion", "tecnologia") or ambient_name == "laboratorio":
+        return "lab_room"
+    return "dry"
+
+
+def apply_contextual_room_reverb(stereo: np.ndarray, room: str) -> np.ndarray:
+    """Reverb procedural multi-tap de sala (costo $0, sin pérdida de claridad ni clipping)."""
+    if room == "dry" or stereo.shape[0] < 64:
+        return stereo
+    if room == "stone_hall":
+        taps = [(0.023, 0.14), (0.049, 0.11), (0.092, 0.08), (0.165, 0.055), (0.245, 0.032)]
+        wet = 0.24
+    elif room == "noir_corridor":
+        taps = [(0.031, 0.13), (0.074, 0.10), (0.142, 0.07), (0.220, 0.042)]
+        wet = 0.21
+    elif room == "lab_room":
+        taps = [(0.011, 0.09), (0.024, 0.06), (0.043, 0.035)]
+        wet = 0.14
+    else:
+        return stereo
+    out = stereo.copy()
+    acc = np.zeros_like(stereo)
+    n = stereo.shape[0]
+    for delay_s, gain in taps:
+        d = int(delay_s * SAMPLE_RATE)
+        if d <= 0 or d >= n:
+            continue
+        # Reflexión cruzada estéreo sutil para sensación de espacio real
+        acc[d:, 0] += stereo[: n - d, 1] * gain
+        acc[d:, 1] += stereo[: n - d, 0] * gain
+    # Suavizado pasa-bajos muy leve para no enturbiar frecuencias vocales agudas
+    acc = smooth_moving_avg(acc[:, 0], 5)[:, None] * np.array([1.0, 0.0], dtype=np.float32) + smooth_moving_avg(acc[:, 1], 5)[:, None] * np.array([0.0, 1.0], dtype=np.float32)
+    out = (1.0 - wet * 0.15) * out + acc * wet
+    return np.clip(out, -0.99, 0.99).astype(np.float32)
 
 
 def main() -> int:
@@ -1352,8 +1401,13 @@ def main() -> int:
             elif scene.get("transition") == "flash_white":
                 try_add_sfx("sub_drop", max(0, start_ms - 40), 0.0, 1.0, 0.72, "transition_contextual", idx)
 
-    # 5. Mezcla final multicapa + limitador soft-knee
-    mixed = narration * 1.0 + music_ducked + ambient_ducked + sfx_bus
+    # 5. Mezcla final multicapa + reverb contextual de sala + limitador soft-knee
+    room_reverb = infer_room_reverb(args.room_reverb, chosen_mood, ambient_name)
+    ambient_and_sfx = apply_contextual_room_reverb(ambient_ducked + sfx_bus, room_reverb)
+    narr_with_space = apply_contextual_room_reverb(narration, "dry" if room_reverb == "dry" else room_reverb)
+    # Mantener la voz principal con máxima claridad (78% directa + 22% con sala)
+    narr_final = narration * 0.78 + narr_with_space * 0.22
+    mixed = narr_final + music_ducked + ambient_and_sfx
     mixed = np.tanh(mixed * 1.08) / math.tanh(1.08)
     encode_stereo_mp3(ffmpeg_bin, mixed, mix_path)
 
@@ -1453,6 +1507,7 @@ def main() -> int:
         "musicEvolutionDeltaDb": music_evo_delta_db,
         "ambientBed": ambient_name,
         "ambientRmsDb": ambient_rms_val,
+        "roomReverb": room_reverb,
         "outputPath": f"/proyectos/{args.slug}/audio_mix.mp3",
         "narrationRmsDb": narration_rms_val,
         "musicRmsDb": music_rms_val,

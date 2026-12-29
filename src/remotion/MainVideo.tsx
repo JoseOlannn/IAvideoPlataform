@@ -202,6 +202,7 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
           cameraTargetId={scene.camera_target_id}
           interactiveProps3d={scene.interactive_props_3d}
           sceneActions={scene.scene_actions}
+          genre={scene.genre}
         />
 
         <StoryWidgets

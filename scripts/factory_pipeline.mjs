@@ -27,6 +27,7 @@ import { fileURLToPath } from "node:url";
 import { AudioMemory, computeProjectAudioDiversity } from "../src/lib/audiovisual/audioMemory.mjs";
 import { buildAudioTimeline } from "../src/lib/audiovisual/audioStorytelling.mjs";
 import { buildCreativeBrief } from "../src/lib/creative/brief.mjs";
+import { forgeCharacterBlueprints } from "../src/lib/character/characterForge.mjs";
 import { loadStoryMemory, saveStoryMemory } from "../src/lib/creative/storyMemory.mjs";
 import { directVideoProduction } from "../src/lib/director/creativeDirector.mjs";
 import { buildPublishingPackage } from "../src/lib/pipeline/core.mjs";
@@ -302,6 +303,13 @@ export function runFactoryPipeline(flags) {
     });
     fs.writeFileSync(directorPlanPath, JSON.stringify(directorPlan, null, 2), "utf8");
     fs.writeFileSync(biblePath, JSON.stringify(directorPlan.axes.characterBible, null, 2), "utf8");
+    const blueprints = forgeCharacterBlueprints({
+      slug,
+      genre: directorPlan.axes.genre,
+      topic,
+      cast: directorPlan.axes.characterBible.cast || [],
+    });
+    fs.writeFileSync(path.join(dir, "character_blueprints.json"), JSON.stringify(blueprints, null, 2), "utf8");
 
     const openingPlan = directorPlan.axes.soundPlan.opening;
     const voicePlan = directorPlan.axes.voicePlan;

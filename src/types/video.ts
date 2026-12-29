@@ -221,7 +221,80 @@ export type CharacterBodyType =
   | "child"
   | "elder";
 
-export type CharacterFacialHair = "none" | "mustache" | "beard" | "goatee";
+export type CharacterEra =
+  | "historical_egypt"
+  | "historical_greece"
+  | "noir_1940s"
+  | "modern_lab"
+  | "contemporary"
+  | "fantasy";
+
+export type HeadwearType =
+  | "none"
+  | "nemes_cloth"
+  | "linen_headband"
+  | "fedora"
+  | "noir_hat"
+  | "laurel_none"
+  | "helmet";
+
+export type ExportProfileId = "social_1080p" | "preview_720p";
+
+export type CharacterBlueprint = {
+  id: string;
+  displayName?: string;
+  role?: string;
+  era: CharacterEra;
+  gender: CharacterGender;
+  ageStage?: AgeStage;
+  bodyType: CharacterBodyType;
+  skinTone: string;
+  hairColor: string;
+  hairStyle: string;
+  headwear: HeadwearType;
+  facialHair: string;
+  garmentTop: string;
+  garmentBottom: string;
+  collarType: string;
+  footwear: string;
+  fabricTexture: "linen" | "tweed" | "trench" | "cotton" | "greek_trim";
+  palette: {
+    primary: string;
+    secondary: string;
+    accent: string;
+    trim: string;
+    leather: string;
+  };
+  accessories: string[];
+  defaultProp?: HeldProp3D;
+  silhouetteTag?: string;
+  rigType: "modular_forge_3d" | "gltf_cc0";
+  usesRpgModel?: boolean;
+  uvFaceResolution?: number;
+  lipsyncCapable?: boolean;
+  generator?: string;
+};
+
+export type ContinuityState = {
+  actors: Record<
+    string,
+    {
+      x: number;
+      y: number;
+      z: number;
+      facingDeg: number;
+      outfit: string;
+      heldProp: string;
+      lastAction: string;
+    }
+  >;
+  sledAdvance: number;
+  doorOpenAngle: number;
+  lastLighting: string;
+  scenesTracked: number;
+};
+
+export type CharacterFacialHair = "none" | "mustache" | "beard" | "goatee" | "beard_neat" | "ceremonial_chin_beard" | "greek_beard_below_mouth";
 
 export type HeldProp3D =
   | "none"
@@ -581,9 +654,11 @@ export type SceneCharacter = {
   move_to_z?: number;
   action_name?: ActionName3D;
   action_phase?: number;
-  rig_type?: "gltf_cc0" | "procedural";
+  rig_type?: "modular_forge_3d" | "gltf_cc0" | "procedural";
   gltf_model?: string;
   hand_contact_verified?: boolean;
+  era?: CharacterEra;
+  character_blueprint?: CharacterBlueprint | null;
   motion_profile?: {
     irregularity?: number;
     pause_at?: number;
@@ -734,6 +809,8 @@ export type SceneRecord = {
   anchor_phrase?: string;
   visual_description?: string;
   render_mode?: RenderMode;
+  genre?: string;
+  era?: CharacterEra;
   scene_actions?: SceneActionSpec[];
   interactive_props_3d?: InteractiveProp3DSpec[];
 };

@@ -1,22 +1,24 @@
-# IAvideoPlataform — Fábrica Autónoma de Videos Narrativos ($0 en APIs)
+# IAvideoPlataform 5.0 — Estudio Cinematográfico Autónomo ($0 en APIs)
 
-Plataforma full-stack para producir, revisar, auditar con control de calidad de **7 ejes** y preparar para distribución videos verticales (**`9:16` · `1080×1920` · `30 fps`**), horizontales (`16:9`) y cuadrados (`1:1`), combinando **documental 3D en Canvas determinista**, **storytelling animado (Stickman 2.5D evolucionado)**, **motion graphics**, **narración en español (`edge-tts`)**, **música y SFX sintetizados localmente** y **control de calidad real con FFprobe/PIL** — todo con **costo $0 en APIs externas**.
+Plataforma full-stack para producir, revisar, auditar con **QC bloqueante de 4 capas (`qc_narrative_visual.py` v4)** + **QC técnico de 7 ejes** y preparar para distribución videos verticales (**`9:16` · `1080×1920` · `30 fps` nativo `social_1080p`**), horizontales (`16:9`) y cuadrados (`1:1`), combinando **AI Character Forge (personajes 3D paramétricos con rostro UV y lip-sync real)**, **dioramas 3D de 3 capas**, **documental 3D**, **narración en español (`edge-tts`)**, **música y SFX procedurales con reverb de sala contextual** y **control de calidad real con FFprobe/PIL** — todo con **costo $0.00 en APIs externas**.
 
 - **Producción (Vercel):** https://iavideo-plataform.vercel.app/
 - **Repositorio:** https://github.com/JoseOlannn/IAvideoPlataform
+- **Contrato visual y audiovisual 5.0:** [STYLE.md](STYLE.md)
+- **Informe AI Character Forge 5.0:** [docs/INFORME_5_0_CHARACTER_FORGE.md](docs/INFORME_5_0_CHARACTER_FORGE.md)
 - **Manual operativo detallado:** [docs/GUIA_COMPLETA_OPERACION.md](docs/GUIA_COMPLETA_OPERACION.md)
 - **Auditoría y Matriz 4.0:** [docs/AUDIT_4_0.md](docs/AUDIT_4_0.md)
 - **Guía de Thumbnail & Cover Studio:** [docs/THUMBNAIL_STUDIO_GUIDE.md](docs/THUMBNAIL_STUDIO_GUIDE.md)
 
-> **Novedades Platform 4.0:** 16 Agent Skills modulares (`creative-director`, `thumbnail-art-director`, `retention-reviewer`, `remotion-production`), **Thumbnail & Cover Studio** (11 estilos, 3 formatos, 3 variantes, sync independiente del MP4), **Biblioteca Audiovisual (`/biblioteca`)**, **Project Studio de 12 secciones**, **QC de 12 dimensiones**, **Retention Analyzer (`MM:SS`, `isEstimate: true`)**, **7 presets de subtítulos**, **4 nuevas cámaras + 4 FX**, **25 mundos `sim_*`** y búsqueda de assets libres verificados (NASA-PD / Wikimedia CC0/CC-BY).
+> **Novedades 5.0 (AI Character Forge):** personajes 3D paramétricos fieles a época y género (`src/lib/character/characterForge.mjs` + `ModularActor3D.tsx`), rostro UV `512×512` con lip-sync real por visemas en español, **modelos KayKit RPG restringidos estrictamente a `fantasy`**, `ContinuityMemory` (`cinematicDirector.mjs`), reverb contextual procedural (`audio_engine.py --room-reverb`), perfil nativo **`social_1080p`** (`src/lib/video/exportProfiles.mjs`) y **QC bloqueante de 4 capas v4**.
 
 ---
 
 ## Principios del proyecto
 
-- **Costo $0 en APIs**: prohibido usar OpenAI, ElevenLabs, Anthropic, Remotion Lambda o APIs de video de pago. Toda la inteligencia creativa corre mediante **12 Agent Skills** en `.agents/skills/`.
+- **Costo $0 en APIs**: prohibido usar OpenAI, ElevenLabs, Anthropic, Remotion Lambda o APIs de video de pago. Toda la inteligencia creativa corre mediante **16 Agent Skills** en `.agents/skills/`.
 - **Seguridad privada del dueño**: login obligatorio con Supabase Auth (correo + contraseña), registro público desactivado, cookies `HttpOnly`, guard `401` en todas las APIs internas y validación HMAC-SHA256 `state` contra CSRF en callbacks OAuth.
-- **Almacenamiento híbrido eficiente**: Supabase PostgreSQL guarda metadatos, guiones, escenas, notas y reportes QC; los archivos pesados viven en `public/proyectos/<slug>/` y opcionalmente se comprimen a **720p web** (~75% más ligeros) para subirlos a Supabase Free Storage (`iavideo-media`) con botón **Liberar nube**.
+- **Almacenamiento híbrido eficiente**: Supabase PostgreSQL guarda metadatos, guiones, escenas, notas y reportes QC; los archivos pesados viven en `public/proyectos/<slug>/` y opcionalmente se optimizan con el perfil **`social_1080p`** (default `1080×1920`, `preview_720p` opt-in) para subirlos a Supabase Free Storage (`iavideo-media`) con botón **Liberar nube**.
 
 ---
 
@@ -41,10 +43,10 @@ flowchart LR
 | --- | --- |
 | Frontend & API | Next.js `16.5.3` (App Router + Turbopack), React `19.3.1`, TypeScript strict, Tailwind CSS v4 |
 | Motor de video | Remotion `4.0.551` (`remotion`, `@remotion/player`, `@remotion/cli`, `@remotion/captions`) |
-| Gráficos 3D y 2.5D | `CinematicCanvas3D.tsx` (HTML5 Canvas 2D con proyección ortográfica 3D, sombreado Lambertiano/Phong, Rayleigh) + SVG procedural |
+| Gráficos 3D y 2.5D | Three.js + `@remotion/three` (`ModularActor3D`, `DioramaSetsNarrative3D`) + `CinematicCanvas3D` + SVG procedural |
 | Base de datos / Auth / Storage | Supabase PostgreSQL + Supabase Auth (solo dueño) + Supabase Free Storage (`iavideo-media`) |
-| Audio y QC local | Python 3.10+ (`edge-tts`, `numpy`, `Pillow`) + FFmpeg / FFprobe |
-| Automatización creativa | 12 Agent Skills en `.agents/skills/` |
+| Audio y QC local | Python 3.10+ (`edge-tts`, `numpy`, `Pillow`) + FFmpeg / FFprobe (reverb contextual + QC v4 de 4 capas) |
+| Automatización creativa | 16 Agent Skills en `.agents/skills/` |
 | Hosting | Vercel (HTTPS para rutas de plataforma y callbacks OAuth) |
 
 ---

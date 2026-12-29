@@ -23,6 +23,14 @@ import {
   directNarrativeScenes,
 } from "../../src/lib/director/visualSceneDirector.mjs";
 import { directVideoProduction } from "../../src/lib/director/creativeDirector.mjs";
+import {
+  assertNoRpgModelsInNonFantasy,
+  buildCharacterBlueprint,
+  forgeCharacterBlueprints,
+  inferCharacterEra,
+} from "../../src/lib/character/characterForge.mjs";
+import { ContinuityMemory, buildCinematicPackage5 } from "../../src/lib/director/cinematicDirector.mjs";
+import { resolveExportProfile } from "../../src/lib/video/exportProfiles.mjs";
 
 const ROOT = process.cwd();
 
@@ -241,4 +249,138 @@ test("qc_narrative_visual.py rechaza mamuts-despues-de-guiza (clon frontal repet
   const parsed = JSON.parse(proc.stdout);
   assert.equal(parsed.passed, false);
   assert.ok(parsed.blockingDefects.length > 0);
+});
+
+test("AI Character Forge genera blueprints auténticos por época y bloquea RPG fuera de fantasy", () => {
+  assert.equal(inferCharacterEra("historia", "Gran Pirámide de Guiza"), "historical_egypt");
+  assert.equal(inferCharacterEra("misterio", "El reloj de medianoche"), "noir_1940s");
+  assert.equal(inferCharacterEra("educacion", "Palanca de Arquímedes"), "historical_greece");
+  assert.equal(inferCharacterEra("fantasy", "Mago del bosque"), "fantasy");
+
+  const hemiunu = buildCharacterBlueprint({ id: "hemiunu" }, { genre: "historia" });
+  assert.equal(hemiunu.headwear, "nemes_cloth");
+  assert.equal(hemiunu.garmentBottom, "shendyt");
+  assert.equal(hemiunu.collarType, "usekh_collar");
+  assert.equal(hemiunu.rigType, "modular_forge_3d");
+  assert.equal(hemiunu.usesRpgModel, false);
+
+  const clara = buildCharacterBlueprint({ id: "clara" }, { genre: "misterio" });
+  assert.equal(clara.headwear, "fedora");
+  assert.equal(clara.garmentTop, "trench_coat");
+
+  const sofia = buildCharacterBlueprint({ id: "sofia" }, { genre: "educacion" });
+  assert.equal(sofia.garmentTop, "lab_coat");
+  assert.ok(sofia.accessories.includes("id_badge"));
+
+  const arq = buildCharacterBlueprint({ id: "arquimedes" }, { genre: "educacion", topic: "Arquímedes" });
+  assert.equal(arq.facialHair, "greek_beard_below_mouth");
+  assert.equal(arq.garmentTop, "greek_himation");
+
+  const badScenes = [
+    {
+      scene_order: 1,
+      characters_json: [{ id: "khepri", rig_type: "gltf_cc0", gltf_model: "Barbarian" }],
+    },
+  ];
+  assert.equal(assertNoRpgModelsInNonFantasy("historia", badScenes).passed, false);
+  assert.equal(assertNoRpgModelsInNonFantasy("fantasy", badScenes).passed, true);
+
+  const cast = buildCastBible("historia", "Gran Pirámide").members;
+  assert.equal(cast.some((m) => m.id === "merit"), false, "El personaje ficticio Merit debe haberse eliminado");
+  const bp = forgeCharacterBlueprints({ slug: "test-egypt", genre: "historia", topic: "Pirámide", cast });
+  assert.equal(bp.blenderRequired, false);
+  assert.equal(bp.costUsd, 0);
+  assert.ok(bp.characters.hemiunu && bp.characters.nefer && bp.characters.khepri);
+});
+
+test("ContinuityMemory y ExportProfiles cumplen contrato 5.0", () => {
+  const mem = new ContinuityMemory();
+  const s1 = {
+    scene_order: 1,
+    background_id: "stage3d_egypt_pyramid_site",
+    shot_type: "wide",
+    camera_motion: "dolly_in",
+    lighting: "golden_hour",
+    characters_json: [{ id: "khepri", x: 50, action_name: "haul_rope", outfit: "egyptian_worker", held_prop: "rope" }],
+  };
+  assert.equal(mem.checkAntiRepetition(s1).repeated, false);
+  mem.recordScene(s1);
+  assert.equal(mem.checkAntiRepetition(s1).repeated, true);
+  assert.ok(mem.snapshot().sledAdvance > 0);
+
+  const pkg = buildCinematicPackage5({ slug: "pkg-test", topic: "Pirámide", genre: "historia", scenes: [s1] });
+  assert.equal(pkg.version, "cinematic-director-5.0");
+  assert.equal(pkg.rpgGuard.passed, true);
+
+  const pDefault = resolveExportProfile();
+  assert.equal(pDefault.id, "social_1080p");
+  assert.equal(pDefault.width, 1080);
+  assert.equal(pDefault.height, 1920);
+  const pPrev = resolveExportProfile("preview_720p");
+  assert.equal(pPrev.width, 720);
+});
+
+test("qc_narrative_visual.py v4 bloquea Barbarian/gltf_cc0 en género historia", () => {
+  const tmpSlug = `_tmp_qc4_rpg_block_${Date.now()}`;
+  const tmpDir = path.join(ROOT, "public", "proyectos", tmpSlug);
+  fs.mkdirSync(tmpDir, { recursive: true });
+  try {
+    fs.writeFileSync(
+      path.join(tmpDir, "project_config.json"),
+      JSON.stringify({ genre: "historia", topic: "Gran Pirámide" }),
+      "utf8"
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, "character_blueprints.json"),
+      JSON.stringify(
+        forgeCharacterBlueprints({ slug: tmpSlug, genre: "historia", topic: "Gran Pirámide", cast: [{ id: "khepri" }] })
+      ),
+      "utf8"
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, "scenes.json"),
+      JSON.stringify([
+        {
+          scene_order: 1,
+          start_ms: 0,
+          end_ms: 2800,
+          background_id: "stage3d_egypt_pyramid_site",
+          shot_type: "wide",
+          camera_motion: "dolly_in",
+          render_mode: "historical_3d",
+          genre: "historia",
+          narration_excerpt: "Obreros arrastrando piedra.",
+          banner_text: "2.5 TONELADAS",
+          characters_json: [
+            {
+              id: "khepri",
+              x: 50,
+              y: 0,
+              facing_deg: 28,
+              outfit: "egyptian_worker",
+              action_name: "haul_rope",
+              held_prop: "rope",
+              rig_type: "gltf_cc0",
+              gltf_model: "Barbarian",
+              hand_contact_verified: true,
+            },
+          ],
+          scene_actions: [{ actorId: "khepri", action: "haul_rope" }],
+        },
+      ]),
+      "utf8"
+    );
+    const proc = spawnSync(
+      "python",
+      ["scripts/qc_narrative_visual.py", "--slug", tmpSlug, "--skip-mp4"],
+      { cwd: ROOT, encoding: "utf8" }
+    );
+    assert.equal(proc.status, 2, `Esperaba FAIL (2), obtuve ${proc.status}`);
+    const parsed = JSON.parse(proc.stdout);
+    assert.equal(parsed.version, "narrative-visual-qc-v4");
+    assert.equal(parsed.layers.visualQc.passed, false);
+    assert.equal(parsed.metrics.noRpgModelsInNonFantasyPassed, false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

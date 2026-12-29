@@ -29,6 +29,7 @@ type Stage3DProps = {
   cameraTargetId?: string | null;
   interactiveProps3d?: InteractiveProp3DSpec[];
   sceneActions?: SceneActionSpec[];
+  genre?: string;
 };
 
 const CameraRig3D: React.FC<{
@@ -216,6 +217,7 @@ export const Stage3D: React.FC<Stage3DProps> = ({
   cameraTargetId = null,
   interactiveProps3d,
   sceneActions,
+  genre,
 }) => {
   const { width, height } = useVideoConfig();
   const hasExplicitSpeaker = characters.some((c) => c.speaking === true);
@@ -277,6 +279,7 @@ export const Stage3D: React.FC<Stage3DProps> = ({
               wordProgress={wordProgress}
               sceneAction={matchingAction}
               singleActor={characters.length === 1}
+              genre={genre}
             />
           );
         })}

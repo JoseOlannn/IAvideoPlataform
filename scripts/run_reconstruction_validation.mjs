@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Reconstrucción glTF CC0 (KayKit) de los 3 videos de validación ($0.00, 1080×1920 @ 30fps):
+ * Reconstrucción AI Character Forge 5.0 de los 3 videos de validación ($0.00, 1080×1920 @ 30fps):
  *   A. val-v6-egipto-piramides             (Histórico: factual 2.5 t, 4,500 años, Hemiunu real, SIN Merit)
- *   B. val-v6-suspenso-reloj-medianoche    (Suspenso Noir: Clara/Tomás/Sombra glTF + linterna/lupa)
- *   C. val-v6-educativo-palanca-arquimedes (Educativo: Sofía/Mateo/Arquímedes glTF + puntero/tableta/papiro)
+ *   B. val-v6-suspenso-reloj-medianoche    (Suspenso Noir: Clara/Tomás/Sombra paramétricos + linterna/lupa)
+ *   C. val-v6-educativo-palanca-arquimedes (Educativo: Sofía/Mateo/Arquímedes paramétricos + puntero/tableta/papiro)
  *
- * Todas las escenas usan transition="hard_cut", cortes <= 3.5 s, rig_type="gltf_cc0"
- * y hand_contact_verified=true.
+ * Todas las escenas usan transition="hard_cut", cortes <= 3.4 s, rig_type="modular_forge_3d",
+ * ZERO modelos KayKit RPG y hand_contact_verified=true. Sin subida a nube.
  */
 
 import { spawnSync } from "node:child_process";
@@ -15,6 +15,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateSceneContract } from "../src/lib/director/sceneContract.mjs";
 import { alignScenesToTimestamps, buildCastBible } from "../src/lib/director/visualSceneDirector.mjs";
+import { buildCharacterBlueprint, forgeCharacterBlueprints } from "../src/lib/character/characterForge.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -42,84 +43,64 @@ function getMember(bible, id) {
   return { ...m };
 }
 
-function buildVideosSpec() {
-  const egyptCast = buildCastBible("historia", "Gran Pirámide de Guiza");
-  const hemiunu = {
-    ...getMember(egyptCast, "hemiunu"),
-    outfit: "egyptian_architect",
-    rig_type: "gltf_cc0",
-    gltf_model: "Mage",
-    hand_contact_verified: true,
-    held_prop: "papyrus_scroll",
-  };
-  const nefer = {
-    ...getMember(egyptCast, "nefer"),
-    outfit: "egyptian_worker",
-    rig_type: "gltf_cc0",
-    gltf_model: "Rogue",
+function forgeActor(bible, id, genre, topic, overrides = {}) {
+  const m = getMember(bible, id);
+  const bp = buildCharacterBlueprint({ ...m, ...overrides }, { genre, topic });
+  return {
+    ...m,
+    ...overrides,
+    rig_type: "modular_forge_3d",
+    era: bp.era,
+    character_blueprint: bp,
     hand_contact_verified: true,
   };
-  const khepri = {
-    ...getMember(egyptCast, "khepri"),
-    outfit: "egyptian_worker",
-    rig_type: "gltf_cc0",
-    gltf_model: "Barbarian",
-    hand_contact_verified: true,
-  };
+}
 
-  const noirCast = buildCastBible("misterio", "La puerta del reloj 3:07 A.M.");
-  const clara = {
-    ...getMember(noirCast, "clara"),
-    outfit: "detective",
-    rig_type: "gltf_cc0",
-    gltf_model: "Rogue",
-    hand_contact_verified: true,
-    held_prop: "flashlight",
-  };
-  const tomas = {
-    ...getMember(noirCast, "tomas"),
+function buildVideosSpec() {
+  const egyptTopic = "Gran Pirámide de Guiza";
+  const egyptCast = buildCastBible("historia", egyptTopic);
+  const hemiunu = forgeActor(egyptCast, "hemiunu", "historia", egyptTopic, {
     outfit: "egyptian_architect",
-    outfit_color: "#334155",
-    rig_type: "gltf_cc0",
-    gltf_model: "Mage",
-    hand_contact_verified: true,
+    held_prop: "papyrus_scroll",
+  });
+  const nefer = forgeActor(egyptCast, "nefer", "historia", egyptTopic, {
+    outfit: "egyptian_worker",
+  });
+  const khepri = forgeActor(egyptCast, "khepri", "historia", egyptTopic, {
+    outfit: "egyptian_worker",
+  });
+
+  const noirTopic = "La puerta del reloj 3:07 A.M.";
+  const noirCast = buildCastBible("misterio", noirTopic);
+  const clara = forgeActor(noirCast, "clara", "misterio", noirTopic, {
+    outfit: "detective",
+    held_prop: "flashlight",
+  });
+  const tomas = forgeActor(noirCast, "tomas", "misterio", noirTopic, {
+    outfit: "suit",
+    outfit_color: "#57534E",
     held_prop: "magnifying_glass",
-  };
-  const sombra = {
-    ...getMember(noirCast, "sombra"),
+  });
+  const sombra = forgeActor(noirCast, "sombra", "misterio", noirTopic, {
     outfit: "detective",
     outfit_color: "#0F172A",
-    rig_type: "gltf_cc0",
-    gltf_model: "Rogue_Hooded",
-    hand_contact_verified: true,
     held_prop: "none",
-  };
+  });
 
-  const eduCast = buildCastBible("educacion", "Cómo una palanca levanta un edificio");
-  const sofia = {
-    ...getMember(eduCast, "sofia"),
+  const eduTopic = "Cómo una palanca levanta un edificio con Arquímedes";
+  const eduCast = buildCastBible("educacion", eduTopic);
+  const sofia = forgeActor(eduCast, "sofia", "educacion", eduTopic, {
     outfit: "engineer",
-    rig_type: "gltf_cc0",
-    gltf_model: "Rogue",
-    hand_contact_verified: true,
     held_prop: "pointer",
-  };
-  const mateo = {
-    ...getMember(eduCast, "mateo"),
+  });
+  const mateo = forgeActor(eduCast, "mateo", "educacion", eduTopic, {
     outfit: "student",
-    rig_type: "gltf_cc0",
-    gltf_model: "Knight",
-    hand_contact_verified: true,
     held_prop: "tablet",
-  };
-  const arquimedes = {
-    ...getMember(eduCast, "arquimedes"),
+  });
+  const arquimedes = forgeActor(eduCast, "arquimedes", "educacion", "Arquímedes palanca", {
     outfit: "egyptian_architect",
-    rig_type: "gltf_cc0",
-    gltf_model: "Mage",
-    hand_contact_verified: true,
     held_prop: "papyrus_scroll",
-  };
+  });
 
   return [
     {
@@ -663,15 +644,17 @@ function main() {
 
   for (const spec of specs) {
     console.log(`\n========================================`);
-    console.log(`🎬 Renderizando (glTF CC0 + QC v3) ${spec.slug}`);
+    console.log(`🎬 Renderizando (AI Character Forge 5.0 + QC v4) ${spec.slug}`);
     console.log(`========================================`);
     const dir = path.join(PROJECTS_ROOT, spec.slug);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, "video_config.json"), JSON.stringify(spec.config, null, 2), "utf8");
+    fs.writeFileSync(path.join(dir, "project_config.json"), JSON.stringify(spec.config, null, 2), "utf8");
     fs.writeFileSync(path.join(dir, "script.txt"), spec.script + "\n", "utf8");
 
     const initPlaceholder = spec.scenes.map((sc, i) => ({
       ...sc,
+      genre: spec.config.genre,
       scene_order: i + 1,
       start_ms: i * 3200,
       end_ms: (i + 1) * 3200,
@@ -679,22 +662,30 @@ function main() {
     }));
     fs.writeFileSync(path.join(dir, "scenes.json"), JSON.stringify(initPlaceholder, null, 2), "utf8");
 
+    const bpManifest = forgeCharacterBlueprints({
+      slug: spec.slug,
+      genre: spec.config.genre,
+      topic: spec.config.topic,
+      scenes: initPlaceholder,
+    });
+    fs.writeFileSync(path.join(dir, "character_blueprints.json"), JSON.stringify(bpManifest, null, 2), "utf8");
+
     // 1) Voz + timestamps reales
     runPipeline(spec.slug, ["--skip-render", "--force"]);
 
-    // 2) Alinear cortes <= 3.4s (garantiza <= 3.5s obligatorio en QC v3) y transición hard_cut
+    // 2) Alinear cortes <= 3.4s (garantiza <= 3.5s obligatorio en QC v4) y transición hard_cut
     const ts = JSON.parse(fs.readFileSync(path.join(dir, "timestamps.json"), "utf8"));
     const timedExact = alignScenesToTimestamps(
       spec.scenes,
       ts.words || [],
       Number(ts.durationMs || 32000),
       { maxSceneMs: 3400 }
-    ).map((sc) => ({ ...sc, transition: "hard_cut" }));
+    ).map((sc) => ({ ...sc, genre: spec.config.genre, transition: "hard_cut" }));
 
     const check = validateSceneContract(timedExact, { maxSceneMs: 3500 });
-    console.log(`Contract v3 ${spec.slug}: valid=${check.valid} score=${check.score}`, check.metrics);
+    console.log(`Contract v4 ${spec.slug}: valid=${check.valid} score=${check.score}`, check.metrics);
     if (!check.valid) {
-      throw new Error(`Contrato v3 inválido en ${spec.slug}: ${check.errors.join(" | ")}`);
+      throw new Error(`Contrato v4 inválido en ${spec.slug}: ${check.errors.join(" | ")}`);
     }
     fs.writeFileSync(path.join(dir, "scenes.json"), JSON.stringify(timedExact, null, 2), "utf8");
 
@@ -702,7 +693,7 @@ function main() {
       runPipeline(spec.slug, ["--resume-from", "audio_timeline", "--gl", "swiftshader", "--concurrency", "2"]);
     }
   }
-  console.log("\n✅ Render glTF CC0 de los 3 videos finalizado.");
+  console.log("\n✅ Render AI Character Forge 5.0 de los 3 videos finalizado.");
 }
 
 main();

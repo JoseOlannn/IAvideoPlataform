@@ -1,6 +1,7 @@
 import React from "react";
 import type { SceneActionSpec, SceneCharacter } from "../../types/video";
 import { GltfActor3D } from "./GltfActor3D";
+import { ModularActor3D } from "./ModularActor3D";
 
 export type CartoonActor3DProps = {
   character: SceneCharacter;
@@ -13,12 +14,19 @@ export type CartoonActor3DProps = {
   sceneAction?: SceneActionSpec | null;
   /** Si el escenario solo tiene 1 actor, restringe más X para margen lateral seguro en 9:16 */
   singleActor?: boolean;
+  genre?: string;
 };
 
 /**
- * Delega todos los personajes 3D al rig glTF CC0 (KayKit) en `GltfActor3D.tsx`
- * con cara sólida integrada, clips embebidos y contacto real mano-objeto.
+ * Enruta personajes 3D a AI Character Forge (`ModularActor3D`) por defecto.
+ * Los modelos KayKit RPG (`GltfActor3D`) quedan ESTRICTAMENTE restringidos a género `fantasy`.
  */
-export const CartoonActor3D: React.FC<CartoonActor3DProps> = (props) => {
-  return <GltfActor3D {...props} />;
+export const CartoonActor3D: React.FC<CartoonActor3DProps> = ({ genre, ...rest }) => {
+  const isFantasy =
+    String(genre || "").toLowerCase() === "fantasy" ||
+    rest.character.era === "fantasy";
+  if (isFantasy && rest.character.rig_type === "gltf_cc0") {
+    return <GltfActor3D {...rest} />;
+  }
+  return <ModularActor3D {...rest} genre={genre} />;
 };

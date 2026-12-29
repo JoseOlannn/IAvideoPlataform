@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import type { InteractiveProp3DSpec, SceneCharacter } from "../../types/video";
-import { GltfActor3D } from "./GltfActor3D";
+import { ModularActor3D } from "./ModularActor3D";
 
 export const NARRATIVE_STAGE3D_BACKGROUNDS = new Set<string>([
   "stage3d_egypt_pyramid_site",
@@ -795,17 +795,18 @@ const EgyptQuarryWorkshop3D: React.FC<{ t: number; children?: React.ReactNode }>
         </mesh>
       </group>
 
-      {/* Trabajadores glTF CC0 animados al fondo (cero fondo muerto) */}
+      {/* Trabajadores egipcios modulares (AI Character Forge) animados al fondo */}
       {bgWorkers.map((bw, idx) => (
-        <GltfActor3D
+        <ModularActor3D
           key={`bw-${idx}`}
-          character={bw.char}
+          character={{ ...bw.char, rig_type: "modular_forge_3d", era: "historical_egypt" }}
           sceneFrame={bgFrame}
           sceneDurationFrames={90}
           isSpeaking={false}
           position={bw.pos}
           isBackgroundWorker
           suppressActionProps
+          genre="historia"
         />
       ))}
 
