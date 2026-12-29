@@ -8,13 +8,18 @@ import type {
   CameraMotion,
   InteractiveProp3DSpec,
   LightingMood,
+  RenderMode,
   SceneActionSpec,
   SceneCharacter,
   ShotType,
+  WordTimestamp,
   WorldSpec,
 } from "../../types/video";
+import { extractActionKeyframeEvents } from "../../lib/animation/actionEngine3d.mjs";
+import { evaluateSpeechBeatAtTime, extractSpeechBeats } from "../../lib/animation/speechBeatDirector.mjs";
 import { CartoonActor3D } from "./CartoonActor3D";
 import { DioramaSets3D } from "./DioramaSets3D";
+import { StudioLightingRig3D } from "./StudioLightingRig3D";
 
 type Stage3DProps = {
   backgroundId: BackgroundId;
@@ -34,6 +39,43 @@ type Stage3DProps = {
   crowdCount?: number;
   worldSpec?: WorldSpec | null;
   cameraYOffset?: number;
+  renderMode?: RenderMode | string;
+  sceneWords?: WordTimestamp[];
+  sceneStartMs?: number;
+  bannerText?: string | null;
+  transition?: string;
+};
+
+const ContactShadowDisc3D: React.FC<{ x: number; z: number; scale?: number }> = ({
+  x,
+  z,
+  scale = 1,
+}) => {
+  const tex = React.useMemo(() => {
+    if (typeof document === "undefined") return null;
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext("2d");
+    if (!ctx) return null;
+    const g = ctx.createRadialGradient(64, 64, 8, 64, 64, 60);
+    g.addColorStop(0, "rgba(2,6,23,0.52)");
+    g.addColorStop(0.55, "rgba(2,6,23,0.22)");
+    g.addColorStop(1, "rgba(2,6,23,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c);
+    t.needsUpdate = true;
+    return t;
+  }, []);
+  React.useEffect(() => () => tex?.dispose(), [tex]);
+
+  return (
+    <mesh position={[x, 0.015, z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow={false}>
+      <circleGeometry args={[0.62 * scale, 20]} />
+      <meshBasicMaterial map={tex ?? undefined} color="#020617" transparent opacity={tex ? 1 : 0.34} depthWrite={false} />
+    </mesh>
+  );
 };
 
 /**
@@ -117,6 +159,8 @@ const CameraRig3D: React.FC<{
   targetX: number;
   targetZ: number;
   cameraYOffset?: number;
+  impactRecoil?: number;
+  transition?: string;
 }> = ({
   cameraMotion,
   shotType,
@@ -125,6 +169,8 @@ const CameraRig3D: React.FC<{
   targetX,
   targetZ,
   cameraYOffset = 0,
+  impactRecoil = 0,
+  transition,
 }) => {
   const { camera } = useThree();
   const p = Math.min(1, Math.max(0, sceneFrame / Math.max(1, sceneDurationFrames)));
@@ -308,9 +354,18 @@ const CameraRig3D: React.FC<{
       break;
   }
 
-  camera.position.set(cx, cy + cameraYOffset, cz);
-  if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - fov) > 0.1) {
-    camera.fov = fov;
+  // IAvideoPlataform 8.0 — Respiración handheld orgánica + retroceso por impacto + golpe de entrada
+  const tSec = sceneFrame / 30;
+  const handheldX = Math.sin(tSec * 2.38) * 0.018 + Math.sin(tSec * 4.1) * 0.008;
+  const handheldY = Math.cos(tSec * 3.33) * 0.014;
+  const recoilX = impactRecoil > 0 ? Math.sin(sceneFrame * 2.7) * 0.08 * impactRecoil : 0;
+  const recoilY = impactRecoil > 0 ? Math.cos(sceneFrame * 3.1) * 0.06 * impactRecoil : 0;
+  const recoilZ = impactRecoil > 0 ? -0.18 * impactRecoil : 0;
+  const punchFov = transition === "zoom_punch" && sceneFrame < 4 ? (1 - sceneFrame / 4) * -3.5 : 0;
+
+  camera.position.set(cx + handheldX + recoilX, cy + cameraYOffset + handheldY + recoilY, cz + recoilZ);
+  if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - (fov + punchFov)) > 0.1) {
+    camera.fov = fov + punchFov;
     camera.updateProjectionMatrix();
   }
   camera.lookAt(lx, ly, lz);
@@ -335,9 +390,47 @@ export const Stage3D: React.FC<Stage3DProps> = ({
   crowdCount,
   worldSpec,
   cameraYOffset = 0,
+  renderMode,
+  sceneWords = [],
+  sceneStartMs = 0,
+  bannerText = null,
+  transition = "hard_cut",
 }) => {
-  const { width, height } = useVideoConfig();
+  const { width, height, fps } = useVideoConfig();
   const hasExplicitSpeaker = characters.some((c) => c.speaking === true);
+  const sceneEndMs = sceneStartMs + (sceneDurationFrames / Math.max(1, fps)) * 1000;
+  const localTimeSec = sceneFrame / Math.max(1, fps);
+
+  const beatTimeline = React.useMemo(
+    () => extractSpeechBeats(sceneWords, sceneStartMs, sceneEndMs, bannerText || ""),
+    [sceneWords, sceneStartMs, sceneEndMs, bannerText]
+  );
+  const speechBeat = React.useMemo(
+    () => evaluateSpeechBeatAtTime(beatTimeline, localTimeSec),
+    [beatTimeline, localTimeSec]
+  );
+
+  const keyframeEvents = React.useMemo(
+    () =>
+      extractActionKeyframeEvents(
+        { start_ms: sceneStartMs, end_ms: sceneEndMs, characters_json: characters },
+        fps
+      ),
+    [sceneStartMs, sceneEndMs, characters, fps]
+  );
+  const impactRecoil = React.useMemo(() => {
+    let peak = 0;
+    const localMs = localTimeSec * 1000;
+    for (const ev of keyframeEvents) {
+      if (ev.type === "impact") {
+        const dt = localMs - ev.offsetMs;
+        if (dt >= 0 && dt <= 165) {
+          peak = Math.max(peak, (1 - dt / 165) * ev.intensity);
+        }
+      }
+    }
+    return peak;
+  }, [keyframeEvents, localTimeSec]);
 
   // Resolver objetivo de cámara real
   let targetChar =
@@ -374,6 +467,14 @@ export const Stage3D: React.FC<Stage3DProps> = ({
         targetX={targetX}
         targetZ={targetZ}
         cameraYOffset={cameraYOffset}
+        impactRecoil={impactRecoil}
+        transition={transition}
+      />
+      <StudioLightingRig3D
+        lighting={lighting}
+        genre={genre}
+        renderMode={renderMode}
+        sceneFrame={sceneFrame}
       />
       <MoodLightingRig3D lighting={lighting} isWorldSet={backgroundId.startsWith("stage3d_world_")} />
       <DioramaSets3D
@@ -389,6 +490,14 @@ export const Stage3D: React.FC<Stage3DProps> = ({
             isAnyWordActive &&
             (ch.speaking === true || (!hasExplicitSpeaker && idx === 0));
           const matchingAction = sceneActions?.find((a) => a.actorId === ch.id) ?? null;
+          const actorProgress = Math.min(1, Math.max(0, sceneFrame / Math.max(1, sceneDurationFrames)));
+          const sx = ((ch.x ?? 50) - 50) * 0.048;
+          const ex = ch.move_to_x !== undefined ? (ch.move_to_x - 50) * 0.048 : sx;
+          const maxX = characters.length === 1 ? 0.95 : 1.55;
+          const shadowX = Math.max(-maxX, Math.min(maxX, sx + (ex - sx) * actorProgress));
+          const shadowZ =
+            (ch.z_depth ?? 0) +
+            ((ch.move_to_z ?? ch.z_depth ?? 0) - (ch.z_depth ?? 0)) * actorProgress;
           // Mirada dirigida (7.0): en escenas de 2+ actores se miran entre sí; en prop_focus miran al prop
           let lookTarget: [number, number, number] | null = null;
           if (shotType === "prop_focus" && interactiveProps3d?.[0]) {
@@ -402,20 +511,24 @@ export const Stage3D: React.FC<Stage3DProps> = ({
             }
           }
           return (
-            <CartoonActor3D
-              key={`${ch.id}-${idx}`}
-              character={ch}
-              sceneFrame={sceneFrame}
-              sceneDurationFrames={sceneDurationFrames}
-              isSpeaking={isSpeaking}
-              activeWord={isSpeaking ? activeWord : null}
-              wordProgress={wordProgress}
-              sceneAction={matchingAction}
-              singleActor={characters.length === 1}
-              genre={genre}
-              lookAtTarget={lookTarget}
-              lod={shotType === "establishing" ? "medium" : "high"}
-            />
+            <React.Fragment key={`${ch.id}-${idx}`}>
+              <ContactShadowDisc3D x={shadowX} z={shadowZ} scale={ch.scale ?? 1} />
+              <CartoonActor3D
+                character={ch}
+                sceneFrame={sceneFrame}
+                sceneDurationFrames={sceneDurationFrames}
+                isSpeaking={isSpeaking}
+                activeWord={isSpeaking ? activeWord : null}
+                wordProgress={wordProgress}
+                sceneAction={matchingAction}
+                singleActor={characters.length === 1}
+                genre={genre}
+                lookAtTarget={lookTarget}
+                lod={shotType === "establishing" ? "medium" : "high"}
+                renderMode={renderMode}
+                speechBeat={isSpeaking ? speechBeat : null}
+              />
+            </React.Fragment>
           );
         })}
       </DioramaSets3D>

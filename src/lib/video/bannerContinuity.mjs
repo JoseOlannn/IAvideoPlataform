@@ -17,6 +17,19 @@ function normalizeBanner(raw) {
  * - Si cambia de título en un `hard_cut`: sin fade-out (cero texto fantasmal) y snap
  *   limpio de 2–3 frames en entrada.
  */
+export const HARD_CUT_TRANSITIONS = new Set([
+  "hard_cut",
+  "cut",
+  "whip_pan",
+  "zoom_punch",
+  "wipe_band",
+  "flash_impact",
+]);
+
+export function isZeroGhostTransition(transition) {
+  return HARD_CUT_TRANSITIONS.has(String(transition || "hard_cut"));
+}
+
 export function computeBannerFrameState({
   sceneFrame,
   sceneDurationFrames = 90,

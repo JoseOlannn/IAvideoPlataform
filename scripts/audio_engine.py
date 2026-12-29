@@ -108,8 +108,8 @@ SFX_CATEGORIES: dict[str, list[str]] = {
     "espacio": ["cosmic_drift", "solar_flare", "deep_telemetry", "sub_drop"],
     "tecnologia": ["notificacion", "keyboard", "relay_click", "scanner_beep", "data_burst"],
     "ciencia": ["sonar_pulse", "crystal_ping", "harmonic_hum", "oscillator_sweep", "lab_hum_pulse", "ecg_beep"],
-    "movimiento": ["whoosh", "footsteps", "cloth_rush", "jump_land", "gravel_slide", "rope_haul"],
-    "impactos": ["impact", "deep_boom", "heavy_thud", "metal_clang", "frenazo", "chisel_strike"],
+    "movimiento": ["whoosh", "whip_whoosh", "footsteps", "cloth_rush", "jump_land", "gravel_slide", "rope_haul"],
+    "impactos": ["impact", "reveal_hit", "twist_riser", "deep_boom", "heavy_thud", "metal_clang", "frenazo", "chisel_strike"],
     "explosiones": ["shockwave_blast", "debris_scatter", "rumble"],
     "objetos": ["door", "door_latch", "paper_flip", "glass_tap", "crystal_chime", "stone_click", "wood_knock", "golpe_banner", "ui_pop", "lever_click", "compass_chime"],
     "criaturas": ["heartbeat", "distant_whisper", "creature_growl", "wing_flap"],
@@ -1007,6 +1007,39 @@ def synth_sfx(kind: str, pan: float = 0.0, pitch_factor: float = 1.0, variant: i
         hit2 = np.where(t >= 0.34, (np.sin(2.0 * np.pi * 1360.0 * np.maximum(0.0, t - 0.34)) * 0.42 + np.sin(2.0 * np.pi * 2260.0 * np.maximum(0.0, t - 0.34)) * 0.24) * np.exp(-np.maximum(0.0, t - 0.34) * 28.0), 0.0)
         mono = np.tanh((hit1 + chip1 + hit2) * 1.1) * 0.62
         haas = 8.0
+
+    elif canonical == "whip_whoosh":
+        # Barrido estéreo ultracorto para transiciones whip_pan (0.28 s)
+        dur = 0.28
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        noise = smooth_moving_avg(rng.normal(0, 1, n).astype(np.float32), 6)
+        env = np.sin(np.pi * t / dur) ** 0.7
+        sweep = np.sin(2.0 * np.pi * (180.0 + 1850.0 * (t / dur)) * t) * 0.22
+        mono = np.tanh((noise * 1.45 + sweep) * env * 1.15) * 0.65
+        haas = 12.0
+
+    elif canonical == "twist_riser":
+        # Crescendo armónico de 0.9 s previo a zoom_punch / giro dramático
+        dur = 0.9
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        u = t / dur
+        freq = 110.0 * (2.0 ** (u * 2.1))
+        ph = np.cumsum(2.0 * np.pi * freq / SAMPLE_RATE)
+        noise = smooth_moving_avg(rng.normal(0, 1, n).astype(np.float32), 10) * u * 0.65
+        mono = np.tanh((np.sin(ph) * 0.42 + noise) * (u ** 1.65)) * 0.56
+        haas = 14.0
+
+    elif canonical == "reveal_hit":
+        # Impacto sub + destello agudo para cortes de revelación (0.85 s)
+        dur = 0.85
+        n = int(dur * SAMPLE_RATE)
+        t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        sub = np.sin(np.cumsum(2.0 * np.pi * (120.0 * np.exp(-t * 4.5) + 34.0) / SAMPLE_RATE)) * np.exp(-t * 4.2) * 0.75
+        ping = (np.sin(2.0 * np.pi * 880.0 * t) * 0.25 + np.sin(2.0 * np.pi * 1320.0 * t) * 0.18) * np.exp(-t * 6.5)
+        mono = np.tanh((sub + ping) * 1.1) * 0.72
+        haas = 9.0
 
     elif canonical == "rope_haul":
         # Arrastre pesado de trineo de madera y piedra sobre arena

@@ -793,6 +793,43 @@ def main() -> None:
         if audio_rep.get("hasMusic") and not audio_rep.get("duckingApplied"):
             layer_defects["narrativeAndAudio"].append("duckingApplied=false con música activa")
 
+    # IAvideoPlataform 8.0 — transition_variety_check, foley_keyframe_alignment_check, lighting_contrast_range_check
+    unique_transitions = {str(s.get("transition") or "hard_cut") for s in scenes}
+    transition_variety_passed = len(scenes) < 4 or len(unique_transitions) >= 2
+    scene_metrics["uniqueTransitions"] = len(unique_transitions)
+    scene_metrics["transitionVarietyPassed"] = transition_variety_passed
+
+    audio_tl = read_json_optional(proj_dir / "audio_timeline.json")
+    foley_desync_count = 0
+    if isinstance(audio_tl, dict):
+        kfs = audio_tl.get("actionKeyframes") or []
+        sfx_evs = audio_tl.get("sfxEvents") or []
+        for kf in kfs:
+            if kf.get("type") != "impact":
+                continue
+            kt = int(kf.get("atMs") or 0)
+            ks = str(kf.get("sfx") or "")
+            matched = any(
+                str(ev.get("sfx") or "") == ks and abs(int(ev.get("atMs") or 0) - kt) <= 60
+                for ev in sfx_evs
+            )
+            if not matched:
+                foley_desync_count += 1
+    scene_metrics["foleyKeyframeDesyncCount"] = foley_desync_count
+    scene_metrics["foleyKeyframeAlignmentPassed"] = foley_desync_count == 0
+    if foley_desync_count > 0:
+        layer_defects["narrativeAndAudio"].append(
+            f"foley_keyframe_alignment_check FAIL: {foley_desync_count} impacto(s) sin SFX <=60ms."
+        )
+
+    contrast_passed = True
+    if pixel_metrics and pixel_metrics.get("framesAnalyzed", 0) > 0:
+        # Verificar que ACES + PMREM no produzca imagen completamente lavada ni quemada
+        flat_share = float(pixel_metrics.get("flatBackgroundFrameShare") or 0.0)
+        top_empty = float(pixel_metrics.get("topEmptyWallFrameShare") or 0.0)
+        contrast_passed = flat_share < 0.65 and top_empty < 0.65
+    scene_metrics["lightingContrastRangePassed"] = contrast_passed
+
     all_defects = (
         layer_defects["technical"]
         + layer_defects["visual"]

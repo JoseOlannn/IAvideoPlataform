@@ -1,0 +1,50 @@
+{
+  "version": "model-registry-8.0",
+  "models": [
+    {
+      "id": "kaykit_barbarian",
+      "url": "/assets/models/kaykit/Barbarian.glb",
+      "rigFormat": "gltf",
+      "license": "CC0",
+      "source": "KayKit Adventurers",
+      "allowedGenres": ["fantasy"],
+      "blockedOutsideFantasy": true
+    },
+    {
+      "id": "kaykit_knight",
+      "url": "/assets/models/kaykit/Knight.glb",
+      "rigFormat": "gltf",
+      "license": "CC0",
+      "source": "KayKit Adventurers",
+      "allowedGenres": ["fantasy"],
+      "blockedOutsideFantasy": true
+    },
+    {
+      "id": "kaykit_mage",
+      "url": "/assets/models/kaykit/Mage.glb",
+      "rigFormat": "gltf",
+      "license": "CC0",
+      "source": "KayKit Adventurers",
+      "allowedGenres": ["fantasy"],
+      "blockedOutsideFantasy": true
+    },
+    {
+      "id": "kaykit_rogue",
+      "url": "/assets/models/kaykit/Rogue.glb",
+      "rigFormat": "gltf",
+      "license": "CC0",
+      "source": "KayKit Adventurers",
+      "allowedGenres": ["fantasy"],
+      "blockedOutsideFantasy": true
+    },
+    {
+      "id": "kaykit_rogue_hooded",
+      "url": "/assets/models/kaykit/Rogue_Hooded.glb",
+      "rigFormat": "gltf",
+      "license": "CC0",
+      "source": "KayKit Adventurers",
+      "allowedGenres": ["fantasy"],
+      "blockedOutsideFantasy": true
+    }
+  ]
+}

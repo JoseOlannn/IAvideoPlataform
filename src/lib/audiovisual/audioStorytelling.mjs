@@ -4,6 +4,7 @@
  * sincronizados a acciones reales (sin spam de whoosh/banner), animación y cámara.
  */
 
+import { extractActionKeyframeEvents } from "../animation/actionEngine3d.mjs";
 import { auditSfxSequence } from "./audioMemory.mjs";
 
 /**
@@ -173,6 +174,8 @@ export function buildAudioTimeline(params) {
   const musicCurve = [];
   /** @type {Array<{ sfx: string, atMs: number, pan: number, pitchFactor: number, gainScale: number, category: string, narrativeReason: string, sceneOrder: number, narrativeRequired?: boolean }>} */
   const sfxEvents = [];
+  /** @type {Array<{ sfx: string, atMs: number, sceneOrder: number, type: string }>} */
+  const actionKeyframes = [];
   /** @type {Array<{ atMs: number, sceneOrder: number, section: string, musicIntensity: number, ambientGain: number, sfx: string | null, cameraMotion: string, characterAction: string, narrativeCue: string }>} */
   const storyMoments = [];
   /** @type {string[]} */
@@ -307,6 +310,103 @@ export function buildAudioTimeline(params) {
       }
     }
 
+    // IAvideoPlataform 8.0 — SFX exacto en transiciones cero-fantasma (con cooldown anti-repetición) + Foley por keyframe
+    const lastGlobalSfx = sfxEvents.length > 0 ? sfxEvents[sfxEvents.length - 1].sfx : "";
+    const lastWhipAt = lastSfxAt.whip_whoosh;
+    const lastRevealAt = lastSfxAt.reveal_hit;
+    if (i > 0) {
+      const tr = String(scene.transition || "hard_cut");
+      if (tr === "whip_pan" && lastGlobalSfx !== "whip_whoosh" && (lastWhipAt === undefined || startMs - lastWhipAt >= 4800)) {
+        sfxEvents.push({
+          sfx: "whip_whoosh",
+          atMs: Math.max(0, startMs - 40),
+          pan: i % 2 === 0 ? -0.35 : 0.35,
+          pitchFactor: 1.0,
+          gainScale: 0.62,
+          category: "transiciones",
+          narrativeReason: "Barrido rápido whip_pan",
+          sceneOrder: Number(scene.scene_order || i + 1),
+          source: "transition_v8",
+        });
+        lastSfxAt.whip_whoosh = startMs;
+      } else if (tr === "zoom_punch" && (lastRevealAt === undefined || startMs - lastRevealAt >= 4200)) {
+        if (startMs >= 950 && (lastSfxAt.twist_riser === undefined || startMs - lastSfxAt.twist_riser >= 5500)) {
+          sfxEvents.push({
+            sfx: "twist_riser",
+            atMs: startMs - 900,
+            pan: 0,
+            pitchFactor: 1.0,
+            gainScale: 0.56,
+            category: "transiciones",
+            narrativeReason: "Tensión previa a zoom_punch",
+            sceneOrder: Number(scene.scene_order || i + 1),
+            source: "transition_v8",
+          });
+          lastSfxAt.twist_riser = startMs;
+        }
+        sfxEvents.push({
+          sfx: "reveal_hit",
+          atMs: startMs,
+          pan: 0,
+          pitchFactor: 1.0,
+          gainScale: 0.68,
+          category: "transiciones",
+          narrativeReason: "Impacto exacto en zoom_punch",
+          sceneOrder: Number(scene.scene_order || i + 1),
+          source: "transition_v8",
+        });
+        lastSfxAt.reveal_hit = startMs;
+      } else if (tr === "flash_impact" && lastGlobalSfx !== "reveal_hit" && (lastRevealAt === undefined || startMs - lastRevealAt >= 4200)) {
+        sfxEvents.push({
+          sfx: "reveal_hit",
+          atMs: startMs,
+          pan: 0,
+          pitchFactor: 1.06,
+          gainScale: 0.66,
+          category: "transiciones",
+          narrativeReason: "Destello de revelación flash_impact",
+          sceneOrder: Number(scene.scene_order || i + 1),
+          source: "transition_v8",
+        });
+        lastSfxAt.reveal_hit = startMs;
+      }
+    }
+
+    const kfs = extractActionKeyframeEvents(scene, 30);
+    const primaryImpact = kfs.find((k) => k.type === "impact") || null;
+    const kfSubset = primaryImpact ? [primaryImpact] : kfs.slice(0, 1);
+    for (const kf of kfSubset) {
+      const absMs = Math.max(0, Math.round(startMs + kf.offsetMs));
+      const lastKfSame = lastSfxAt[`kf_${kf.sfx}`];
+      if (kf.type === "impact" && (lastKfSame === undefined || absMs - lastKfSame >= 3200)) {
+        actionKeyframes.push({
+          sfx: kf.sfx,
+          atMs: absMs,
+          sceneOrder: Number(scene.scene_order || i + 1),
+          type: kf.type,
+        });
+        sfxEvents.push({
+          sfx: kf.sfx,
+          atMs: absMs,
+          pan: 0,
+          pitchFactor: 1.0,
+          gainScale: Number(Math.min(0.85, kf.intensity * 0.78).toFixed(2)),
+          category: "impactos",
+          narrativeReason: `Foley keyframe exacto (${kf.actorId})`,
+          sceneOrder: Number(scene.scene_order || i + 1),
+          source: "keyframe_exact",
+        });
+        lastSfxAt[`kf_${kf.sfx}`] = absMs;
+      } else {
+        actionKeyframes.push({
+          sfx: kf.sfx,
+          atMs: absMs,
+          sceneOrder: Number(scene.scene_order || i + 1),
+          type: "gesture_peak",
+        });
+      }
+    }
+
     const firstChar = Array.isArray(scene.characters_json) ? scene.characters_json[0] : null;
     storyMoments.push({
       atMs: midMs,
@@ -338,7 +438,7 @@ export function buildAudioTimeline(params) {
   const sfxAudit = auditSfxSequence(sfxEvents);
 
   return {
-    version: "audiovisual-2.0",
+    version: "audiovisual-8.0",
     slug: params.slug,
     genre,
     ambientBed: params.ambientBed || "none",
@@ -351,6 +451,7 @@ export function buildAudioTimeline(params) {
     voicePerformance: params.voicePlan || null,
     musicCurve,
     sfxEvents,
+    actionKeyframes,
     storyMoments,
     sfxAudit,
   };

@@ -222,11 +222,51 @@ export function chooseCinematicFraming7({
     }
   }
 
+  // IAvideoPlataform 8.0 — Transiciones motivadas cero-fantasma + render_mode por género
+  let transition = "hard_cut";
+  if (!isHook) {
+    if (isClimax) transition = "zoom_punch";
+    else if (isReveal) transition = "flash_impact";
+    else if (prevScene && prevScene.background_id && prevScene.background_id !== (hasHeroProp ? "prop" : "")) {
+      transition = beatIndex % 3 === 0 ? "wipe_band" : "whip_pan";
+    } else if (beatIndex % 3 === 1) {
+      transition = "whip_pan";
+    } else if (beatIndex % 4 === 2) {
+      transition = "zoom_punch";
+    }
+  }
+
+  const render_mode =
+    g === "comedia" || g === "comedy" || g === "curiosidades"
+      ? "comic_3d"
+      : g === "misterio" || g === "terror"
+        ? beatIndex % 2 === 0
+          ? "comic_3d"
+          : "noir_cinematic"
+        : g === "historia"
+          ? "historical_3d"
+          : g === "scifi" || g === "ciencia_ficcion" || g === "tecnologia"
+            ? "motion_graphics"
+            : "3d_cartoon";
+
+  const numMatch = txt.match(/(\d[\d.,]*\s*(?:toneladas|ton|años|km\/h|km|metros|m|kg|veces|%|segundos|horas|obreros|días|dias)?)/i);
+  const kinetic_overlay = numMatch
+    ? {
+        counter: { value: numMatch[1].trim().toUpperCase(), accent: render_mode === "comic_3d" ? "#FACC15" : "#38BDF8" },
+        speed_lines: isClimax || isComedy,
+        impact_burst: isClimax || isTension,
+      }
+    : isClimax || (render_mode === "comic_3d" && isReveal)
+      ? { speed_lines: true, impact_burst: isClimax }
+      : null;
+
   return {
     shot_type: shot,
     camera_motion: cam,
     lighting,
-    transition: "hard_cut",
+    transition,
     depth_of_field: dof,
+    render_mode,
+    ...(kinetic_overlay ? { kinetic_overlay } : {}),
   };
 }

@@ -682,19 +682,20 @@ export function evaluateAction3D({
     }
 
     case "react_shock": {
-      const recoil = envelope;
+      const p4 = evaluateFourPhaseCycle(Math.min(1, p * 1.15));
+      const recoil = p4;
       hipY = -0.06 * recoil + Math.abs(Math.sin(tt * 6)) * 0.025;
-      torsoLeanX = -0.22 * recoil;
-      headPitchX = -0.12 * recoil;
-      leftShoulderZ = 1.95 * recoil + 0.28;
-      rightShoulderZ = -1.95 * recoil - 0.28;
-      leftShoulderX = -0.62 * recoil;
-      rightShoulderX = -0.62 * recoil;
+      torsoLeanX = -0.24 * recoil;
+      headPitchX = -0.14 * recoil;
+      leftShoulderZ = 1.98 * recoil + 0.28;
+      rightShoulderZ = -1.98 * recoil - 0.28;
+      leftShoulderX = -0.66 * recoil;
+      rightShoulderX = -0.66 * recoil;
       leftElbowX = -0.52;
       rightElbowX = -0.52;
       leftHipX = 0.15 * recoil;
       rightHipX = -0.18 * recoil;
-      effectPulse = recoil;
+      effectPulse = Math.max(0, recoil);
       break;
     }
 
@@ -799,6 +800,13 @@ export function evaluateAction3D({
   const anklePitchL = isStride ? -Math.sin(footCyc) * 0.22 : 0;
   const anklePitchR = isStride ? Math.sin(footCyc) * 0.22 : 0;
 
+  // IAvideoPlataform 8.0 — 12 principios: anticipación/overshoot squash sutil
+  const cycle4 = evaluateFourPhaseCycle((tt * (name === "build_chisel" ? 2.2 : name === "run" ? 3.2 : 1.4)) % 1);
+  const anticipationSquash =
+    name === "jump" || name === "react_shock" || name === "build_chisel" || name === "lift_heavy" || name === "throw_object"
+      ? clamp(1 + cycle4 * 0.06, 0.94, 1.08)
+      : clamp(1 + Math.sin(tt * 2.3) * 0.015, 0.98, 1.02);
+
   return {
     action: name,
     phase,
@@ -823,9 +831,121 @@ export function evaluateAction3D({
     walkStrideOffset: Number(walkStrideOffset.toFixed(4)),
     handGestureL,
     handGestureR,
+    handPoseL: handGestureL,
+    handPoseR: handGestureR,
+    anticipationSquash: Number(anticipationSquash.toFixed(4)),
     footLiftL: Number(footLiftL.toFixed(4)),
     footLiftR: Number(footLiftR.toFixed(4)),
     anklePitchL: Number(anklePitchL.toFixed(4)),
     anklePitchR: Number(anklePitchR.toFixed(4)),
   };
+}
+
+/**
+ * 8.0 — Curvas de los 12 principios de animación (anticipación, overshoot y settle elástico).
+ */
+export function easeAnticipate(u) {
+  const x = clamp(u, 0, 1);
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return c3 * x * x * x - c1 * x * x;
+}
+
+export function easeOvershoot(u, amp = 0.14) {
+  const x = clamp(u, 0, 1);
+  return Math.sin(x * Math.PI * 0.5) + amp * Math.sin(x * Math.PI) * (1 - x * 0.35);
+}
+
+export function springSettle(u) {
+  const x = clamp(u, 0, 1);
+  return 1 - Math.pow(1 - x, 3) * Math.cos(x * Math.PI * 1.5);
+}
+
+/**
+ * Ciclo normalizado de 4 fases:
+ * 0.00–0.18: anticipation (contramovimiento negativo suave)
+ * 0.18–0.52: action/strike (aceleración a pico)
+ * 0.52–0.72: overshoot (pasa ligeramente de 1.0)
+ * 0.72–1.00: settle (asienta en 0.0 o reposo)
+ */
+export function evaluateFourPhaseCycle(phase01) {
+  const u = ((phase01 % 1) + 1) % 1;
+  if (u < 0.18) {
+    return -0.22 * Math.sin((u / 0.18) * Math.PI);
+  }
+  if (u < 0.52) {
+    const k = (u - 0.18) / 0.34;
+    return Math.sin(k * Math.PI * 0.5);
+  }
+  if (u < 0.72) {
+    const k = (u - 0.52) / 0.2;
+    return 1.0 + 0.14 * Math.sin(k * Math.PI);
+  }
+  const k = (u - 0.72) / 0.28;
+  return Math.cos(k * Math.PI * 0.5);
+}
+
+/**
+ * 8.0 — Extrae eventos keyframe exactos de una escena (ms relativos al inicio de escena)
+ * para sincronizar retroceso de cámara (recoil) y Foley en el milisegundo exacto.
+ * @param {Record<string, any>} scene
+ * @param {number} [fps]
+ */
+export function extractActionKeyframeEvents(scene, fps = 30) {
+  const startMs = Number(scene?.start_ms ?? 0);
+  const endMs = Math.max(startMs + 300, Number(scene?.end_ms ?? startMs + 2500));
+  const durMs = endMs - startMs;
+  const frameMs = 1000 / Math.max(1, fps);
+  const chars = Array.isArray(scene?.characters_json) ? scene.characters_json : [];
+  /** @type {Array<{ type: "impact"|"footstep"|"gesture_peak", sfx: string, offsetMs: number, intensity: number, actorId: string }>} */
+  const events = [];
+
+  for (const ch of chars) {
+    const act = String(ch?.action_name || "idle");
+    const actorId = String(ch?.id || "actor");
+    if (act === "build_chisel") {
+      // Mazo impacta en fase ~0.68 del ciclo de 2.2 Hz (periodo ~454.5 ms)
+      const periodMs = 1000 / 2.2;
+      let off = Math.round(periodMs * 0.52);
+      while (off < durMs - 80) {
+        const snapped = Math.round(Math.round(off / frameMs) * frameMs);
+        events.push({ type: "impact", sfx: "chisel_strike", offsetMs: snapped, intensity: 0.92, actorId });
+        off += periodMs;
+      }
+    } else if (act === "walk" || act === "run") {
+      const freq = act === "run" ? 10.6 : 5.8;
+      const stepMs = (Math.PI / freq) * 1000;
+      let off = Math.round(stepMs * 0.5);
+      while (off < durMs - 80 && events.length < 12) {
+        const snapped = Math.round(Math.round(off / frameMs) * frameMs);
+        events.push({ type: "footstep", sfx: "footsteps", offsetMs: snapped, intensity: act === "run" ? 0.72 : 0.48, actorId });
+        off += stepMs;
+      }
+    } else if (act === "react_shock") {
+      const snapped = Math.round(Math.round((durMs * 0.22) / frameMs) * frameMs);
+      events.push({ type: "impact", sfx: "sub_drop", offsetMs: snapped, intensity: 0.88, actorId });
+    } else if (act === "lift_heavy") {
+      const snapped = Math.round(Math.round((durMs * 0.48) / frameMs) * frameMs);
+      events.push({ type: "impact", sfx: "heavy_thud", offsetMs: snapped, intensity: 0.84, actorId });
+    } else if (act === "throw_object") {
+      const snapped = Math.round(Math.round((durMs * 0.44) / frameMs) * frameMs);
+      events.push({ type: "gesture_peak", sfx: "whoosh", offsetMs: snapped, intensity: 0.76, actorId });
+    } else if (act === "jump") {
+      const landMs = Math.round(Math.round((durMs * 0.72) / frameMs) * frameMs);
+      events.push({ type: "impact", sfx: "jump_land", offsetMs: landMs, intensity: 0.78, actorId });
+    } else if (act === "haul_rope") {
+      const stepMs = 1000 / 1.4;
+      let off = Math.round(stepMs * 0.35);
+      while (off < durMs - 100) {
+        const snapped = Math.round(Math.round(off / frameMs) * frameMs);
+        events.push({ type: "gesture_peak", sfx: "rope_haul", offsetMs: snapped, intensity: 0.65, actorId });
+        off += stepMs;
+      }
+    } else if (act === "open_door") {
+      const off = Math.round(Math.round((durMs * 0.36) / frameMs) * frameMs);
+      events.push({ type: "gesture_peak", sfx: "door_latch", offsetMs: off, intensity: 0.72, actorId });
+    }
+  }
+
+  return events.sort((a, b) => a.offsetMs - b.offsetMs);
 }

@@ -40,7 +40,11 @@ export type SceneTransition =
   | "slide_left"
   | "zoom_in"
   | "hard_cut"
-  | "flash_white";
+  | "flash_white"
+  | "whip_pan"
+  | "zoom_punch"
+  | "wipe_band"
+  | "flash_impact";
 
 export type VisualStyle =
   | "documentary_3d"
@@ -183,7 +187,10 @@ export type SfxType =
   | "thunder"
   | "trueno"
   | "clock_tick"
-  | "reloj";
+  | "reloj"
+  | "whip_whoosh"
+  | "twist_riser"
+  | "reveal_hit";
 
 export type ShotType =
   | "establishing"
@@ -212,6 +219,7 @@ export type RenderMode =
   | "historical_3d"
   | "noir_cinematic"
   | "comic_illustrated"
+  | "comic_3d"
   | "2.5d_hybrid"
   | "motion_graphics"
   | "documentary_visual";
@@ -747,6 +755,9 @@ export type SceneCharacter = {
   hand_contact_verified?: boolean;
   era?: CharacterEra;
   character_blueprint?: CharacterBlueprint | null;
+  custom_model_url?: string | null;
+  custom_model_license?: string | null;
+  render_style?: "pixar_aces" | "comic_3d";
   motion_profile?: {
     irregularity?: number;
     pause_at?: number;
@@ -903,6 +914,12 @@ export type SceneRecord = {
   world_spec?: WorldSpec | null;
   depth_of_field?: boolean;
   camera_y_offset?: number;
+  kinetic_overlay?: {
+    counter?: { value: string; label?: string; accent?: string };
+    speed_lines?: boolean;
+    impact_burst?: boolean;
+    pip_badge?: { title: string; subtitle?: string; icon?: string };
+  } | null;
   scene_actions?: SceneActionSpec[];
   interactive_props_3d?: InteractiveProp3DSpec[];
 };

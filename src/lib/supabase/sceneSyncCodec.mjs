@@ -95,7 +95,13 @@ export const LEGACY_EFFECT_FALLBACK_MAP = {
 
 export const LEGACY_TRANSITION_FALLBACK_MAP = {
   cut: "hard_cut",
+  whip_pan: "hard_cut",
+  zoom_punch: "zoom_in",
+  wipe_band: "slide_left",
+  flash_impact: "flash_white",
 };
+
+const DB_SAFE_TRANSITIONS_SET = new Set(TRANSITIONS_7_0);
 
 /**
  * Serializa una escena local 7.0 a fila lista para Supabase sin perder ningún dato.
@@ -127,6 +133,8 @@ export function serializeSceneRowForDb(scene, projectId, idx, opts = {}) {
     ...(scene.render_mode ? { render_mode: scene.render_mode } : {}),
     ...(scene.crowd_count !== undefined ? { crowd_count: scene.crowd_count } : {}),
     ...(scene.depth_of_field !== undefined ? { depth_of_field: Boolean(scene.depth_of_field) } : {}),
+    ...(scene.camera_y_offset !== undefined ? { camera_y_offset: scene.camera_y_offset } : {}),
+    ...(scene.kinetic_overlay ? { kinetic_overlay: scene.kinetic_overlay } : {}),
     ...(scene.era ? { era: scene.era } : {}),
     ...(scene.genre ? { genre: scene.genre } : {}),
     ...(scene.narration_excerpt ? { narration_excerpt: scene.narration_excerpt } : {}),
@@ -153,7 +161,10 @@ export function serializeSceneRowForDb(scene, projectId, idx, opts = {}) {
     speech_bubble: scene.speech_bubble ?? null,
     characters_json: Array.isArray(scene.characters_json) ? scene.characters_json : [],
     is_approved: Boolean(scene.is_approved ?? false),
-    transition: legacyFallback ? LEGACY_TRANSITION_FALLBACK_MAP[origTransition] || origTransition : origTransition,
+    transition:
+      legacyFallback || !DB_SAFE_TRANSITIONS_SET.has(origTransition)
+        ? LEGACY_TRANSITION_FALLBACK_MAP[origTransition] || "hard_cut"
+        : origTransition,
     effect_id: legacyFallback ? LEGACY_EFFECT_FALLBACK_MAP[origFx] || origFx : origFx,
     callout_text: scene.callout_text ?? null,
     banner_style: scene.banner_style ?? "default",
@@ -205,6 +216,8 @@ export function deserializeSceneRowFromDb(row) {
     ...(meta.render_mode !== undefined ? { render_mode: meta.render_mode } : {}),
     ...(meta.crowd_count !== undefined ? { crowd_count: meta.crowd_count } : {}),
     ...(meta.depth_of_field !== undefined ? { depth_of_field: meta.depth_of_field } : {}),
+    ...(meta.camera_y_offset !== undefined ? { camera_y_offset: meta.camera_y_offset } : {}),
+    ...(meta.kinetic_overlay !== undefined ? { kinetic_overlay: meta.kinetic_overlay } : {}),
     ...(meta.era !== undefined ? { era: meta.era } : {}),
     ...(meta.genre !== undefined ? { genre: meta.genre } : {}),
     ...(meta.narration_excerpt !== undefined ? { narration_excerpt: meta.narration_excerpt } : {}),

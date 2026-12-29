@@ -100,7 +100,7 @@ test("Story-to-Action Engine y Character Forge 6.0 sintetizan temas romanos sin 
   assert.ok(scenes.every((s) => s.end_ms - s.start_ms <= 3500));
   assert.ok(scenes.some((s) => s.background_id === "stage3d_modular_ancient_roman"));
   assert.ok(scenes[0].crowd_count >= 6);
-  assert.ok(scenes.every((s) => s.transition === "hard_cut"));
+  assert.ok(scenes.every((s) => ["hard_cut", "whip_pan", "zoom_punch", "wipe_band", "flash_impact"].includes(s.transition)));
 
   const catalog = getProviderCatalog();
   for (const dom of ["image", "video", "animation", "models_3d", "voice", "music", "sfx"]) {

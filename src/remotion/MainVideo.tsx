@@ -10,9 +10,14 @@ import {
 } from "remotion";
 import type { MainVideoProps, SceneRecord, WordTimestamp } from "../types/video";
 import { AnimatedCaptions } from "./components/AnimatedCaptions";
+import {
+  CinematicTransitionOverlay,
+  getTransitionContainerStyle,
+} from "./components/CinematicTransitionOverlay";
 import { ColorGradeLayer } from "./components/ColorGradeLayer";
 import { ComicPanelLayer } from "./components/ComicPanelLayer";
 import { InteractiveWorldLayer } from "./components/InteractiveWorldLayer";
+import { KineticStageOverlay } from "./components/KineticStageOverlay";
 import { PodcastVisualizer } from "./components/PodcastVisualizer";
 import { getVisualStyleFilter, VisualStyleLayer } from "./components/VisualStyleLayer";
 import { MotionGraphicOverlay } from "./components/MotionGraphicOverlay";
@@ -29,7 +34,10 @@ import { isStage3DBackground } from "./three/DioramaSets3D";
 import { Stage3D } from "./three/Stage3D";
 import { computeCharacterRigPose } from "../lib/animation/ikRig.mjs";
 import { evaluateSceneInteractions } from "../lib/animation/interactions.mjs";
-import { computeBannerContinuityFlags } from "../lib/video/bannerContinuity.mjs";
+import {
+  computeBannerContinuityFlags,
+  isZeroGhostTransition,
+} from "../lib/video/bannerContinuity.mjs";
 import { getLayoutMetrics } from "./formats";
 
 const CROSSFADE_FRAMES = 8;
@@ -67,8 +75,9 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
   const globalMs = scene.start_ms + (localFrame / fps) * 1000;
 
   const transition = scene.transition ?? "hard_cut";
-  const isHardCut = transition === "hard_cut" || transition === "cut" || isFirst;
+  const isHardCut = isZeroGhostTransition(transition) || isFirst;
   const isFlashWhite = transition === "flash_white" && !isFirst;
+  const v8TransitionStyle = getTransitionContainerStyle(transition, isFirst, localFrame, width);
 
   const t = isHardCut
     ? 1
@@ -186,31 +195,49 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
           : scene.render_mode === "motion_graphics"
             ? "science_cool"
             : undefined);
+    const sceneWords =
+      captions.length > 0
+        ? captions.filter((w) => w.endMs >= scene.start_ms && w.startMs <= scene.end_ms)
+        : [];
     return (
       <AbsoluteFill
         style={{
           opacity: isFlashWhite ? 1 : t,
           transform: layerTransform,
+          overflow: "hidden",
         }}
       >
-        <Stage3D
-          backgroundId={scene.background_id}
-          cameraMotion={scene.camera_motion}
+        <AbsoluteFill style={v8TransitionStyle}>
+          <Stage3D
+            backgroundId={scene.background_id}
+            cameraMotion={scene.camera_motion}
+            sceneFrame={localFrame}
+            sceneDurationFrames={sceneDurationFrames}
+            characters={characters}
+            isAnyWordActive={isAnyWordActive}
+            activeWord={activeWordObj?.word ?? null}
+            wordProgress={activeWordProgress}
+            shotType={scene.shot_type}
+            lighting={scene.lighting}
+            cameraTargetId={scene.camera_target_id}
+            interactiveProps3d={scene.interactive_props_3d}
+            sceneActions={scene.scene_actions}
+            genre={scene.genre}
+            crowdCount={scene.crowd_count}
+            worldSpec={scene.world_spec}
+            cameraYOffset={scene.camera_y_offset}
+            renderMode={scene.render_mode}
+            sceneWords={sceneWords}
+            sceneStartMs={scene.start_ms}
+            bannerText={scene.banner_text}
+            transition={transition}
+          />
+        </AbsoluteFill>
+
+        <KineticStageOverlay
+          scene={scene}
           sceneFrame={localFrame}
           sceneDurationFrames={sceneDurationFrames}
-          characters={characters}
-          isAnyWordActive={isAnyWordActive}
-          activeWord={activeWordObj?.word ?? null}
-          wordProgress={activeWordProgress}
-          shotType={scene.shot_type}
-          lighting={scene.lighting}
-          cameraTargetId={scene.camera_target_id}
-          interactiveProps3d={scene.interactive_props_3d}
-          sceneActions={scene.scene_actions}
-          genre={scene.genre}
-          crowdCount={scene.crowd_count}
-          worldSpec={scene.world_spec}
-          cameraYOffset={scene.camera_y_offset}
         />
 
         {(scene.depth_of_field || scene.camera_motion === "rack_focus") ? (
@@ -250,6 +277,13 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
         <ColorGradeLayer grade={autoGrade} />
 
         <ComicPanelLayer spec={scene.comic_panel} sceneFrame={localFrame} />
+
+        <CinematicTransitionOverlay
+          transition={transition}
+          isFirst={isFirst}
+          sceneFrame={localFrame}
+          accentColor={scene.render_mode === "comic_3d" ? "#FACC15" : "#38BDF8"}
+        />
 
         {flashOpacity > 0 ? (
           <AbsoluteFill

@@ -575,9 +575,11 @@ export function alignScenesToTimestamps(rawScenes, words, totalDurationMs, opts 
             ? "hard_cut"
             : isSplit
               ? "hard_cut"
-              : result.length % 3 === 0
-                ? "cross_dissolve"
-                : "slide_left",
+              : ["hard_cut", "whip_pan", "zoom_punch", "wipe_band", "flash_impact"].includes(sc.transition)
+                ? sc.transition
+                : result.length % 3 === 0
+                  ? "wipe_band"
+                  : "whip_pan",
         is_approved: true,
       });
     }
@@ -860,7 +862,8 @@ export function generateScenesFromScriptAndTimestamps({
       transition: framing.transition || "hard_cut",
       lighting: framing.lighting || defaultLighting,
       depth_of_field: Boolean(framing.depth_of_field),
-      render_mode: defaultRenderMode,
+      render_mode: framing.render_mode || defaultRenderMode,
+      ...(framing.kinetic_overlay ? { kinetic_overlay: framing.kinetic_overlay } : {}),
       genre,
       era,
       banner_text: generateSmartBanner(text, genre),
@@ -882,7 +885,7 @@ export function generateScenesFromScriptAndTimestamps({
 
   const aligned = alignScenesToTimestamps(draftScenes, words, durationMs, { maxSceneMs });
   const { scenes: diverseScenes } = enforceCreativeDiversityPass(
-    aligned.map((sc) => ({ ...sc, transition: "hard_cut", genre, era })),
+    aligned.map((sc) => ({ ...sc, genre, era })),
     { stagePool, camPool, shotPool, actionPool },
     storyMemory
   );
