@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { InteractiveProp3DSpec } from "../../types/video";
+import { getCachedCanvasTexture } from "../three/textureCache";
 
 export function makeTex(
   w: number,
@@ -22,11 +23,10 @@ export function useTex(
   key: string,
   w: number,
   h: number,
-  paint: (ctx: CanvasRenderingContext2D, w: number, h: number) => void
+  paint: (ctx: CanvasRenderingContext2D, w: number, h: number) => void,
+  repeat = false
 ): THREE.CanvasTexture | null {
-  const tex = useMemo(() => makeTex(w, h, paint), [key, w, h]);
-  useEffect(() => () => tex?.dispose(), [tex]);
-  return tex;
+  return useMemo(() => getCachedCanvasTexture(key, w, h, paint, repeat), [key, w, h, repeat]);
 }
 
 /** Sky Dome 3D con gradiente vertical + nubes/estrellas */
@@ -214,12 +214,13 @@ export const LivingExtra3D: React.FC<{
   scale = 0.6,
   task = "haul",
 }) => {
-  // Asegurar que ningún extra quede mirando directamente de frente (+Z => rotationY ~ 0)
-  const safeRotY = Math.abs(rotationY) < 0.35 ? (rotationY >= 0 ? 0.65 : -0.65) : rotationY;
-  const cyc = t * 4.4 + phase;
-  const lean = task === "haul" ? -0.2 - Math.max(0, Math.sin(cyc)) * 0.16 : task === "build" ? 0.18 + Math.sin(cyc) * 0.1 : 0.08;
-  const legSwing = Math.sin(cyc) * (task === "walk" ? 0.35 : 0.18);
-  const armSwing = task === "build" ? Math.sin(cyc * 1.4) * 0.6 : Math.sin(cyc) * 0.22;
+  // Ningún extra mira de frente a cámara (|rotationY| >= 0.55 rad ≈ 32°)
+  const safeRotY = Math.abs(rotationY) < 0.55 ? (rotationY >= 0 ? 0.72 : -0.72) : rotationY;
+  const cyc = t * 4.6 + phase;
+  const lean = task === "haul" ? -0.2 - Math.max(0, Math.sin(cyc)) * 0.16 : task === "build" ? 0.18 + Math.sin(cyc) * 0.14 : 0.08 + Math.sin(cyc) * 0.05;
+  const legSwing = Math.sin(cyc) * (task === "walk" ? 0.35 : 0.22);
+  const armSwing = task === "build" ? Math.sin(cyc * 1.4) * 0.6 : Math.sin(cyc) * 0.28;
+  const headNod = Math.sin(cyc * 0.8) * 0.1;
 
   return (
     <group position={position} rotation={[0, safeRotY, 0]} scale={[scale, scale, scale]}>
@@ -244,7 +245,7 @@ export const LivingExtra3D: React.FC<{
           <capsuleGeometry args={[0.22, 0.42, 6, 8]} />
           <meshStandardMaterial color={skin} roughness={0.6} />
         </mesh>
-        <mesh position={[0, 0.5, 0]} castShadow>
+        <mesh position={[0, 0.5, 0]} rotation={[headNod, 0.15, 0]} castShadow>
           <sphereGeometry args={[0.22, 10, 10]} />
           <meshStandardMaterial color={skin} roughness={0.58} />
         </mesh>
@@ -261,6 +262,88 @@ export const LivingExtra3D: React.FC<{
           <meshStandardMaterial color={skin} roughness={0.6} />
         </mesh>
       </group>
+    </group>
+  );
+};
+
+/**
+ * Multitud instanciada (7.0 — `THREE.InstancedMesh`):
+ * Reduce ~96 draw calls de multitudes a 3 draw calls (cuerpos, cabezas, piernas).
+ * 100% determinista frame a frame.
+ */
+export const InstancedCrowd3D: React.FC<{
+  count: number;
+  t: number;
+  garmentColor?: string;
+  secondaryColor?: string;
+  skinColor?: string;
+  zStart?: number;
+}> = ({
+  count,
+  t,
+  garmentColor = "#B45309",
+  secondaryColor = "#1E293B",
+  skinColor = "#C68642",
+  zStart = -2.5,
+}) => {
+  const n = Math.max(0, Math.min(24, Math.floor(count)));
+  const bodyRef = useRef<THREE.InstancedMesh>(null);
+  const headRef = useRef<THREE.InstancedMesh>(null);
+  const legRef = useRef<THREE.InstancedMesh>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const colorObj = useMemo(() => new THREE.Color(), []);
+
+  useEffect(() => {
+    if (!bodyRef.current || !headRef.current || !legRef.current || n === 0) return;
+    for (let i = 0; i < n; i += 1) {
+      const col = i % 6;
+      const row = Math.floor(i / 6);
+      const x = -2.9 + col * 1.15 + (row % 2) * 0.45;
+      const z = zStart - row * 0.65;
+      const phase = i * 0.85;
+      const bob = Math.abs(Math.sin(t * 3.8 + phase)) * 0.045;
+      const rotY = i % 2 === 0 ? 0.85 : -0.85;
+      const sc = 0.56 + (i % 3) * 0.03;
+
+      dummy.position.set(x, 0.44 * sc + bob, z);
+      dummy.rotation.set(0, rotY, 0);
+      dummy.scale.set(sc, sc, sc);
+      dummy.updateMatrix();
+      legRef.current.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(x, 0.92 * sc + bob, z);
+      dummy.rotation.set(Math.sin(t * 2.6 + phase) * 0.08, rotY, 0);
+      dummy.updateMatrix();
+      bodyRef.current.setMatrixAt(i, dummy.matrix);
+      colorObj.set(i % 2 === 0 ? garmentColor : secondaryColor);
+      bodyRef.current.setColorAt(i, colorObj);
+
+      dummy.position.set(x, 1.38 * sc + bob, z);
+      dummy.rotation.set(0, rotY + Math.sin(t * 1.8 + phase) * 0.25, 0);
+      dummy.updateMatrix();
+      headRef.current.setMatrixAt(i, dummy.matrix);
+    }
+    bodyRef.current.instanceMatrix.needsUpdate = true;
+    headRef.current.instanceMatrix.needsUpdate = true;
+    legRef.current.instanceMatrix.needsUpdate = true;
+    if (bodyRef.current.instanceColor) bodyRef.current.instanceColor.needsUpdate = true;
+  }, [n, t, garmentColor, secondaryColor, zStart, dummy, colorObj]);
+
+  if (n === 0) return null;
+  return (
+    <group>
+      <instancedMesh ref={legRef} args={[undefined, undefined, n]} castShadow>
+        <capsuleGeometry args={[0.14, 0.5, 4, 6]} />
+        <meshStandardMaterial color={secondaryColor} roughness={0.85} />
+      </instancedMesh>
+      <instancedMesh ref={bodyRef} args={[undefined, undefined, n]} castShadow>
+        <capsuleGeometry args={[0.24, 0.44, 6, 8]} />
+        <meshStandardMaterial color="#FFFFFF" roughness={0.82} />
+      </instancedMesh>
+      <instancedMesh ref={headRef} args={[undefined, undefined, n]} castShadow>
+        <sphereGeometry args={[0.22, 10, 8]} />
+        <meshStandardMaterial color={skinColor} roughness={0.58} />
+      </instancedMesh>
     </group>
   );
 };

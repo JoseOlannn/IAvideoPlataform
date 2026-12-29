@@ -236,14 +236,31 @@ export const EduWorkshopStudio3D: React.FC<{ t: number; children?: React.ReactNo
           <meshStandardMaterial color="#38BDF8" metalness={0.78} roughness={0.28} />
         </mesh>
       </group>
-      <mesh position={[wx, wy + 0.65, wz]} castShadow receiveShadow>
-        <boxGeometry args={[3.4, 0.14, 1.0]} />
-        <meshStandardMaterial color="#B45309" roughness={0.62} />
-      </mesh>
-      <mesh position={[wx, wy + 1.0, wz]} rotation={[0, t * 0.5, 0]} castShadow>
-        <dodecahedronGeometry args={[0.3, 0]} />
-        <meshStandardMaterial color="#22C55E" emissive="#16A34A" emissiveIntensity={0.35} />
-      </mesh>
+      <group>
+        <mesh position={[wx, wy + 0.42, wz]} castShadow receiveShadow>
+          <boxGeometry args={[3.4, 0.12, 1.0]} />
+          <meshStandardMaterial color="#B45309" roughness={0.62} />
+        </mesh>
+        {([
+          [wx - 1.48, wy + 0.21, wz - 0.38],
+          [wx + 1.48, wy + 0.21, wz - 0.38],
+          [wx - 1.48, wy + 0.21, wz + 0.38],
+          [wx + 1.48, wy + 0.21, wz + 0.38],
+        ] as [number, number, number][]).map((pos, idx) => (
+          <mesh key={idx} position={pos} castShadow receiveShadow>
+            <boxGeometry args={[0.14, 0.42, 0.14]} />
+            <meshStandardMaterial color="#334155" roughness={0.65} />
+          </mesh>
+        ))}
+        <mesh position={[wx, wy + 0.14, wz]} castShadow receiveShadow>
+          <boxGeometry args={[3.0, 0.06, 0.72]} />
+          <meshStandardMaterial color="#475569" roughness={0.7} />
+        </mesh>
+        <mesh position={[wx, wy + 0.74, wz]} rotation={[0, t * 0.5, 0]} castShadow>
+          <dodecahedronGeometry args={[0.3, 0]} />
+          <meshStandardMaterial color="#22C55E" emissive="#16A34A" emissiveIntensity={0.35} />
+        </mesh>
+      </group>
       <group position={[0, 0, WORK_CFG.childrenOffsetZ]}>{children}</group>
     </>
   );

@@ -132,26 +132,28 @@ export const EgyptPyramidSite3D: React.FC<{
         </mesh>
       </group>
 
-      {/* Multitud viva de extras egipcios animados jalando hacia la rampa */}
+      {/* Multitud viva de extras egipcios centrada (cero recorte lateral) */}
       {Array.from({ length: extraCount }, (_, i) => {
-        const row = i < 6 ? 0 : 1;
-        const col = i % 6;
+        const cols = 6;
+        const row = Math.floor(i / cols);
+        const col = i % cols;
         return (
           <LivingExtra3D
             key={i}
-            position={[-2.3 + col * 0.72, 0, -2.05 - row * 0.9]}
+            position={[-1.55 + col * 0.62, 0, -2.55 - row * 0.9]}
             rotationY={Math.PI * 0.34}
             t={t}
             phase={i * 0.62}
             skin={i % 3 === 0 ? "#9A6230" : i % 3 === 1 ? "#C68642" : "#8D5524"}
             task="haul"
-            scale={0.56}
+            scale={0.54}
           />
         );
       })}
-      {[-0.22, 0.22].map((off, i) => (
-        <mesh key={i} position={[0.25, 0.88 + off * 0.2, -2.45 + off]} rotation={[0, -0.28, Math.PI / 2 - 0.1]}>
-          <cylinderGeometry args={[0.036, 0.036, 4.2, 6]} />
+      {/* Cuerdas bajas sobre la arena/rodillos (y=0.08, z=-2.15, cero cruce con torso/cuello en perspectiva) */}
+      {[-0.18, 0.18].map((off, i) => (
+        <mesh key={i} position={[0.05, 0.08, -2.15 + off]} rotation={[0, -0.18, Math.PI / 2]}>
+          <cylinderGeometry args={[0.032, 0.032, 3.6, 6]} />
           <meshStandardMaterial color="#92400E" />
         </mesh>
       ))}
@@ -228,25 +230,25 @@ export const EgyptQuarryWorkshop3D: React.FC<{ t: number; children?: React.React
     () => [
       {
         char: {
-          id: "bg_w1", x: 50, y: 0, scale: 0.7, pose: "walking", expression: "neutral",
+          id: "bg_w1", x: 50, y: 0, scale: 0.68, pose: "walking", expression: "neutral",
           outfit: "egyptian_worker", outfit_color: "#E8D7B0", skin_tone: "#A66A38", hair_color: "#1F1612",
           accessory: "none", body_type: "muscular", action_name: "walk", action_phase: 0.2, facing_deg: 90,
         },
-        pos: [-2.4, 0, -2.95],
+        pos: [-1.55, 0, -2.95],
       },
       {
         char: {
-          id: "bg_w2", x: 50, y: 0, scale: 0.68, pose: "walking", expression: "neutral",
+          id: "bg_w2", x: 50, y: 0, scale: 0.66, pose: "walking", expression: "neutral",
           outfit: "egyptian_worker", outfit_color: "#D9B98B", skin_tone: "#8D5524", hair_color: "#1F1612",
           accessory: "none", body_type: "slim", gender: "female", action_name: "walk", action_phase: 0.75, facing_deg: -90,
         },
-        pos: [2.25, 0, -3.15],
+        pos: [1.55, 0, -3.15],
       },
       {
         char: {
-          id: "bg_w3", x: 50, y: 0, scale: 0.56, pose: "walking", expression: "neutral",
+          id: "bg_w3", x: 50, y: 0, scale: 0.56, pose: "building", expression: "neutral",
           outfit: "egyptian_worker", outfit_color: "#F3E8C8", skin_tone: "#B87A3D", hair_color: "#1F1612",
-          accessory: "none", body_type: "stocky", action_name: "walk", action_phase: 0.4, facing_deg: 65,
+          accessory: "none", body_type: "stocky", action_name: "build_chisel", action_phase: 0.4, facing_deg: 72,
         },
         pos: [-0.95, 2.08, -3.95],
       },
@@ -256,13 +258,13 @@ export const EgyptQuarryWorkshop3D: React.FC<{ t: number; children?: React.React
           outfit: "egyptian_worker", outfit_color: "#DFC393", skin_tone: "#9A6230", hair_color: "#1F1612",
           accessory: "none", body_type: "average", action_name: "walk", action_phase: 0.55, facing_deg: -72,
         },
-        pos: [1.55, 0, -2.6],
+        pos: [1.25, 0, -2.65],
       },
       {
         char: {
           id: "bg_w5", x: 50, y: 0, scale: 0.6, pose: "building", expression: "neutral",
           outfit: "egyptian_worker", outfit_color: "#E8D7B0", skin_tone: "#C68642", hair_color: "#1F1612",
-          accessory: "none", body_type: "muscular", action_name: "walk", action_phase: 0.9, facing_deg: 72,
+          accessory: "none", body_type: "muscular", action_name: "build_chisel", action_phase: 0.9, facing_deg: 72,
         },
         pos: [-0.25, 0, -3.15],
       },

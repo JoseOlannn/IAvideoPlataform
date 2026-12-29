@@ -21,6 +21,10 @@ def map_mood_to_family(mood: str) -> str:
         return "historical_ancient"
     if key in ("misterio", "terror", "mystery", "suspense", "horror", "noir_thriller"):
         return "noir_thriller"
+    if key in ("comedia", "comedy", "humor", "comedy_playful"):
+        return "comedy_playful"
+    if key in ("scifi", "sci-fi", "ciencia_ficcion", "futurista", "espacio", "scifi_cinematic"):
+        return "scifi_cinematic"
     if key in ("ciencia", "educacion", "tecnologia", "motivacion", "science_edu", "science_doc", "energetic"):
         return "science_edu"
     return "documentary"
@@ -116,6 +120,43 @@ def compose_genre_bed(n_samples: int, mood: str) -> tuple[np.ndarray, str]:
                 _add_stereo(buf, p_sig, idx + beat_n // 4, pan=0.28)
             step += 1
 
+    elif family == "comedy_playful":
+        # Bajo pizzicato saltarín + marimba/xilófono juguetón en Do mayor
+        bass_notes = [130.81, 164.81, 196.00, 164.81, 146.83, 196.00, 174.61, 196.00]
+        marimba = [523.25, 659.25, 587.33, 783.99, 659.25, 523.25, 440.00, 587.33]
+        bpm = 128.0
+        step_n = int((60.0 / bpm / 2.0) * SAMPLE_RATE)
+        step = 0
+        for idx in range(0, n_samples, step_n):
+            if step % 2 == 0:
+                b_sig = _plucked_note(bass_notes[(step // 2) % len(bass_notes)], 0.24, amp=0.25, brightness=0.32)
+                _add_stereo(buf, b_sig, idx, pan=-0.16)
+            if step % 3 == 0 or step % 8 == 5:
+                m_sig = _plucked_note(marimba[(step * 2) % len(marimba)], 0.2, amp=0.22, brightness=0.6)
+                _add_stereo(buf, m_sig, idx, pan=0.32 if step % 2 == 0 else -0.3)
+            if step % 8 == 6:
+                pop = _frame_drum_hit(min(int(0.12 * SAMPLE_RATE), n_samples - idx), base_hz=320.0, decay=28.0, amp=0.2)
+                _add_stereo(buf, pop, idx, pan=0.15)
+            step += 1
+
+    elif family == "scifi_cinematic":
+        # Pad espacial FM suave + arpegio cristalino + pulso sub-grave
+        arp = [220.00, 261.63, 329.63, 392.00, 493.88, 392.00, 329.63, 293.66]
+        bpm = 96.0
+        step_n = int((60.0 / bpm / 2.0) * SAMPLE_RATE)
+        carrier = np.sin(2.0 * np.pi * 110.0 * t + 1.4 * np.sin(2.0 * np.pi * 55.0 * t)) * 0.1
+        shimmer = np.sin(2.0 * np.pi * 164.81 * t + 0.6 * np.sin(2.0 * np.pi * 0.22 * t)) * 0.06
+        buf[:, 0] += (carrier + shimmer).astype(np.float32)
+        buf[:, 1] += (carrier * 0.96 + shimmer * 1.04).astype(np.float32)
+        step = 0
+        for idx in range(0, n_samples, step_n):
+            a_sig = _plucked_note(arp[step % len(arp)], 0.42, amp=0.16, brightness=0.52)
+            _add_stereo(buf, a_sig, idx, pan=math.sin(step * 0.7) * 0.45)
+            if step % 4 == 0:
+                sub = _frame_drum_hit(min(int(0.32 * SAMPLE_RATE), n_samples - idx), base_hz=72.0, decay=7.5, amp=0.26)
+                _add_stereo(buf, sub, idx, pan=0.0)
+            step += 1
+
     elif family == "science_edu":
         # Marimba / pluck ligero y curioso en escala pentatónica mayor
         scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25]
@@ -144,10 +185,18 @@ def compose_genre_bed(n_samples: int, mood: str) -> tuple[np.ndarray, str]:
             buf[s:e, 0] += chord.astype(np.float32)
             buf[s:e, 1] += chord.astype(np.float32) * 0.96
 
-    # Dinámica evolutiva real a lo largo de la pista (crece ~4 dB hacia el clímax)
-    env_curve = np.linspace(0.62, 1.18, n_samples, dtype=np.float32)
+    # Dinámica evolutiva real + respiro pre-clímax + cadencia resuelta final (7.0)
+    env_curve = np.linspace(0.45, 1.38, n_samples, dtype=np.float32)
     if dur_s > 6:
-        env_curve *= 0.92 + 0.12 * np.sin(2 * np.pi * t / max(6.0, dur_s * 0.55))
+        env_curve *= 0.9 + 0.14 * np.sin(2 * np.pi * t / max(6.0, dur_s * 0.55))
+        # Respiro dramático (-3 dB) justo antes del clímax (~65-70% de la pista)
+        dip_center = 0.67 * dur_s
+        dip = 1.0 - 0.28 * np.exp(-((t - dip_center) ** 2) / max(0.4, (dur_s * 0.04) ** 2))
+        env_curve *= dip.astype(np.float32)
+    # Cadencia suave en el último 1.0 s
+    fade_n = min(n_samples // 5, int(1.0 * SAMPLE_RATE))
+    if fade_n > 10:
+        env_curve[-fade_n:] *= np.linspace(1.0, 0.62, fade_n, dtype=np.float32)
     buf *= env_curve[:, None]
     peak = float(np.max(np.abs(buf)))
     if peak > 0.01:

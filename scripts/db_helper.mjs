@@ -8,6 +8,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
+import {
+  deserializeSceneRowFromDb,
+  serializeSceneRowForDb,
+} from "../src/lib/supabase/sceneSyncCodec.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -227,7 +231,7 @@ async function cmdGetProject(flags) {
 
   printJson({
     project,
-    scenes: scenesRes.data ?? [],
+    scenes: (scenesRes.data ?? []).map((row) => deserializeSceneRowFromDb(row)),
     review_notes: notesRes.data ?? [],
     render_jobs: jobsRes.data ?? [],
   });
@@ -283,30 +287,12 @@ async function cmdReplaceScenes(flags) {
 
   const projectId = await resolveProjectId(supabase, flags);
   const rows = rawScenes
-    .map((scene, idx) => ({
-      project_id: projectId,
-      scene_order:
-        typeof scene.scene_order === "number" ? scene.scene_order : idx,
-      start_ms: scene.start_ms,
-      end_ms: scene.end_ms,
-      background_id: scene.background_id ?? "room",
-      camera_motion: scene.camera_motion ?? "static",
-      banner_text: scene.banner_text ?? null,
-      speech_bubble: scene.speech_bubble ?? null,
-      characters_json: Array.isArray(scene.characters_json)
-        ? scene.characters_json
-        : [],
-      is_approved: Boolean(scene.is_approved ?? false),
-      transition: scene.transition ?? "fade",
-      effect_id: scene.effect_id ?? "none",
-      callout_text: scene.callout_text ?? null,
-      banner_style: scene.banner_style ?? "default",
-      props_json: Array.isArray(scene.props_json) ? scene.props_json : [],
-      motion_graphic: scene.motion_graphic ?? null,
-      sfx_cue: scene.sfx_cue ?? null,
-      lighting: scene.lighting ?? "neutral",
-      shot_type: scene.shot_type ?? "wide",
-    }))
+    .map((scene, idx) =>
+      serializeSceneRowForDb(scene, projectId, idx, {
+        legacyFallback: false,
+        hasMetadataColumn: true,
+      })
+    )
     .sort((a, b) => a.scene_order - b.scene_order);
 
   for (const row of rows) {
@@ -333,40 +319,19 @@ async function cmdReplaceScenes(flags) {
     .select("*")
     .order("scene_order", { ascending: true });
 
-  if (insertError && /check constraint/i.test(insertError.message)) {
-    const camMap = {
-      handheld: "shake_suave",
-      whip_pan: "pan_right",
-      rack_focus: "zoom_in",
-      dolly_out: "zoom_out",
-      orbit_drift: "pan_left",
-      push_in_lento: "zoom_in",
-      shake_suave: "zoom_in",
-      dolly_track: "pan_right",
-      orbit_hero: "pan_left",
-      crane_up: "zoom_in",
-      crane_down: "zoom_out",
-      dolly_in: "zoom_in",
-      tracking: "pan_right",
-      tilt_up: "zoom_in",
-      tilt_down: "zoom_out",
-    };
-    const fxMap = {
-      film_grain: "none",
-      bloom: "spotlight",
-      rain: "floating_particles",
-      electricity: "speed_lines",
-      snowfall: "floating_particles",
-      snow_sparks: "speed_lines",
-    };
+  if (insertError && /scene_metadata_json|check constraint/i.test(insertError.message)) {
+    const missingMetaCol = /scene_metadata_json/i.test(insertError.message);
     console.warn(
-      "[db_helper] Constraint 4.0 pendiente en Supabase DB — aplicando fallback de enum solo para registro en tabla (aplica supabase/migrations/20261225_platform_4_0_constraints.sql)."
+      `[db_helper] Migración 006 pendiente en Supabase DB (${insertError.message}) — usando codec lossless (0% pérdida de datos; aplica supabase/migrations/006_cinematic_7_0_scene_contract.sql).`
     );
-    const compatRows = rows.map((r) => ({
-      ...r,
-      camera_motion: camMap[r.camera_motion] || r.camera_motion,
-      effect_id: fxMap[r.effect_id] || r.effect_id,
-    }));
+    const compatRows = rawScenes
+      .map((scene, idx) =>
+        serializeSceneRowForDb(scene, projectId, idx, {
+          legacyFallback: true,
+          hasMetadataColumn: !missingMetaCol,
+        })
+      )
+      .sort((a, b) => a.scene_order - b.scene_order);
     ({ data, error: insertError } = await supabase
       .from("scenes")
       .insert(compatRows)
@@ -375,7 +340,7 @@ async function cmdReplaceScenes(flags) {
   }
 
   if (insertError) throw new Error(insertError.message);
-  printJson(data ?? []);
+  printJson((data ?? []).map((row) => deserializeSceneRowFromDb(row)));
 }
 
 async function cmdUpdateScene(flags) {

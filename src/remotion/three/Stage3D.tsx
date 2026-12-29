@@ -11,6 +11,7 @@ import type {
   SceneActionSpec,
   SceneCharacter,
   ShotType,
+  WorldSpec,
 } from "../../types/video";
 import { CartoonActor3D } from "./CartoonActor3D";
 import { DioramaSets3D } from "./DioramaSets3D";
@@ -31,6 +32,81 @@ type Stage3DProps = {
   sceneActions?: SceneActionSpec[];
   genre?: string;
   crowdCount?: number;
+  worldSpec?: WorldSpec | null;
+  cameraYOffset?: number;
+};
+
+/**
+ * 7.0 — Rig sutil de iluminación motivada por `lighting` (`LightingMood`).
+ * Complementa las luces base de cada set sin sobreexponer ni aplastar contraste.
+ */
+const MoodLightingRig3D: React.FC<{ lighting?: LightingMood; isWorldSet: boolean }> = ({
+  lighting,
+  isWorldSet,
+}) => {
+  if (!lighting || lighting === "neutral" || isWorldSet) return null;
+  let rimColor = "#93C5FD";
+  let rimIntensity = 0.25;
+  let keyTint = "#FFFBEB";
+  let keyIntensity = 0.22;
+  let keyPos: [number, number, number] = [4, 7, 5];
+
+  switch (lighting) {
+    case "golden_hour":
+      rimColor = "#F97316";
+      rimIntensity = 0.55;
+      keyTint = "#FDE68A";
+      keyIntensity = 0.35;
+      keyPos = [7, 5, 4];
+      break;
+    case "noir_rim":
+      rimColor = "#38BDF8";
+      rimIntensity = 0.82;
+      keyTint = "#E2E8F0";
+      keyIntensity = 0.2;
+      keyPos = [-4, 6, 3];
+      break;
+    case "warm_torch":
+      rimColor = "#FB923C";
+      rimIntensity = 0.65;
+      keyTint = "#FED7AA";
+      keyIntensity = 0.32;
+      break;
+    case "cold":
+      rimColor = "#22D3EE";
+      rimIntensity = 0.58;
+      keyTint = "#E0F2FE";
+      keyIntensity = 0.28;
+      break;
+    case "dramatic":
+      rimColor = "#EF4444";
+      rimIntensity = 0.68;
+      keyTint = "#F8FAFC";
+      keyIntensity = 0.3;
+      break;
+    case "alert":
+      rimColor = "#EF4444";
+      rimIntensity = 0.85;
+      keyTint = "#FECACA";
+      keyIntensity = 0.28;
+      break;
+    case "studio_clean":
+    case "warm":
+      rimColor = "#F8FAFC";
+      rimIntensity = 0.32;
+      keyTint = lighting === "warm" ? "#FEF3C7" : "#FFFFFF";
+      keyIntensity = 0.28;
+      break;
+    default:
+      break;
+  }
+
+  return (
+    <>
+      <directionalLight position={keyPos} intensity={keyIntensity} color={keyTint} />
+      <directionalLight position={[-5, 4.5, -5]} intensity={rimIntensity} color={rimColor} />
+    </>
+  );
 };
 
 const CameraRig3D: React.FC<{
@@ -40,6 +116,7 @@ const CameraRig3D: React.FC<{
   sceneDurationFrames: number;
   targetX: number;
   targetZ: number;
+  cameraYOffset?: number;
 }> = ({
   cameraMotion,
   shotType,
@@ -47,6 +124,7 @@ const CameraRig3D: React.FC<{
   sceneDurationFrames,
   targetX,
   targetZ,
+  cameraYOffset = 0,
 }) => {
   const { camera } = useThree();
   const p = Math.min(1, Math.max(0, sceneFrame / Math.max(1, sceneDurationFrames)));
@@ -72,12 +150,12 @@ const CameraRig3D: React.FC<{
       fov = 50;
       break;
     case "wide":
-      cx = 0.0;
+      cx = targetX * 0.2;
       cy = 2.45;
       cz = 8.9;
-      lx = 0;
+      lx = targetX * 0.28;
       ly = 1.65;
-      lz = -0.4;
+      lz = targetZ * 0.25 - 0.4;
       fov = 50;
       break;
     case "medium":
@@ -89,13 +167,13 @@ const CameraRig3D: React.FC<{
       fov = 48;
       break;
     case "closeup":
-      cx = 0.0;
-      cy = 1.85;
-      cz = 6.9;
-      lx = 0.0;
-      ly = 1.22;
-      lz = 0.0;
-      fov = 48;
+      cx = targetX * 0.58;
+      cy = 2.02;
+      cz = 5.45 + targetZ * 0.35;
+      lx = targetX * 0.72;
+      ly = 1.62;
+      lz = targetZ * 0.5;
+      fov = 44;
       break;
     case "extreme_closeup":
       cx = targetX * 0.8 + 0.12;
@@ -116,12 +194,12 @@ const CameraRig3D: React.FC<{
       fov = 46;
       break;
     case "low_angle":
-      cx = 0.1;
+      cx = targetX * 0.25 + 0.1;
       cy = 1.35;
-      cz = 7.5;
-      lx = 0.0;
-      ly = 1.45;
-      lz = -0.4;
+      cz = 7.25;
+      lx = targetX * 0.45;
+      ly = 1.65;
+      lz = targetZ * 0.3 - 0.35;
       fov = 50;
       break;
     case "high_angle":
@@ -209,12 +287,28 @@ const CameraRig3D: React.FC<{
       cx += Math.sin(ease * Math.PI * 0.65 - 0.55) * 2.1;
       cz = 6.5 - Math.cos(ease * Math.PI * 0.65 - 0.55) * 0.6;
       break;
+    case "rack_focus":
+      // Cambio progresivo de plano focal simulado vía compresión suave de FOV + micro-dolly
+      cz -= ease * 0.65;
+      fov = fov - Math.sin(ease * Math.PI) * 6.5;
+      break;
+    case "dolly_zoom":
+      // Efecto Vertigo: cámara retrocede mientras el FOV se estrecha (sujeto mantiene escala)
+      cz += ease * 2.2;
+      fov = Math.max(28, fov - ease * 11.5);
+      break;
+    case "arc_low":
+      cx += Math.sin(ease * 1.15 - 0.55) * 1.65;
+      cy = Math.max(1.55, cy - 0.1) + ease * 0.35;
+      cz += 0.65;
+      ly = 1.45;
+      break;
     default:
       cz -= ease * 0.45;
       break;
   }
 
-  camera.position.set(cx, cy, cz);
+  camera.position.set(cx, cy + cameraYOffset, cz);
   if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - fov) > 0.1) {
     camera.fov = fov;
     camera.updateProjectionMatrix();
@@ -233,11 +327,14 @@ export const Stage3D: React.FC<Stage3DProps> = ({
   activeWord = null,
   wordProgress = 0.5,
   shotType = "wide",
+  lighting,
   cameraTargetId = null,
   interactiveProps3d,
   sceneActions,
   genre,
   crowdCount,
+  worldSpec,
+  cameraYOffset = 0,
 }) => {
   const { width, height } = useVideoConfig();
   const hasExplicitSpeaker = characters.some((c) => c.speaking === true);
@@ -276,19 +373,34 @@ export const Stage3D: React.FC<Stage3DProps> = ({
         sceneDurationFrames={sceneDurationFrames}
         targetX={targetX}
         targetZ={targetZ}
+        cameraYOffset={cameraYOffset}
       />
+      <MoodLightingRig3D lighting={lighting} isWorldSet={backgroundId.startsWith("stage3d_world_")} />
       <DioramaSets3D
         backgroundId={backgroundId}
         sceneFrame={sceneFrame}
         sceneDurationFrames={sceneDurationFrames}
         interactiveProps3d={interactiveProps3d}
         crowdCount={crowdCount}
+        worldSpec={worldSpec}
       >
         {characters.map((ch, idx) => {
           const isSpeaking =
             isAnyWordActive &&
             (ch.speaking === true || (!hasExplicitSpeaker && idx === 0));
           const matchingAction = sceneActions?.find((a) => a.actorId === ch.id) ?? null;
+          // Mirada dirigida (7.0): en escenas de 2+ actores se miran entre sí; en prop_focus miran al prop
+          let lookTarget: [number, number, number] | null = null;
+          if (shotType === "prop_focus" && interactiveProps3d?.[0]) {
+            const pr = interactiveProps3d[0];
+            lookTarget = [pr.x, pr.y ?? 1.2, pr.z];
+          } else if (characters.length >= 2) {
+            const other = characters.find((_, oIdx) => oIdx !== idx);
+            if (other) {
+              const ox = Math.max(-1.55, Math.min(1.55, ((other.x ?? 50) - 50) * 0.048));
+              lookTarget = [ox, 1.65, other.z_depth ?? 0];
+            }
+          }
           return (
             <CartoonActor3D
               key={`${ch.id}-${idx}`}
@@ -301,6 +413,8 @@ export const Stage3D: React.FC<Stage3DProps> = ({
               sceneAction={matchingAction}
               singleActor={characters.length === 1}
               genre={genre}
+              lookAtTarget={lookTarget}
+              lod={shotType === "establishing" ? "medium" : "high"}
             />
           );
         })}

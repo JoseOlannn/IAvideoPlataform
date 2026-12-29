@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useVideoConfig } from "remotion";
-import type { BackgroundId, InteractiveProp3DSpec } from "../../types/video";
+import type { BackgroundId, InteractiveProp3DSpec, WorldSpec } from "../../types/video";
 import {
   DioramaSetsNarrative3D,
   InteractiveProps3D,
@@ -14,6 +14,7 @@ type DioramaSetProps = {
   sceneDurationFrames?: number;
   interactiveProps3d?: InteractiveProp3DSpec[];
   crowdCount?: number;
+  worldSpec?: WorldSpec | null;
   children?: React.ReactNode;
 };
 
@@ -881,6 +882,7 @@ export const DioramaSets3D: React.FC<DioramaSetProps> = ({
   sceneDurationFrames = 90,
   interactiveProps3d,
   crowdCount,
+  worldSpec,
   children,
 }) => {
   const { fps } = useVideoConfig();
@@ -895,6 +897,7 @@ export const DioramaSets3D: React.FC<DioramaSetProps> = ({
         progress={progress}
         interactiveProps3d={interactiveProps3d}
         crowdCount={crowdCount}
+        worldSpec={worldSpec}
       >
         {children}
       </DioramaSetsNarrative3D>

@@ -1,6 +1,7 @@
 import React from "react";
-import { interpolate, spring, useVideoConfig } from "remotion";
+import { spring, useVideoConfig } from "remotion";
 import type { BannerStyle } from "../../types/video";
+import { computeBannerFrameState } from "../../lib/video/bannerContinuity.mjs";
 import { getLayoutMetrics } from "../formats";
 
 type TopBannerProps = {
@@ -12,6 +13,8 @@ type TopBannerProps = {
   continuesFromPrev?: boolean;
   /** Si el texto coincide con la escena siguiente, no desvanece opacidad al salir */
   continuesToNext?: boolean;
+  /** Si entra con hard_cut, usa snap de 2–3 frames y cero fade-out de salida */
+  isHardCut?: boolean;
 };
 
 const BANNER_THEMES: Record<
@@ -90,6 +93,7 @@ export const TopBanner: React.FC<TopBannerProps> = ({
   bannerStyle = "default",
   continuesFromPrev = false,
   continuesToNext = false,
+  isHardCut = true,
 }) => {
   const { fps, width, height } = useVideoConfig();
 
@@ -100,26 +104,26 @@ export const TopBanner: React.FC<TopBannerProps> = ({
   const metrics = getLayoutMetrics(width, height);
   const theme = BANNER_THEMES[bannerStyle] ?? BANNER_THEMES.default;
 
-  const enter = continuesFromPrev
-    ? 1
-    : spring({
-        frame: sceneFrame,
-        fps,
-        config: { damping: 12, stiffness: 190, mass: 0.65 },
-      });
+  const snapState = computeBannerFrameState({
+    sceneFrame,
+    sceneDurationFrames,
+    continuesFromPrev,
+    continuesToNext,
+    isHardCut,
+  });
 
-  const exitOpacity =
-    continuesToNext || sceneDurationFrames <= 20
-      ? 1
-      : interpolate(
-          sceneFrame,
-          [sceneDurationFrames - 8, sceneDurationFrames - 1],
-          [1, 0],
-          { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-        );
+  const enter =
+    continuesFromPrev || isHardCut
+      ? snapState.opacity
+      : spring({
+          frame: sceneFrame,
+          fps,
+          config: { damping: 12, stiffness: 190, mass: 0.65 },
+        });
 
-  const translateY = continuesFromPrev ? 0 : (1 - enter) * -90;
-  const scale = continuesFromPrev ? 1 : 0.88 + enter * 0.12;
+  const exitOpacity = snapState.exitOpacity;
+  const translateY = continuesFromPrev || isHardCut ? snapState.translateY : (1 - enter) * -90;
+  const scale = continuesFromPrev || isHardCut ? snapState.scale : 0.88 + enter * 0.12;
   const fontSize =
     text.length > 42 ? metrics.bannerFontSizeLong : metrics.bannerFontSize;
 

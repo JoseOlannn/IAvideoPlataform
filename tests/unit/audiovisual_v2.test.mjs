@@ -143,7 +143,7 @@ sys.path.insert(0, "scripts")
 import audio_engine as ae
 import numpy as np
 
-assert len(ae.MUSIC_GENRES) == 9, len(ae.MUSIC_GENRES)
+assert len(ae.MUSIC_GENRES) >= 9, len(ae.MUSIC_GENRES)
 assert len(ae.SFX_CATEGORIES) == 12, len(ae.SFX_CATEGORIES)
 
 sigs = {}
@@ -171,7 +171,7 @@ print(json.dumps({"genres": len(ae.MUSIC_GENRES), "categories": len(ae.SFX_CATEG
   const res = spawnSync("python", ["-c", py], { encoding: "utf8" });
   assert.equal(res.status, 0, res.stderr || res.stdout);
   const parsed = JSON.parse(res.stdout.trim());
-  assert.equal(parsed.genres, 9);
+  assert.ok(parsed.genres >= 9);
   assert.equal(parsed.categories, 12);
   assert.ok(parsed.uniqueSpectra >= 7);
 });

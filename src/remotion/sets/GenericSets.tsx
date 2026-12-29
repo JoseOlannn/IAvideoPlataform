@@ -155,11 +155,11 @@ export const ModularAncientRomanSet3D: React.FC<{
       <CypressTree3D position={[-2.2, 0, -7.8]} scale={1.25} t={t} />
       <CypressTree3D position={[2.8, 0, -8.2]} scale={1.1} t={t} />
 
-      {/* Extras romanos vivos trabajando en obra */}
+      {/* Extras romanos vivos centrados (cero recorte en bordes laterales) */}
       {Array.from({ length: extraCount }, (_, i) => (
         <LivingExtra3D
           key={`rm-${i}`}
-          position={[-2.7 + (i % 6) * 1.05, 0, -2.1 - Math.floor(i / 6) * 0.9]}
+          position={[-1.55 + (i % 6) * 0.62, 0, -2.6 - Math.floor(i / 6) * 0.88]}
           rotationY={i % 2 === 0 ? 0.95 : -0.95}
           t={t}
           phase={i * 0.72}
@@ -167,7 +167,7 @@ export const ModularAncientRomanSet3D: React.FC<{
           garmentColor={i % 3 === 0 ? "#B91C1C" : "#F5F0E1"}
           accentColor="#D97706"
           task={i % 3 === 0 ? "build" : "haul"}
-          scale={0.58}
+          scale={0.54}
         />
       ))}
 
@@ -293,13 +293,13 @@ export const ModularHistoricalPlazaSet3D: React.FC<{
       {Array.from({ length: Math.max(4, Math.min(10, crowdCount)) }, (_, i) => (
         <LivingExtra3D
           key={`plz-${i}`}
-          position={[-2.2 + (i % 5) * 1.1, 0, -2.0 - Math.floor(i / 5) * 0.85]}
-          rotationY={i % 2 === 0 ? 0.8 : -0.8}
+          position={[-1.45 + (i % 5) * 0.72, 0, -2.6 - Math.floor(i / 5) * 0.85]}
+          rotationY={i % 2 === 0 ? 0.85 : -0.85}
           t={t}
           phase={i * 0.8}
           garmentColor={i % 2 === 0 ? "#1D4ED8" : "#B45309"}
           task="walk"
-          scale={0.58}
+          scale={0.54}
         />
       ))}
       <group position={[0, 0, stageColliders.sets.stage3d_modular_historical_plaza.childrenOffsetZ]}>{children}</group>
@@ -410,14 +410,14 @@ export const ModularStoneQuarrySet3D: React.FC<{
       {Array.from({ length: Math.max(4, Math.min(8, crowdCount)) }, (_, i) => (
         <LivingExtra3D
           key={`mq-${i}`}
-          position={[-2.4 + (i % 4) * 1.3, 0, -2.3 - Math.floor(i / 4) * 0.85]}
+          position={[-1.4 + (i % 4) * 0.92, 0, -2.65 - Math.floor(i / 4) * 0.85]}
           rotationY={i % 2 === 0 ? 0.9 : -0.9}
           t={t}
           phase={i * 0.65}
           garmentColor={i % 2 === 0 ? "#E5DAC2" : "#991B1B"}
           accentColor="#B45309"
           task="build"
-          scale={0.58}
+          scale={0.54}
         />
       ))}
       <group position={[0, 0, stageColliders.sets.stage3d_modular_stone_quarry.childrenOffsetZ]}>{children}</group>

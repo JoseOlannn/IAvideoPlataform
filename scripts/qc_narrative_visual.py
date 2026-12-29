@@ -133,10 +133,69 @@ def is_front_facing_single_clone(scene: dict[str, Any]) -> bool:
     return centered and frontal and passive and scene.get("shot_type") != "prop_focus"
 
 
+def _get_camera_spec_916(scene: dict[str, Any]) -> dict[str, Any]:
+    chars = scene.get("characters_json") or []
+    speaker = next((c for c in chars if isinstance(c, dict) and c.get("speaking")), chars[0] if chars else None)
+    target_x = max(-2.0, min(2.0, (float((speaker or {}).get("x", 50)) - 50.0) * 0.044)) if speaker else 0.0
+    target_z = float((speaker or {}).get("z_depth", 0) or 0)
+    shot = str(scene.get("shot_type") or "wide")
+    y_off = float(scene.get("camera_y_offset", 0) or 0)
+    cx, cy, cz, lx, ly, lz, fov = 0.0, 2.45, 8.9, target_x * 0.28, 1.65, target_z * 0.25 - 0.4, 50.0
+    if shot == "establishing":
+        cx, cy, cz, lx, ly, lz, fov = 1.25, 3.25, 9.4, 0.0, 2.05, -1.6, 50.0
+    elif shot == "medium":
+        cx, cy, cz, lx, ly, lz, fov = target_x * 0.35 + 0.55, 2.15, 6.9, target_x * 0.45 + 0.15, 1.35, 0.0, 48.0
+    elif shot == "closeup":
+        cx, cy, cz, lx, ly, lz, fov = target_x * 0.58, 2.02, 5.45 + target_z * 0.35, target_x * 0.72, 1.62, target_z * 0.5, 44.0
+    elif shot == "extreme_closeup":
+        cx, cy, cz, lx, ly, lz, fov = target_x * 0.8 + 0.12, 2.66, 3.85 + target_z, target_x * 0.9, 2.56, target_z, 36.0
+    elif shot == "over_the_shoulder":
+        cx, cy, cz, lx, ly, lz, fov = (-1.45 if target_x > 0 else 1.45), 2.55, 5.25, target_x * 0.5, 2.15, target_z - 0.35, 46.0
+    elif shot == "low_angle":
+        cx, cy, cz, lx, ly, lz, fov = target_x * 0.25 + 0.1, 1.35, 7.25, target_x * 0.45, 1.65, target_z * 0.3 - 0.35, 50.0
+    elif shot == "high_angle":
+        cx, cy, cz, lx, ly, lz, fov = -0.75, 4.65, 7.4, target_x * 0.35, 1.5, -0.7, 50.0
+    elif shot == "prop_focus":
+        cx, cy, cz, lx, ly, lz, fov = 0.95, 2.3, 5.4, 0.0, 1.05, -0.6, 44.0
+    return {"pos": (cx, cy + y_off, cz), "lookAt": (lx, ly, lz), "fov": fov, "aspect": 9.0 / 16.0}
+
+
+def _project_916(pt: tuple[float, float, float], cam: dict[str, Any]) -> tuple[float, float, float, bool]:
+    import math
+    px, py, pz = pt
+    cx, cy, cz = cam["pos"]
+    lx, ly, lz = cam["lookAt"]
+    fx, fy, fz = lx - cx, ly - cy, lz - cz
+    fl = math.sqrt(fx * fx + fy * fy + fz * fz) or 1.0
+    fwd = (fx / fl, fy / fl, fz / fl)
+    rx, ry, rz = -fwd[2], 0.0, fwd[0]
+    rl = math.sqrt(rx * rx + rz * rz) or 1.0
+    rx, rz = rx / rl, rz / rl
+    ux = ry * fwd[2] - rz * fwd[1]
+    uy = rz * fwd[0] - rx * fwd[2]
+    uz = rx * fwd[1] - ry * fwd[0]
+    dx, dy, dz = px - cx, py - cy, pz - cz
+    z_cam = dx * fwd[0] + dy * fwd[1] + dz * fwd[2]
+    x_cam = dx * rx + dy * ry + dz * rz
+    y_cam = dx * ux + dy * uy + dz * uz
+    dist = math.sqrt(dx * dx + dy * dy + dz * dz)
+    if z_cam <= 0.1:
+        return (-1.0, -1.0, dist, False)
+    f = 1.0 / math.tan((cam["fov"] * math.pi) / 360.0)
+    ndc_x = (x_cam * (f / cam["aspect"])) / z_cam
+    ndc_y = (y_cam * f) / z_cam
+    return (0.5 + ndc_x * 0.5, 0.5 - ndc_y * 0.5, dist, True)
+
+
+def _norm_tok(w: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", norm_text(w))
+
+
 def audit_scenes_json(
     scenes: list[dict[str, Any]],
     genre: str = "",
     blueprints: dict[str, Any] | None = None,
+    words: list[dict[str, Any]] | None = None,
 ) -> tuple[dict[str, Any], dict[str, list[str]], int]:
     layer_defects: dict[str, list[str]] = {
         "technical": [],
@@ -178,6 +237,15 @@ def audit_scenes_json(
     blueprint_violations: list[str] = []
     long_cuts: list[str] = []
     fact_errors: list[str] = []
+    bg_crossover_violations: list[str] = []
+    near_extra_violations: list[str] = []
+    cut_audio_violations: list[str] = []
+    norm_words = [
+        {"tok": _norm_tok(str(w.get("word") or "")), "startMs": int(w.get("startMs") or 0)}
+        for w in (words or [])
+        if isinstance(w, dict) and _norm_tok(str(w.get("word") or ""))
+    ]
+    prev_banner = ""
     manual_actions = {"build_chisel", "haul_rope", "lift_heavy", "open_door", "inspect_flashlight"}
     crowd_re = re.compile(r"\b(\d{2,3}(?:,\d{3})+|[5-9]\d|\d{3,}|miles|millones|cientos|multitud|ejercito|obreros|trabajadores|legiones|ciudad|romanos|equipo)\b")
     prev_key = ""
@@ -341,6 +409,60 @@ def audit_scenes_json(
         if max(0, e_ms - s_ms) > 3500:
             long_cuts.append(f"Escena {order}: {max(0, e_ms - s_ms) / 1000.0:.2f}s (>3.50s)")
 
+        # Check v6.1 (1): bg_prop_actor_crossover_check (proyección 9:16)
+        cam_spec = _get_camera_spec_916(sc)
+        lin_props = (set_cfg or {}).get("linearProps") or []
+        if lin_props and chars:
+            for c in chars:
+                if not isinstance(c, dict):
+                    continue
+                wx = actor_pct_to_world_x(c.get("x", 50), single_actor)
+                wz = float(c.get("z_depth", 0) or 0) + offset_z
+                sc_val = float(c.get("scale", 0.94) or 0.94)
+                p_top = _project_916((wx, 1.88 * sc_val, wz), cam_spec)
+                p_neck = _project_916((wx, 0.92 * sc_val, wz), cam_spec)
+                p_sl = _project_916((wx - 0.28 * sc_val, 1.4 * sc_val, wz), cam_spec)
+                p_sr = _project_916((wx + 0.28 * sc_val, 1.4 * sc_val, wz), cam_spec)
+                if not p_top[3] or not p_neck[3]:
+                    continue
+                xm0, xm1 = min(p_sl[0], p_sr[0]), max(p_sl[0], p_sr[0])
+                ym0, ym1 = min(p_top[1], p_neck[1]), max(p_top[1], p_neck[1])
+                for lp in lin_props:
+                    st_p, en_p = lp["start"], lp["end"]
+                    if (st_p[2] + en_p[2]) * 0.5 >= wz - 0.3:
+                        continue
+                    for k in range(9):
+                        u = k / 8.0
+                        pt = (st_p[0] + (en_p[0] - st_p[0]) * u, st_p[1] + (en_p[1] - st_p[1]) * u, st_p[2] + (en_p[2] - st_p[2]) * u)
+                        sx, sy, _, in_f = _project_916(pt, cam_spec)
+                        if in_f and xm0 <= sx <= xm1 and ym0 <= sy <= ym1:
+                            bg_crossover_violations.append(f"Escena {order}: prop '{lp['id']}' cruza a '{c.get('id')}' en ({sx:.2f},{sy:.2f})")
+                            break
+
+        # Check v6.1 (2): near_extra_edge_clipping_check + anti-mirada 0°
+        for ex in (set_cfg or {}).get("nearExtras") or []:
+            if abs(float(ex.get("facingDeg", 0) or 0)) < 25.0:
+                near_extra_violations.append(f"Escena {order}: extra '{ex.get('id')}' mira a cámara (facing={ex.get('facingDeg')}°)")
+            sx, sy, dist, in_f = _project_916(tuple(ex["pos"]), cam_spec)
+            if in_f and dist < 6.0 and ((0.0 < sx < 0.12) or (0.88 < sx < 1.0)):
+                near_extra_violations.append(f"Escena {order}: extra '{ex.get('id')}' cortado en borde (screenX={sx:.2f}, dist={dist:.2f})")
+
+        # Check v6.1 (3): cut_audio_alignment_check (tolerancia <= 120 ms respecto a word.startMs)
+        cur_banner = norm_text(banner)
+        if i > 0 and cur_banner != prev_banner and norm_words:
+            anchor = str(sc.get("anchor_phrase") or sc.get("narration_excerpt") or "")
+            toks = [_norm_tok(t) for t in anchor.split() if len(_norm_tok(t)) >= 2][:2]
+            if toks:
+                best_delta = None
+                for wi, nw in enumerate(norm_words):
+                    if nw["tok"] == toks[0] and (len(toks) < 2 or (wi + 1 < len(norm_words) and norm_words[wi + 1]["tok"] == toks[1])):
+                        d = abs(s_ms - nw["startMs"])
+                        if best_delta is None or d < best_delta:
+                            best_delta = d
+                if best_delta is not None and best_delta > 120:
+                    cut_audio_violations.append(f"Escena {order}: desfase corte/audio {best_delta}ms (>120ms) en '{anchor[:28]}'")
+        prev_banner = cur_banner
+
         # Contacto mano-objeto (acepta modular_forge_3d; gltf_cc0 solo si fantasy)
         uses_manual_action = any(a in manual_actions for a in action_names)
         uses_held_prop = any(isinstance(c, dict) and str(c.get("held_prop") or "none") != "none" for c in chars)
@@ -401,6 +523,12 @@ def audit_scenes_json(
         layer_defects["visual"].append(f"hand_object_contact_verified FAIL: {'; '.join(hand_contact_missing)}")
     if long_cuts:
         layer_defects["temporal"].append(f"max_cut_duration_3_5s FAIL: {'; '.join(long_cuts)}")
+    if bg_crossover_violations:
+        layer_defects["visual"].append(f"bg_prop_actor_crossover_check FAIL: {'; '.join(bg_crossover_violations[:6])}")
+    if near_extra_violations:
+        layer_defects["visual"].append(f"near_extra_edge_clipping_check FAIL: {'; '.join(near_extra_violations[:6])}")
+    if cut_audio_violations:
+        layer_defects["temporal"].append(f"cut_audio_alignment_check FAIL: {'; '.join(cut_audio_violations[:6])}")
     if banner_num_mismatches:
         layer_defects["narrativeAndAudio"].append(f"banner_script_number_consistency FAIL: {'; '.join(banner_num_mismatches)}")
     if semantic_mismatches:
@@ -449,6 +577,12 @@ def audit_scenes_json(
         "maxCutDuration3_5sPassed": len(long_cuts) == 0,
         "historicalFactErrorCount": len(fact_errors),
         "historicalFactGuardPassed": len(fact_errors) == 0,
+        "bgPropActorCrossoverCount": len(bg_crossover_violations),
+        "bgPropActorCrossoverPassed": len(bg_crossover_violations) == 0,
+        "nearExtraEdgeClippingCount": len(near_extra_violations),
+        "nearExtraEdgeClippingPassed": len(near_extra_violations) == 0,
+        "cutAudioAlignmentViolationCount": len(cut_audio_violations),
+        "cutAudioAlignmentPassed": len(cut_audio_violations) == 0,
     }
     return metrics, layer_defects, score
 
@@ -590,10 +724,13 @@ def main() -> None:
 
     cfg = read_json_optional(cfg_path) or {}
     blueprints = read_json_optional(bp_path)
+    ts_data = read_json_optional(proj_dir / "timestamps.json") or {}
     genre = str(args.genre or cfg.get("genre") or cfg.get("musicMood") or "")
 
     scenes = json.loads(scenes_path.read_text(encoding="utf-8"))
-    scene_metrics, layer_defects, scene_score = audit_scenes_json(scenes, genre=genre, blueprints=blueprints)
+    scene_metrics, layer_defects, scene_score = audit_scenes_json(
+        scenes, genre=genre, blueprints=blueprints, words=ts_data.get("words") or []
+    )
 
     pixel_metrics: dict[str, Any] = {}
     tech_info: dict[str, Any] = {}
@@ -676,17 +813,79 @@ def main() -> None:
         "narrativeQuality": 100 if layers["narrativeAndAudioQc"]["passed"] else max(0, 100 - len(layer_defects["narrativeAndAudio"]) * 20),
         "scenarioDiversity": len(set(str(s.get("background_id") or "") for s in scenes)),
         "actionDiversity": len(set(str(c.get("action_name") or "") for s in scenes for c in (s.get("characters_json") or []) if isinstance(c, dict) and c.get("action_name"))),
+        "cameraMotionDiversity": len(set(str(s.get("camera_motion") or "") for s in scenes if s.get("camera_motion"))),
+        "lightingDiversity": len(set(str(s.get("lighting") or "") for s in scenes if s.get("lighting"))),
+    }
+    cam_div = artistic_quality["cameraMotionDiversity"]
+    bg_div = artistic_quality["scenarioDiversity"]
+    act_div = artistic_quality["actionDiversity"]
+    shot_div = int(scene_metrics.get("shotTypeVariety", 0))
+    consec_dups = int(scene_metrics.get("consecutiveDuplicateCompositions", 0))
+    bg_max_share = float(scene_metrics.get("backgroundMaxShare", 1.0))
+    creative_defects: list[str] = []
+    if len(scenes) >= 4 and bg_div < 3:
+        creative_defects.append(f"Poca diversidad de escenarios ({bg_div}<3).")
+    if len(scenes) >= 4 and cam_div < 3:
+        creative_defects.append(f"Poca diversidad de cámaras ({cam_div}<3).")
+    if consec_dups > 0:
+        creative_defects.append(f"{consec_dups} composición(es) consecutiva(s) idéntica(s).")
+    if len(scenes) >= 6 and bg_max_share > 0.58:
+        creative_defects.append(f"Un escenario domina {round(bg_max_share*100)}% del video (>58%).")
+    creative_score = max(0, min(100, 100 - len(creative_defects) * 20))
+    dimensions = {
+        "A_technicalQuality": {
+            "score": artistic_quality["technicalQuality"],
+            "passed": layers["technicalQc"]["passed"],
+            "videoInfo": tech_info,
+            "audioReportPassed": (audio_rep or {}).get("passed", None),
+            "defects": layer_defects["technical"],
+        },
+        "B_visualQuality": {
+            "score": artistic_quality["visualQuality"],
+            "passed": layers["visualQc"]["passed"],
+            "lightingDiversity": artistic_quality["lightingDiversity"],
+            "avgInteractionEdgeDensity": pixel_metrics.get("avgInteractionEdgeDensity"),
+            "flatBackgroundFrameShare": pixel_metrics.get("flatBackgroundFrameShare"),
+            "topEmptyWallFrameShare": pixel_metrics.get("topEmptyWallFrameShare"),
+            "defects": layer_defects["visual"],
+        },
+        "C_narrativeQuality": {
+            "score": artistic_quality["narrativeQuality"],
+            "passed": layers["narrativeAndAudioQc"]["passed"] and layers["temporalQc"]["passed"],
+            "narrationAlignmentRatio": scene_metrics.get("narrationAlignmentRatio"),
+            "actionCoverageRatio": scene_metrics.get("actionCoverageRatio"),
+            "costumeConsistency": scene_metrics.get("costumeConsistency"),
+            "defects": layer_defects["narrativeAndAudio"] + layer_defects["temporal"],
+        },
+        "D_creativeQuality": {
+            "score": creative_score,
+            "passed": len(creative_defects) == 0,
+            "scenarioDiversity": bg_div,
+            "actionDiversity": act_div,
+            "cameraMotionDiversity": cam_div,
+            "shotTypeVariety": shot_div,
+            "consecutiveDuplicateCompositions": consec_dups,
+            "backgroundMaxShare": bg_max_share,
+            "pHashDuplicatePairs": pixel_metrics.get("pHashDuplicatePairs"),
+            "defects": creative_defects,
+        },
     }
     report = {
-        "version": "narrative-visual-qc-v6",
+        "version": "narrative-visual-qc-v7",
         "slug": args.slug,
-        "passed": passed,
+        "passed": passed and dimensions["D_creativeQuality"]["passed"],
         "score": final_score,
+        "dimensions": dimensions,
         "artisticQuality": artistic_quality,
+        "humanVisualInspection": {
+            "required": True,
+            "contactSheetPath": f"/proyectos/{args.slug}/contact_sheet.png",
+            "verified": False,
+        },
         "layers": layers,
         "metrics": scene_metrics,
         "pixels": pixel_metrics,
-        "blockingDefects": all_defects,
+        "blockingDefects": all_defects + creative_defects,
     }
     out_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=2))

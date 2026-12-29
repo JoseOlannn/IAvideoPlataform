@@ -1,5 +1,5 @@
 import React from "react";
-import type { InteractiveProp3DSpec } from "../../types/video";
+import type { InteractiveProp3DSpec, WorldSpec } from "../../types/video";
 import { EduHologramStage3D, EduPhysicsLab3D, EduWorkshopStudio3D } from "./EduSets";
 import { EgyptPalaceHall3D, EgyptPyramidSite3D, EgyptQuarryWorkshop3D } from "./EgyptSets";
 import {
@@ -10,11 +10,30 @@ import {
   ModularStoneQuarrySet3D,
 } from "./GenericSets";
 import { NoirArchiveRoom3D, NoirCorridor3D, NoirRainyAlley3D } from "./NoirSets";
+import { ProceduralWorld3D } from "./ProceduralWorld3D";
 import { InteractiveProps3D } from "./shared";
 import stageColliders from "./stageColliders.json";
 
 export const STAGE_COLLIDERS = stageColliders;
 export { InteractiveProps3D };
+
+export const WORLD_STAGE3D_BACKGROUNDS = [
+  "stage3d_world_city",
+  "stage3d_world_village",
+  "stage3d_world_house",
+  "stage3d_world_room",
+  "stage3d_world_castle",
+  "stage3d_world_temple",
+  "stage3d_world_hospital",
+  "stage3d_world_school",
+  "stage3d_world_factory",
+  "stage3d_world_forest",
+  "stage3d_world_mountain",
+  "stage3d_world_desert",
+  "stage3d_world_street",
+  "stage3d_world_laboratory",
+  "stage3d_world_futuristic_world",
+];
 
 export const NARRATIVE_STAGE3D_BACKGROUNDS = new Set<string>([
   "stage3d_egypt_pyramid_site",
@@ -31,6 +50,7 @@ export const NARRATIVE_STAGE3D_BACKGROUNDS = new Set<string>([
   "stage3d_modular_historical_plaza",
   "stage3d_modular_science_observatory",
   "stage3d_modular_stone_quarry",
+  ...WORLD_STAGE3D_BACKGROUNDS,
 ]);
 
 export const DioramaSetsNarrative3D: React.FC<{
@@ -39,9 +59,24 @@ export const DioramaSetsNarrative3D: React.FC<{
   progress: number;
   interactiveProps3d?: InteractiveProp3DSpec[];
   crowdCount?: number;
+  worldSpec?: WorldSpec | null;
   children?: React.ReactNode;
-}> = ({ backgroundId, t, progress, interactiveProps3d, crowdCount, children }) => {
+}> = ({ backgroundId, t, progress, interactiveProps3d, crowdCount, worldSpec, children }) => {
   const propsNode = <InteractiveProps3D propsList={interactiveProps3d} t={t} progress={progress} />;
+
+  if (backgroundId.startsWith("stage3d_world_")) {
+    return (
+      <ProceduralWorld3D
+        backgroundId={backgroundId}
+        worldSpec={worldSpec}
+        t={t}
+        crowdCount={crowdCount}
+      >
+        {children}
+        {propsNode}
+      </ProceduralWorld3D>
+    );
+  }
 
   switch (backgroundId) {
     case "stage3d_egypt_pyramid_site":

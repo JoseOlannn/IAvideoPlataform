@@ -5,7 +5,14 @@
  */
 
 import { buildCharacterBlueprint, inferCharacterEra } from "../character/characterForge.mjs";
+import {
+  enforceCreativeDiversityPass,
+  generateSmartBanner,
+  parseNarrativeBeatToActionSequence,
+} from "../creative/creativeDirector7.mjs";
+import { generateWorldSpec, inferWorldPoolForTopic } from "../world/worldGenerator.mjs";
 import { applyUniversalCrowdScaleRule, solveScenePlacements } from "./autoPlacementSolver.mjs";
+import { chooseCinematicFraming7 } from "./cinematicDirector.mjs";
 
 const CAST_TEMPLATES = {
   historia: [
@@ -501,13 +508,15 @@ export function alignScenesToTimestamps(rawScenes, words, totalDurationMs, opts 
     }
     const fallbackMs = Math.round((i / rawScenes.length) * totalMs);
     const prevStart = starts[i - 1];
-    const minStart = prevStart + 1200;
-    const maxStart = totalMs - (rawScenes.length - i) * 1000;
-    const chosen = matchedMs >= minStart ? matchedMs : fallbackMs;
-    starts.push(Math.max(minStart, Math.min(Math.max(minStart, maxStart), chosen)));
+    const minStart = prevStart + 300;
+    const maxStart = totalMs - (rawScenes.length - i) * 300;
+    const rawChosen = matchedMs >= minStart ? matchedMs : fallbackMs;
+    // Anclar al límite exacto de frame a 30 fps (±17 ms) para coincidencia exacta audio↔corte
+    const snapped = Math.round(Math.round((rawChosen / 1000) * 30) * (1000 / 30));
+    starts.push(Math.max(minStart, Math.min(Math.max(minStart, maxStart), snapped)));
   }
 
-  // 2. Dividir automáticamente escenas > maxSceneMs en sub-planos distintos
+  // 2. Dividir automáticamente escenas > maxSceneMs en sub-planos distintos anclando cortes a palabras
   const result = [];
   for (let i = 0; i < rawScenes.length; i += 1) {
     const sc = rawScenes[i];
@@ -518,8 +527,34 @@ export function alignScenesToTimestamps(rawScenes, words, totalDurationMs, opts 
     const slice = Math.floor(dur / pieces);
 
     for (let k = 0; k < pieces; k += 1) {
-      const pStart = sStart + k * slice;
-      const pEnd = k === pieces - 1 ? sEnd : sStart + (k + 1) * slice;
+      let pStart = k === 0 ? sStart : sStart + k * slice;
+      if (k > 0 && normWords.length > 0) {
+        let bestW = pStart;
+        let bestDelta = Infinity;
+        for (const nw of normWords) {
+          if (nw.startMs <= sStart + 350 || nw.startMs >= sEnd - 350) continue;
+          const d = Math.abs(nw.startMs - pStart);
+          if (d < bestDelta && d <= 550) {
+            bestDelta = d;
+            bestW = Math.round(Math.round((nw.startMs / 1000) * 30) * (1000 / 30));
+          }
+        }
+        pStart = bestW;
+      }
+      let pEnd = k === pieces - 1 ? sEnd : sStart + (k + 1) * slice;
+      if (k < pieces - 1 && normWords.length > 0) {
+        let bestW = pEnd;
+        let bestDelta = Infinity;
+        for (const nw of normWords) {
+          if (nw.startMs <= sStart + 350 || nw.startMs >= sEnd - 350) continue;
+          const d = Math.abs(nw.startMs - pEnd);
+          if (d < bestDelta && d <= 550) {
+            bestDelta = d;
+            bestW = Math.round(Math.round((nw.startMs / 1000) * 30) * (1000 / 30));
+          }
+        }
+        pEnd = Math.max(pStart + 300, bestW);
+      }
       const isSplit = k > 0;
       const shot = isSplit
         ? ALT_SHOT_CYCLE.find((st) => st !== sc.shot_type && st !== result[result.length - 1]?.shot_type) || "medium"
@@ -552,10 +587,11 @@ export function alignScenesToTimestamps(rawScenes, words, totalDurationMs, opts 
 }
 
 /**
- * Story-to-Action Engine (6.0 — Genérico, Cero Hardcoding):
+ * Story-to-Action & Creative Engine 7.0 (Genérico, Cero Hardcoding):
  * Transforma cualquier guion + timestamps reales de Edge TTS en escenas 3D
- * completas con elenco acorde a la época, escenarios modulares, acciones coherentes,
- * cortes <= 3.4s alineados exactamente a las palabras, Auto-Placement Solver y multitudes.
+ * completas usando AI World Generator (15 arquetipos), AI Cinematic Director 7.0,
+ * secuencias de acción de 3 fases, banners inteligentes, Auto-Placement Solver
+ * y reparación anti-repetición guiada por `StoryMemory`.
  */
 export function generateScenesFromScriptAndTimestamps({
   slug,
@@ -565,6 +601,7 @@ export function generateScenesFromScriptAndTimestamps({
   words = [],
   durationMs = 30000,
   maxSceneMs = 3350,
+  storyMemory = null,
 }) {
   const era = inferCharacterEra(genre, topic || scriptText);
   const cleanText = String(scriptText || "")
@@ -578,14 +615,43 @@ export function generateScenesFromScriptAndTimestamps({
 
   const rawBeats = sentences.length > 0 ? sentences : [topic || slug];
 
-  // Seleccionar elenco y pool de escenarios modulares según época inferida
+  // Seleccionar elenco y pool de escenarios (mundos procedurales 7.0 + sets v6) según época/género
   let stagePool;
   let memberIds;
   let defaultRenderMode;
   let defaultLighting;
   let bannerStyle;
+  let useWorldGenerator = false;
 
-  if (era === "ancient_roman") {
+  if (era === "medieval_castle") {
+    stagePool = inferWorldPoolForTopic(genre, topic, era).map((a) => `stage3d_world_${a}`);
+    memberIds = ["alvaro", "beatriz", "rodrigo"];
+    defaultRenderMode = "historical_3d";
+    defaultLighting = "golden_hour";
+    bannerStyle = "ribbon_yellow";
+    useWorldGenerator = true;
+  } else if (era === "sci_fi_future") {
+    stagePool = ["stage3d_world_futuristic_world", "stage3d_world_laboratory", "stage3d_modular_space_cosmos"];
+    memberIds = ["comandante_aria", "tecnico_kael", "ia_orion"];
+    defaultRenderMode = "motion_graphics";
+    defaultLighting = "cold";
+    bannerStyle = "ribbon_blue";
+    useWorldGenerator = true;
+  } else if (era === "comedy_suburban") {
+    stagePool = ["stage3d_world_house", "stage3d_world_room", "stage3d_world_city"];
+    memberIds = ["pepe", "lola", "repartidor_beto"];
+    defaultRenderMode = "3d_cartoon";
+    defaultLighting = "warm";
+    bannerStyle = "ribbon_orange";
+    useWorldGenerator = true;
+  } else if (era === "urban_modern" || (genre === "misterio" && /(hospital|piso|urgencias)/i.test(`${topic} ${scriptText}`))) {
+    stagePool = ["stage3d_world_hospital", "stage3d_world_street", "stage3d_world_room"];
+    memberIds = ["inspector_vera", "dr_salazar", "vigilante_cruz"];
+    defaultRenderMode = "noir_cinematic";
+    defaultLighting = "noir_rim";
+    bannerStyle = "ribbon_red";
+    useWorldGenerator = true;
+  } else if (era === "ancient_roman") {
     stagePool = [
       "stage3d_modular_ancient_roman",
       "stage3d_modular_stone_quarry",
@@ -625,6 +691,13 @@ export function generateScenesFromScriptAndTimestamps({
     defaultRenderMode = "noir_cinematic";
     defaultLighting = "noir_rim";
     bannerStyle = "ribbon_red";
+  } else if (/(chip|microchip|silicio|fabrica|fábrica|arena)/i.test(`${topic} ${scriptText}`)) {
+    stagePool = ["stage3d_world_desert", "stage3d_world_factory", "stage3d_world_laboratory"];
+    memberIds = ["profa_nora", "lucas"];
+    defaultRenderMode = "3d_cartoon";
+    defaultLighting = "studio_clean";
+    bannerStyle = "ribbon_blue";
+    useWorldGenerator = true;
   } else {
     stagePool = [
       "stage3d_edu_physics_lab",
@@ -648,7 +721,18 @@ export function generateScenesFromScriptAndTimestamps({
       hair_color: bp.hairColor,
       hair_style: bp.hairStyle,
       facial_hair: bp.facialHair,
-      outfit: era === "historical_egypt" ? (id === "hemiunu" ? "egyptian_architect" : "egyptian_worker") : era === "noir_1940s" ? "detective" : "engineer",
+      outfit:
+        era === "historical_egypt"
+          ? id === "hemiunu"
+            ? "egyptian_architect"
+            : "egyptian_worker"
+          : era === "noir_1940s" || era === "urban_modern"
+            ? "detective"
+            : era === "comedy_suburban"
+              ? "casual"
+              : era === "sci_fi_future"
+                ? "astronaut"
+                : "engineer",
       outfit_color: bp.palette.primary,
       accessory: bp.accessories.includes("glasses") ? "glasses" : "none",
       held_prop: bp.defaultProp || "none",
@@ -659,35 +743,53 @@ export function generateScenesFromScriptAndTimestamps({
     };
   });
 
-  const shots = ["wide", "medium", "over_the_shoulder", "low_angle", "closeup", "high_angle"];
-  const cams = ["dolly_in", "dolly_track", "orbit_hero", "crane_up", "pan_right", "dolly_out"];
+  const actionPool = [
+    "point_explain",
+    "converse",
+    "walk",
+    "inspect_flashlight",
+    "operate_console",
+    "build_chisel",
+    "wave_greet",
+    "laugh_comedy",
+    "react_shock",
+    "lift_heavy",
+  ];
+  const shotPool = ["wide", "medium", "over_the_shoulder", "low_angle", "closeup", "high_angle"];
+  const camPool = ["dolly_in", "dolly_track", "orbit_hero", "crane_up", "pan_right", "dolly_zoom", "arc_low", "rack_focus"];
 
-  const pickAction = (sentence, idx) => {
-    if (/(tall|cincel|mazo|piedra|arco|constru|obra|bloque)/i.test(sentence)) return "build_chisel";
-    if (/(arrastr|cuerda|empuj|jal|tir)/i.test(sentence)) return "haul_rope";
-    if (/(linterna|busc|pista|oscur|lluvi|noche)/i.test(sentence)) return "inspect_flashlight";
-    if (/(corr|huy|persig)/i.test(sentence)) return "run";
-    if (/(explic|mostr|mid|nivel|gravedad|agua|pendiente|ley)/i.test(sentence)) return "point_explain";
-    return idx % 2 === 0 ? "converse" : "walk";
-  };
-
-  const makeBanner = (sentence) => {
-    const tokens = sentence
-      .replace(/[¿?¡!.,;:"]/g, "")
-      .split(/\s+/)
-      .filter((w) => w.length >= 2)
-      .slice(0, 4);
-    return tokens.join(" ").toUpperCase();
-  };
-
+  let prevDraft = null;
   const draftScenes = rawBeats.map((text, idx) => {
     const bg = stagePool[idx % stagePool.length];
-    const shot = shots[idx % shots.length];
-    const cam = cams[idx % cams.length];
-    const action = pickAction(text, idx);
+    const seq = parseNarrativeBeatToActionSequence(text, genre, era, idx);
     const primary = cast[idx % cast.length];
     const secondary = cast[(idx + 1) % cast.length];
-    const useTwo = cast.length >= 2 && (shot === "over_the_shoulder" || shot === "wide" || idx % 2 === 0);
+    const useTwo = cast.length >= 2 && (idx % 2 === 0 || /(junto|ambos|equipo|con|mientras|dice|responde)/i.test(text));
+    const framing = chooseCinematicFraming7({
+      beatText: text,
+      beatIndex: idx,
+      totalBeats: rawBeats.length,
+      genre,
+      actorCount: useTwo ? 2 : 1,
+      prevScene: prevDraft,
+      hasHeroProp: false,
+    });
+
+    const isWorldBg = bg.startsWith("stage3d_world_");
+    const worldSpec = isWorldBg
+      ? generateWorldSpec({
+          archetype: bg.replace(/^stage3d_world_/, ""),
+          mood: genre,
+          seed: `${slug}|${idx}`,
+          topic,
+          crowdCount: useWorldGenerator && idx === 0 ? 8 : 0,
+        })
+      : null;
+
+    const primaryAction =
+      seq.primaryAction === "haul_rope" && era !== "historical_egypt"
+        ? "lift_heavy"
+        : seq.primaryAction;
 
     const chars = useTwo
       ? [
@@ -697,10 +799,17 @@ export function generateScenesFromScriptAndTimestamps({
             y: 0,
             z_depth: 0.2,
             scale: 0.92,
-            facing_deg: 52,
+            facing_deg: 46,
             pose: "idle",
-            expression: idx === 0 ? "proud" : "thinking",
-            action_name: action,
+            expression:
+              primaryAction === "laugh_comedy"
+                ? "happy"
+                : primaryAction === "react_shock"
+                  ? "shocked"
+                  : idx === 0
+                    ? "proud"
+                    : "thinking",
+            action_name: primaryAction,
             speaking: true,
           },
           {
@@ -709,11 +818,16 @@ export function generateScenesFromScriptAndTimestamps({
             y: 0,
             z_depth: 0.15,
             scale: 0.9,
-            facing_deg: -54,
+            facing_deg: -48,
             pose: "idle",
-            expression: "happy",
-            action_name: action === "build_chisel" || action === "haul_rope" ? "point_explain" : "converse",
-            held_prop: action === "build_chisel" ? "none" : secondary.held_prop,
+            expression: genre === "comedia" ? "happy" : genre === "misterio" ? "scared" : "neutral",
+            action_name:
+              primaryAction === "build_chisel" || primaryAction === "operate_console"
+                ? "point_explain"
+                : primaryAction === "laugh_comedy"
+                  ? "react_shock"
+                  : "converse",
+            held_prop: primaryAction === "build_chisel" ? "none" : secondary.held_prop,
             speaking: false,
           },
         ]
@@ -724,38 +838,72 @@ export function generateScenesFromScriptAndTimestamps({
             y: 0,
             z_depth: 0.25,
             scale: 0.94,
-            facing_deg: idx % 2 === 0 ? 28 : -28,
+            facing_deg: idx % 2 === 0 ? 24 : -24,
             pose: "idle",
-            expression: "proud",
-            action_name: action,
+            expression:
+              primaryAction === "laugh_comedy"
+                ? "happy"
+                : primaryAction === "react_shock"
+                  ? "shocked"
+                  : "proud",
+            action_name: primaryAction,
             speaking: true,
           },
         ];
 
     const firstWords = text.split(/\s+/).slice(0, 3).join(" ");
-    return {
+    const scene = {
       scene_order: idx + 1,
       background_id: bg,
-      shot_type: shot,
-      camera_motion: cam,
-      transition: "hard_cut",
-      lighting: defaultLighting,
+      shot_type: framing.shot_type,
+      camera_motion: framing.camera_motion,
+      transition: framing.transition || "hard_cut",
+      lighting: framing.lighting || defaultLighting,
+      depth_of_field: Boolean(framing.depth_of_field),
       render_mode: defaultRenderMode,
       genre,
       era,
-      banner_text: makeBanner(text),
+      banner_text: generateSmartBanner(text, genre),
       banner_style: bannerStyle,
       anchor_phrase: firstWords,
-      narrative_goal: `Beat ${idx + 1}: ${firstWords}`,
+      narrative_goal: `Beat ${idx + 1}: ${seq.phases.start} -> ${seq.phases.develop} -> ${seq.phases.end}`,
       narration_excerpt: text,
-      visual_description: `${shot} en ${bg} con ${chars.map((c) => `${c.id}(${c.action_name})`).join(" y ")}.`,
+      visual_description: `${framing.shot_type} (${framing.camera_motion}) en ${bg} con ${chars.map((c) => `${c.id}(${c.action_name})`).join(" y ")}.`,
       scene_actions: chars.map((c) => ({ actorId: c.id, action: c.action_name })),
+      sfx_cue: seq.sfxCue || null,
       interactive_props_3d: [],
+      world_spec: worldSpec,
       characters_json: chars,
       is_approved: true,
     };
+    prevDraft = scene;
+    return scene;
   });
 
   const aligned = alignScenesToTimestamps(draftScenes, words, durationMs, { maxSceneMs });
-  return aligned.map((sc) => ({ ...sc, transition: "hard_cut", genre, era }));
+  const { scenes: diverseScenes } = enforceCreativeDiversityPass(
+    aligned.map((sc) => ({ ...sc, transition: "hard_cut", genre, era })),
+    { stagePool, camPool, shotPool, actionPool },
+    storyMemory
+  );
+  // Propagar world_spec si enforceCreativeDiversityPass cambió el background_id a otro stage3d_world_*
+  const finalized = diverseScenes.map((sc, idx) => {
+    if (String(sc.background_id).startsWith("stage3d_world_")) {
+      const arch = String(sc.background_id).replace(/^stage3d_world_/, "");
+      if (!sc.world_spec || sc.world_spec.archetype !== arch) {
+        return {
+          ...sc,
+          world_spec: generateWorldSpec({
+            archetype: arch,
+            mood: genre,
+            seed: `${slug}|${idx}|fix`,
+            topic,
+            crowdCount: Number(sc.crowd_count || 0),
+          }),
+        };
+      }
+    }
+    return sc;
+  });
+  return finalized;
 }

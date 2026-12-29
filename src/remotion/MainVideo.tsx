@@ -209,7 +209,19 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
           sceneActions={scene.scene_actions}
           genre={scene.genre}
           crowdCount={scene.crowd_count}
+          worldSpec={scene.world_spec}
+          cameraYOffset={scene.camera_y_offset}
         />
+
+        {(scene.depth_of_field || scene.camera_motion === "rack_focus") ? (
+          <AbsoluteFill
+            style={{
+              pointerEvents: "none",
+              background:
+                "radial-gradient(ellipse 68% 58% at 50% 48%, rgba(0,0,0,0) 58%, rgba(2,6,23,0.42) 100%)",
+            }}
+          />
+        ) : null}
 
         <StoryWidgets
           widget={scene.story_widget}
@@ -232,6 +244,7 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
           bannerStyle={scene.banner_style}
           continuesFromPrev={bannerContinuesFromPrev}
           continuesToNext={bannerContinuesToNext}
+          isHardCut={isHardCut}
         />
 
         <ColorGradeLayer grade={autoGrade} />

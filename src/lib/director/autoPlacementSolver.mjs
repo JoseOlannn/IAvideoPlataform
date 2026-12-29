@@ -137,8 +137,154 @@ export function verifyHeroPropSightline(scene) {
 }
 
 /**
+ * Espeja la posición/orientación base de `CameraRig3D` para proyecciones 9:16 deterministas.
+ */
+export function getCameraSpecForScene(scene) {
+  const chars = Array.isArray(scene?.characters_json) ? scene.characters_json : [];
+  const speaker = chars.find((c) => c?.speaking) || chars[0];
+  const targetX = speaker ? Math.max(-2.0, Math.min(2.0, ((speaker.x ?? 50) - 50) * 0.044)) : 0;
+  const targetZ = Number(speaker?.z_depth ?? 0);
+  const shot = String(scene?.shot_type || "wide");
+  const yOff = Number(scene?.camera_y_offset || 0);
+
+  let cx = 0; let cy = 2.45; let cz = 8.9;
+  let lx = targetX * 0.28; let ly = 1.65; let lz = targetZ * 0.25 - 0.4;
+  let fov = 50;
+
+  switch (shot) {
+    case "establishing": cx = 1.25; cy = 3.25; cz = 9.4; lx = 0; ly = 2.05; lz = -1.6; fov = 50; break;
+    case "medium": cx = targetX * 0.35 + 0.55; cy = 2.15; cz = 6.9; lx = targetX * 0.45 + 0.15; ly = 1.35; lz = 0; fov = 48; break;
+    case "closeup": cx = targetX * 0.58; cy = 2.02; cz = 5.45 + targetZ * 0.35; lx = targetX * 0.72; ly = 1.62; lz = targetZ * 0.5; fov = 44; break;
+    case "extreme_closeup": cx = targetX * 0.8 + 0.12; cy = 2.66; cz = 3.85 + targetZ; lx = targetX * 0.9; ly = 2.56; lz = targetZ; fov = 36; break;
+    case "over_the_shoulder": cx = targetX > 0 ? -1.45 : 1.45; cy = 2.55; cz = 5.25; lx = targetX * 0.5; ly = 2.15; lz = targetZ - 0.35; fov = 46; break;
+    case "low_angle": cx = targetX * 0.25 + 0.1; cy = 1.35; cz = 7.25; lx = targetX * 0.45; ly = 1.65; lz = targetZ * 0.3 - 0.35; fov = 50; break;
+    case "high_angle": cx = -0.75; cy = 4.65; cz = 7.4; lx = targetX * 0.35; ly = 1.5; lz = -0.7; fov = 50; break;
+    case "prop_focus": cx = 0.95; cy = 2.3; cz = 5.4; lx = 0; ly = 1.05; lz = -0.6; fov = 44; break;
+    default: break;
+  }
+
+  return { pos: [cx, cy + yOff, cz], lookAt: [lx, ly, lz], fov, aspect: 9 / 16 };
+}
+
+/**
+ * Proyecta un punto 3D de mundo a coordenadas normalizadas de pantalla 9:16 `[0..1, 0..1]`.
+ */
+export function projectWorldToScreen916(pt, camSpec) {
+  const [px, py, pz] = pt;
+  const [cx, cy, cz] = camSpec.pos;
+  const [lx, ly, lz] = camSpec.lookAt;
+  const fx = lx - cx; const fy = ly - cy; const fz = lz - cz;
+  const fl = Math.hypot(fx, fy, fz) || 1;
+  const fwd = [fx / fl, fy / fl, fz / fl];
+  // right = normalize(fwd x up)
+  let rx = fwd[1] * 0 - fwd[2] * 1;
+  let ry = fwd[2] * 0 - fwd[0] * 0;
+  let rz = fwd[0] * 1 - fwd[1] * 0;
+  const rl = Math.hypot(rx, ry, rz) || 1;
+  rx /= rl; ry /= rl; rz /= rl;
+  // up = right x fwd
+  const ux = ry * fwd[2] - rz * fwd[1];
+  const uy = rz * fwd[0] - rx * fwd[2];
+  const uz = rx * fwd[1] - ry * fwd[0];
+
+  const dx = px - cx; const dy = py - cy; const dz = pz - cz;
+  const zCam = dx * fwd[0] + dy * fwd[1] + dz * fwd[2];
+  const xCam = dx * rx + dy * ry + dz * rz;
+  const yCam = dx * ux + dy * uy + dz * uz;
+  const dist = Math.hypot(dx, dy, dz);
+  if (zCam <= 0.1) return { screenX: -1, screenY: -1, dist, inFront: false };
+
+  const f = 1 / Math.tan(((camSpec.fov || 48) * Math.PI) / 360);
+  const ndcX = (xCam * (f / (camSpec.aspect || 9 / 16))) / zCam;
+  const ndcY = (yCam * f) / zCam;
+  return {
+    screenX: Number((0.5 + ndcX * 0.5).toFixed(4)),
+    screenY: Number((0.5 - ndcY * 0.5).toFixed(4)),
+    dist: Number(dist.toFixed(3)),
+    inFront: true,
+  };
+}
+
+/**
+ * Projection-Space Sightline & Cross-Over Check (v6.1):
+ * Detecta si algún prop lineal de fondo (cuerda/barra/viga) se proyecta cruzando
+ * la zona cabeza-cuello-torso (`y ∈ [0.92, 1.88]`) de algún actor principal.
+ */
+export function detectBgPropActorCrossovers(scene) {
+  const reg = loadStageColliders();
+  const cfg = reg.sets?.[scene?.background_id];
+  const linearProps = Array.isArray(cfg?.linearProps) ? cfg.linearProps : [];
+  const chars = Array.isArray(scene?.characters_json) ? scene.characters_json : [];
+  if (!cfg || linearProps.length === 0 || chars.length === 0) return [];
+
+  const cam = getCameraSpecForScene(scene);
+  const offsetZ = Number(cfg.childrenOffsetZ || 0);
+  const single = chars.length === 1;
+  const hits = [];
+
+  for (const ch of chars) {
+    const wx = actorPctXToWorldX(ch.x ?? 50, single);
+    const wz = Number(ch.z_depth ?? 0) + offsetZ;
+    const sc = Number(ch.scale ?? 0.94);
+    const pTop = projectWorldToScreen916([wx, 1.88 * sc, wz], cam);
+    const pNeck = projectWorldToScreen916([wx, 0.92 * sc, wz], cam);
+    const pSideL = projectWorldToScreen916([wx - 0.28 * sc, 1.4 * sc, wz], cam);
+    const pSideR = projectWorldToScreen916([wx + 0.28 * sc, 1.4 * sc, wz], cam);
+    if (!pTop.inFront || !pNeck.inFront) continue;
+    const xMin = Math.min(pSideL.screenX, pSideR.screenX);
+    const xMax = Math.max(pSideL.screenX, pSideR.screenX);
+    const yMin = Math.min(pTop.screenY, pNeck.screenY);
+    const yMax = Math.max(pTop.screenY, pNeck.screenY);
+
+    for (const lp of linearProps) {
+      const midZ = (lp.start[2] + lp.end[2]) * 0.5;
+      if (midZ >= wz - 0.3) continue; // Solo props de FONDO detrás del actor
+      for (let k = 0; k <= 8; k += 1) {
+        const u = k / 8;
+        const pt = [
+          lp.start[0] + (lp.end[0] - lp.start[0]) * u,
+          lp.start[1] + (lp.end[1] - lp.start[1]) * u,
+          lp.start[2] + (lp.end[2] - lp.start[2]) * u,
+        ];
+        const sp = projectWorldToScreen916(pt, cam);
+        if (sp.inFront && sp.screenX >= xMin && sp.screenX <= xMax && sp.screenY >= yMin && sp.screenY <= yMax) {
+          hits.push({ actorId: ch.id || "actor", propId: lp.id, screenX: sp.screenX, screenY: sp.screenY });
+          break;
+        }
+      }
+    }
+  }
+  return hits;
+}
+
+/**
+ * Margen lateral seguro para extras cercanos (`dist < 6.0` u) y check anti-mirada frontal (`|facingDeg| >= 25`).
+ */
+export function detectNearExtraEdgeClipping(scene) {
+  const reg = loadStageColliders();
+  const cfg = reg.sets?.[scene?.background_id];
+  const extras = Array.isArray(cfg?.nearExtras) ? cfg.nearExtras : [];
+  if (!cfg || extras.length === 0) return [];
+  const cam = getCameraSpecForScene(scene);
+  const violations = [];
+  for (const ex of extras) {
+    if (Math.abs(Number(ex.facingDeg ?? 0)) < 25) {
+      violations.push({ extraId: ex.id, reason: "facing_camera", facingDeg: ex.facingDeg });
+    }
+    const sp = projectWorldToScreen916(ex.pos, cam);
+    if (!sp.inFront || sp.dist >= 6.0) continue;
+    // Solo se bloquea si cae cortado por la mitad dentro de las bandas [0..0.12] o [0.88..1.0]
+    if ((sp.screenX > 0.0 && sp.screenX < 0.12) || (sp.screenX > 0.88 && sp.screenX < 1.0)) {
+      violations.push({ extraId: ex.id, reason: "edge_clipping", screenX: sp.screenX, dist: sp.dist });
+    }
+  }
+  return violations;
+}
+
+/**
  * Resuelve automáticamente la colocación de todos los actores en cada escena
- * garantizando margen >= 0.45 respecto a obstáculos sólidos y >= 0.72 entre actores.
+ * garantizando margen >= 0.45 respecto a obstáculos sólidos y >= 0.72 entre actores,
+ * más despeje vertical de cámara si un prop lineal de fondo cruza un actor en perspectiva.
  */
 export function solveScenePlacements(scenes, options = {}) {
   const reg = loadStageColliders();
@@ -198,7 +344,20 @@ export function solveScenePlacements(scenes, options = {}) {
       };
     });
 
-    return { ...sc, characters_json: nextChars };
+    let solvedScene = { ...sc, characters_json: nextChars };
+    // Auto-despeje de perspectiva si un prop lineal de fondo cruza el torso/cuello de un actor principal
+    const crossovers = detectBgPropActorCrossovers(solvedScene);
+    if (crossovers.length > 0) {
+      for (const deltaY of [0.35, -0.35, 0.65, -0.65, 1.05, -0.95]) {
+        const candidate = { ...solvedScene, camera_y_offset: Number(sc.camera_y_offset || 0) + deltaY };
+        if (detectBgPropActorCrossovers(candidate).length === 0) {
+          solvedScene = candidate;
+          totalAdjustments += 1;
+          break;
+        }
+      }
+    }
+    return solvedScene;
   });
 
   return {

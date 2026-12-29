@@ -369,7 +369,8 @@ export function runFactoryPipeline(flags) {
     }
     const ts = readJsonIfExists(tsPath, { durationMs: 30000, words: [] });
     if (!fs.existsSync(scenesPath)) {
-      console.log("✨ Generando escenas automáticamente con Story-to-Action Engine 6.0...");
+      console.log("✨ Generando escenas automáticamente con Story-to-Action & Creative Engine 7.0...");
+      const storyMem = loadStoryMemory(storyMemoryPath);
       const autoScenes = generateScenesFromScriptAndTimestamps({
         slug,
         topic,
@@ -378,6 +379,7 @@ export function runFactoryPipeline(flags) {
         words: ts.words || [],
         durationMs: Number(ts.durationMs || 30000),
         maxSceneMs: 3350,
+        storyMemory: storyMem,
       });
       fs.writeFileSync(scenesPath, JSON.stringify(autoScenes, null, 2), "utf8");
     }
@@ -686,6 +688,26 @@ export function runFactoryPipeline(flags) {
   const ledger = readJsonIfExists(costsPath, { totalUsd: 0 });
   state.totalCostUsd = Number(ledger?.totalUsd || 0);
   saveState(state, statePath);
+
+  // 7.0 — Telemetría real de rendimiento por producción
+  const perfMetrics = {
+    version: "perf-metrics-7.0",
+    slug,
+    totalDurationMs: Object.values(state.stages).reduce((acc, s) => acc + Number(s.durationMs || 0), 0),
+    renderDurationMs: Number(state.stages.render?.durationMs || 0),
+    peakRssMb: Number((process.memoryUsage().rss / (1024 * 1024)).toFixed(1)),
+    concurrency,
+    glMode,
+    crf,
+    mp4Bytes: fs.existsSync(mp4Path) ? fs.statSync(mp4Path).size : 0,
+    totalCostUsd: state.totalCostUsd,
+    stageDurationsMs: Object.fromEntries(
+      Object.entries(state.stages).map(([k, s]) => [k, Number(s.durationMs || 0)])
+    ),
+    recordedAt: new Date().toISOString(),
+  };
+  fs.writeFileSync(path.join(dir, "performance_metrics.json"), JSON.stringify(perfMetrics, null, 2), "utf8");
+
   console.log(`\n✅ Factory Pipeline completo para '${slug}' (costo total: $${state.totalCostUsd.toFixed(2)})`);
   return state;
 }

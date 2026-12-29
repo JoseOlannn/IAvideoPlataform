@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { deserializeSceneRowFromDb } from "@/lib/supabase/sceneSyncCodec.mjs";
 import type {
   PipelineState,
   PublishingPackage,
@@ -310,7 +311,9 @@ export async function getProjectBundle(
   }
 
   const typedProject = project as ProjectRecord;
-  const dbScenes = (scenesRes.data ?? []) as SceneRecord[];
+  const dbScenes = (scenesRes.data ?? []).map((row) =>
+    deserializeSceneRowFromDb(row as Record<string, unknown>)
+  ) as SceneRecord[];
   let scenes = dbScenes;
   let scenesFromLocalFallback = false;
   if (dbScenes.length === 0) {

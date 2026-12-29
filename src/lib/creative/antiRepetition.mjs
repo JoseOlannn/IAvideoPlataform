@@ -22,7 +22,9 @@ function sceneActions(scene) {
   const s = new Set();
   for (const ch of scene?.characters_json || []) {
     if (Array.isArray(ch.action_sequence) && ch.action_sequence.length > 0) {
-      for (const seg of ch.action_sequence) s.add(String(seg.pose));
+      for (const seg of ch.action_sequence) s.add(String(seg.pose || seg.action || "idle"));
+    } else if (ch.action_name) {
+      s.add(String(ch.action_name));
     } else if (ch.pose) {
       s.add(String(ch.pose));
     }

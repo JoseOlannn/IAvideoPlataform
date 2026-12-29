@@ -33,11 +33,17 @@ create table if not exists public.scenes (
   end_ms int not null,
   background_id text not null default 'room',
   camera_motion text not null default 'static' check (
-    camera_motion in ('static', 'zoom_in', 'zoom_out', 'pan_left', 'pan_right')
+    camera_motion in (
+      'static', 'zoom_in', 'zoom_out', 'pan_left', 'pan_right',
+      'push_in_lento', 'shake_suave', 'orbit_drift', 'handheld', 'whip_pan',
+      'rack_focus', 'dolly_out', 'tracking', 'dolly_in', 'tilt_up', 'tilt_down',
+      'crane_up', 'crane_down', 'dolly_track', 'orbit_hero', 'dolly_zoom', 'arc_low'
+    )
   ),
   banner_text text,
   speech_bubble text,
   characters_json jsonb not null default '[]'::jsonb,
+  scene_metadata_json jsonb not null default '{}'::jsonb,
   is_approved boolean not null default false,
   constraint scenes_end_after_start check (end_ms > start_ms),
   constraint scenes_project_order_unique unique (project_id, scene_order)

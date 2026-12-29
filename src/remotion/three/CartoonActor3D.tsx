@@ -15,6 +15,8 @@ export type CartoonActor3DProps = {
   /** Si el escenario solo tiene 1 actor, restringe más X para margen lateral seguro en 9:16 */
   singleActor?: boolean;
   genre?: string;
+  lookAtTarget?: [number, number, number] | null;
+  lod?: "high" | "medium" | "low";
 };
 
 /**

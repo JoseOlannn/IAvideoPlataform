@@ -45,13 +45,24 @@ function deterministicUnit(str) {
  * @returns {{ sfx: string, category: string, reason: string }}
  */
 const ACTION_3D_SFX_MAP = {
+  walk: { sfx: "footsteps", category: "movimiento" },
+  run: { sfx: "cloth_rush", category: "movimiento" },
+  jump: { sfx: "jump_land", category: "movimiento" },
+  sit: { sfx: "cloth_rush", category: "movimiento" },
+  lift_heavy: { sfx: "heavy_thud", category: "impactos" },
+  throw_object: { sfx: "whoosh", category: "movimiento" },
   build_chisel: { sfx: "chisel_strike", category: "impactos" },
   haul_rope: { sfx: "rope_haul", category: "movimiento" },
-  lift_heavy: { sfx: "rope_haul", category: "movimiento" },
-  open_door: { sfx: "metal_door_creak", category: "ambientes_interiores" },
-  inspect_flashlight: { sfx: "footsteps", category: "movimiento" },
-  run: { sfx: "cloth_rush", category: "movimiento" },
+  drive: { sfx: "servo_whir", category: "maquinas" },
+  fall: { sfx: "heavy_thud", category: "impactos" },
+  fight_choreo: { sfx: "impact", category: "impactos" },
   point_explain: { sfx: "compass_chime", category: "objetos" },
+  inspect_flashlight: { sfx: "relay_click", category: "tecnologia" },
+  open_door: { sfx: "metal_door_creak", category: "ambientes_interiores" },
+  react_shock: { sfx: "sub_drop", category: "espacio" },
+  wave_greet: { sfx: "cloth_rush", category: "movimiento" },
+  laugh_comedy: { sfx: "ui_pop", category: "objetos" },
+  operate_console: { sfx: "keyboard", category: "tecnologia" },
 };
 
 function pickContextualSfxForScene(scene, idx, recentSfx, genre) {
@@ -60,9 +71,12 @@ function pickContextualSfxForScene(scene, idx, recentSfx, genre) {
     return { sfx: explicit, category: "explicit_scene", reason: "Declarado en escena" };
   }
 
-  // SFX diegéticos directos por acción 3D real
+  // SFX diegéticos directos por acción 3D real (scene_actions o characters_json)
   const sceneActions = Array.isArray(scene.scene_actions) ? scene.scene_actions : [];
-  for (const act of sceneActions) {
+  const charActions = Array.isArray(scene.characters_json)
+    ? scene.characters_json.map((c) => ({ action: c?.action_name }))
+    : [];
+  for (const act of [...sceneActions, ...charActions]) {
     const mapped = ACTION_3D_SFX_MAP[String(act?.action || "")];
     if (mapped && !recentSfx.slice(-1).includes(mapped.sfx)) {
       return {
@@ -114,6 +128,8 @@ function pickContextualSfxForScene(scene, idx, recentSfx, genre) {
     historia: ["wood_knock", "paper_flip", "clock_tick", "stone_click"],
     motivacion: ["resonant_swell", "chime_complete", "crystal_ping", "footsteps"],
     educacion: ["glass_tap", "paper_flip", "chime_complete", "relay_click"],
+    comedia: ["ui_pop", "wood_knock", "cloth_rush", "door_latch"],
+    scifi: ["scanner_beep", "deep_telemetry", "cosmic_drift", "relay_click"],
   };
   const fallbackPool = byGenre[genre] || byGenre.ciencia;
   const fresh =

@@ -29,7 +29,9 @@ export type CameraMotion =
   | "crane_up"
   | "crane_down"
   | "dolly_track"
-  | "orbit_hero";
+  | "orbit_hero"
+  | "dolly_zoom"
+  | "arc_low";
 
 export type SceneTransition =
   | "cut"
@@ -229,11 +231,76 @@ export type CharacterEra =
   | "historical_egypt"
   | "historical_greece"
   | "ancient_roman"
+  | "medieval_castle"
   | "space_cosmos"
+  | "sci_fi_future"
+  | "comedy_suburban"
+  | "urban_modern"
+  | "nature_adventure"
   | "noir_1940s"
   | "modern_lab"
   | "contemporary"
   | "fantasy";
+
+export type WorldArchetype =
+  | "city"
+  | "village"
+  | "house"
+  | "room"
+  | "castle"
+  | "temple"
+  | "hospital"
+  | "school"
+  | "factory"
+  | "forest"
+  | "mountain"
+  | "desert"
+  | "street"
+  | "laboratory"
+  | "futuristic_world";
+
+export type WorldSpec = {
+  version?: string;
+  archetype: WorldArchetype;
+  backgroundId: string;
+  seed: number;
+  mood: string;
+  timeOfDay: "day" | "golden" | "dusk" | "night" | "indoor";
+  sky: { top: string; mid: string; horizon: string; stars: boolean; clouds: boolean };
+  fog: { color: string; near: number; far: number };
+  lighting: {
+    hemiSky: string;
+    hemiGround: string;
+    hemiIntensity: number;
+    keyColor: string;
+    keyIntensity: number;
+    keyPos: [number, number, number];
+    rimColor: string;
+    rimIntensity: number;
+  };
+  ground: { pattern: string; primary: string; secondary: string; accent: string; roughness: number; metalness?: number };
+  palette: { primary: string; secondary: string; accent: string; trim: string };
+  atmosphere: "none" | "rain" | "snow" | "dust" | "sparks" | "fireflies" | "holo_data";
+  structures: Array<{
+    kind: string;
+    pos: [number, number, number];
+    size: [number, number, number];
+    color: string;
+    accent?: string;
+    rotY?: number;
+  }>;
+  props: Array<{
+    kind: string;
+    pos: [number, number, number];
+    scale?: number;
+    color?: string;
+    rotY?: number;
+  }>;
+  crowdCount?: number;
+  childrenOffsetZ: number;
+  safeZones: Array<{ minX: number; maxX: number; minZ: number; maxZ: number }>;
+  obstacles: Array<{ id: string; minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number; blocksSightline?: boolean }>;
+};
 
 export type HeadwearType =
   | "none"
@@ -242,7 +309,11 @@ export type HeadwearType =
   | "fedora"
   | "noir_hat"
   | "laurel_none"
-  | "helmet";
+  | "helmet"
+  | "chef_hat"
+  | "visor_helmet"
+  | "medieval_hood"
+  | "baseball_cap";
 
 export type ExportProfileId = "social_1080p" | "preview_720p";
 
@@ -263,7 +334,7 @@ export type CharacterBlueprint = {
   garmentBottom: string;
   collarType: string;
   footwear: string;
-  fabricTexture: "linen" | "tweed" | "trench" | "cotton" | "greek_trim";
+  fabricTexture: "linen" | "tweed" | "trench" | "cotton" | "greek_trim" | "metal" | "wool";
   palette: {
     primary: string;
     secondary: string;
@@ -316,7 +387,13 @@ export type HeldProp3D =
   | "flask"
   | "pointer"
   | "tablet"
-  | "torch";
+  | "torch"
+  | "wrench"
+  | "frying_pan"
+  | "hologram_pad"
+  | "blueprint_tube"
+  | "coffee_mug"
+  | "lantern";
 
 export type ActionName3D =
   | "idle"
@@ -333,9 +410,13 @@ export type ActionName3D =
   | "fight_choreo"
   | "point_explain"
   | "converse"
+  | "listen"
   | "inspect_flashlight"
   | "open_door"
-  | "react_shock";
+  | "react_shock"
+  | "wave_greet"
+  | "laugh_comedy"
+  | "operate_console";
 
 export type SceneActionSpec = {
   actorId: string;
@@ -659,6 +740,7 @@ export type SceneCharacter = {
   facing_deg?: number;
   move_to_z?: number;
   action_name?: ActionName3D;
+  prev_action_name?: ActionName3D;
   action_phase?: number;
   rig_type?: "modular_forge_3d" | "gltf_cc0" | "procedural";
   gltf_model?: string;
@@ -818,6 +900,9 @@ export type SceneRecord = {
   genre?: string;
   era?: CharacterEra;
   crowd_count?: number;
+  world_spec?: WorldSpec | null;
+  depth_of_field?: boolean;
+  camera_y_offset?: number;
   scene_actions?: SceneActionSpec[];
   interactive_props_3d?: InteractiveProp3DSpec[];
 };

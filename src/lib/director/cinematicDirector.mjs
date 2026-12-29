@@ -119,7 +119,7 @@ export function buildCinematicPackage5(params) {
   const rpgGuard = assertNoRpgModelsInNonFantasy(genre, params.scenes || []);
 
   return {
-    version: "cinematic-director-5.0",
+    version: "cinematic-director-7.0",
     slug: params.slug,
     genre,
     era,
@@ -128,5 +128,105 @@ export function buildCinematicPackage5(params) {
     continuity: memory.snapshot(),
     repetitionWarnings,
     rpgGuard,
+  };
+}
+
+/**
+ * AI Cinematic Director 7.0 — Selecciona encuadre, movimiento de cámara, iluminación,
+ * transición y profundidad de campo con intención dramática según la función del beat.
+ * @param {{
+ *   beatText: string,
+ *   beatIndex: number,
+ *   totalBeats: number,
+ *   genre?: string,
+ *   actorCount?: number,
+ *   prevScene?: Record<string, any> | null,
+ *   hasHeroProp?: boolean,
+ * }} input
+ */
+export function chooseCinematicFraming7({
+  beatText = "",
+  beatIndex = 0,
+  totalBeats = 1,
+  genre = "ciencia",
+  actorCount = 1,
+  prevScene = null,
+  hasHeroProp = false,
+}) {
+  const txt = String(beatText || "").toLowerCase();
+  const g = String(genre || "ciencia").toLowerCase();
+  const isHook = beatIndex === 0;
+  const isEnding = beatIndex === totalBeats - 1;
+  const isClimax = totalBeats >= 4 && beatIndex === Math.floor(totalBeats * 0.72);
+  const isQuestion = /[¿?]/.test(txt);
+  const isTension = /(sombra|oscur|miedo|peligro|imposible|nunca|nadie|alerta|grit|corri|desaparec|apag)/.test(txt);
+  const isReveal = /(descubr|secreto|verdad|clave|mira|en realidad|sorpresa|plano|señal)/.test(txt);
+  const isComedy = g === "comedia" || g === "comedy" || /(risa|broma|explot|levadura|sal|confundi|desastre)/.test(txt);
+
+  let shot = "medium";
+  let cam = "dolly_track";
+  let lighting =
+    g === "misterio" || g === "terror"
+      ? "noir_rim"
+      : g === "historia"
+        ? "golden_hour"
+        : g === "scifi" || g === "ciencia_ficcion"
+          ? "cold"
+          : "studio_clean";
+  let dof = false;
+
+  if (hasHeroProp) {
+    shot = "prop_focus";
+    cam = "rack_focus";
+    dof = true;
+  } else if (isHook) {
+    shot = "low_angle";
+    cam = isTension ? "dolly_zoom" : "arc_low";
+    dof = true;
+  } else if (isEnding) {
+    shot = isQuestion ? "closeup" : "wide";
+    cam = isQuestion ? "dolly_in" : "crane_up";
+  } else if (isClimax) {
+    shot = "low_angle";
+    cam = isTension ? "dolly_zoom" : "orbit_hero";
+    lighting = isTension ? "alert" : "dramatic";
+    dof = true;
+  } else if (isReveal) {
+    shot = "closeup";
+    cam = "rack_focus";
+    lighting = g === "misterio" || g === "terror" ? "noir_rim" : "dramatic";
+    dof = true;
+  } else if (isComedy) {
+    shot = beatIndex % 2 === 0 ? "medium" : "closeup";
+    cam = beatIndex % 2 === 0 ? "pan_right" : "handheld";
+    lighting = "warm";
+  } else if (actorCount >= 2 && beatIndex % 2 === 1) {
+    shot = "over_the_shoulder";
+    cam = "tracking";
+  } else {
+    const cycleShots = ["medium", "wide", "high_angle", "low_angle", "closeup"];
+    const cycleCams = ["dolly_track", "orbit_hero", "crane_down", "dolly_in", "pan_left", "crane_up"];
+    shot = cycleShots[beatIndex % cycleShots.length];
+    cam = cycleCams[beatIndex % cycleCams.length];
+  }
+
+  // Evitar repetir exactamente el plano o la cámara de la escena anterior
+  if (prevScene) {
+    if (prevScene.shot_type === shot) {
+      const alts = ["medium", "low_angle", "closeup", "high_angle", "wide", "over_the_shoulder"];
+      shot = alts.find((s) => s !== prevScene.shot_type) || "medium";
+    }
+    if (prevScene.camera_motion === cam) {
+      const altCams = ["dolly_track", "orbit_hero", "crane_up", "pan_right", "dolly_in", "arc_low", "rack_focus"];
+      cam = altCams.find((c) => c !== prevScene.camera_motion) || "orbit_hero";
+    }
+  }
+
+  return {
+    shot_type: shot,
+    camera_motion: cam,
+    lighting,
+    transition: "hard_cut",
+    depth_of_field: dof,
   };
 }

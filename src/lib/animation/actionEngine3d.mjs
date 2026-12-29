@@ -20,10 +20,42 @@ export const ACTION_CATALOG_3D = [
   "fight_choreo",
   "point_explain",
   "converse",
+  "listen",
   "inspect_flashlight",
   "open_door",
   "react_shock",
+  "wave_greet",
+  "laugh_comedy",
+  "operate_console",
 ];
+
+/**
+ * Mapeo diegético de Foley por acción 3D (20/20 cubiertas, costo $0.00).
+ * Usado por `audioStorytelling.mjs` -> `audio_timeline.json` -> `scripts/audio_engine.py`.
+ */
+export const ACTION_SFX_MAP = {
+  idle: [],
+  walk: ["footsteps"],
+  run: ["footsteps", "cloth_rush"],
+  jump: ["whoosh", "jump_land"],
+  sit: ["cloth_rush"],
+  lift_heavy: ["heavy_thud", "cloth_rush"],
+  throw_object: ["whoosh", "impact"],
+  build_chisel: ["chisel_strike", "stone_click"],
+  haul_rope: ["rope_haul", "gravel_slide"],
+  drive: ["servo_whir"],
+  fall: ["whoosh", "heavy_thud"],
+  fight_choreo: ["whoosh", "impact"],
+  point_explain: ["ui_pop"],
+  converse: [],
+  listen: [],
+  inspect_flashlight: ["relay_click", "footsteps"],
+  open_door: ["door_latch", "metal_door_creak"],
+  react_shock: ["sub_drop", "heartbeat"],
+  wave_greet: ["cloth_rush"],
+  laugh_comedy: ["ui_pop"],
+  operate_console: ["keyboard", "scanner_beep"],
+};
 
 /**
  * Offsets y rotaciones validadas por prop para el `handSocket` real en el extremo del antebrazo.
@@ -101,6 +133,42 @@ export const HAND_SOCKET_CONFIG = {
     position: [-0.04, 0.02, 0.18],
     rotation: [-0.45, 0.0, 0.0],
     headClearanceMin: 0.42,
+  },
+  wrench: {
+    side: "right",
+    position: [0.0, 0.02, 0.16],
+    rotation: [1.1, 0.0, 0.0],
+    headClearanceMin: 0.45,
+  },
+  frying_pan: {
+    side: "right",
+    position: [0.02, -0.02, 0.2],
+    rotation: [0.15, 0.0, 0.0],
+    headClearanceMin: 0.48,
+  },
+  hologram_pad: {
+    side: "left",
+    position: [-0.04, 0.02, 0.2],
+    rotation: [-0.45, 0.18, 0.0],
+    headClearanceMin: 0.42,
+  },
+  blueprint_tube: {
+    side: "left",
+    position: [0.06, 0.02, 0.16],
+    rotation: [0.4, 0.2, -0.2],
+    headClearanceMin: 0.44,
+  },
+  coffee_mug: {
+    side: "right",
+    position: [0.0, 0.0, 0.12],
+    rotation: [0.0, 0.0, 0.0],
+    headClearanceMin: 0.4,
+  },
+  lantern: {
+    side: "right",
+    position: [0.0, -0.06, 0.16],
+    rotation: [0.08, 0.0, 0.0],
+    headClearanceMin: 0.48,
   },
   torch: {
     side: "right",
@@ -524,17 +592,54 @@ export function evaluateAction3D({
       break;
     }
 
+    case "listen": {
+      // Postura relajada de escucha: brazos abajo/flexionados, peso asimétrico y suave asentimiento
+      const nod = Math.sin(tt * 2.2) * 0.055;
+      torsoTwistY = 0.08 + Math.sin(tt * 0.9) * 0.04;
+      torsoLeanX = 0.02;
+      leftHipX = -0.05;
+      rightHipX = 0.06;
+      leftShoulderX = -0.06;
+      leftShoulderZ = 0.25;
+      leftElbowX = -0.34;
+      rightShoulderX = -0.1;
+      rightShoulderZ = -0.25;
+      rightElbowX = -0.38;
+      headPitchX = nod;
+      headYawY = Math.sin(tt * 1.1) * 0.08;
+      headRollZ = 0.035;
+      break;
+    }
+
     case "converse": {
+      if (!isSpeaking) {
+        // Quien escucha en diálogo NO estira brazos rígidos al frente: postura relajada de escucha
+        const nod = Math.sin(tt * 2.2) * 0.055;
+        torsoTwistY = 0.08 + Math.sin(tt * 0.9) * 0.04;
+        torsoLeanX = 0.02;
+        leftHipX = -0.05;
+        rightHipX = 0.06;
+        leftShoulderX = -0.06;
+        leftShoulderZ = 0.25;
+        leftElbowX = -0.34;
+        rightShoulderX = -0.1;
+        rightShoulderZ = -0.25;
+        rightElbowX = -0.38;
+        headPitchX = nod;
+        headYawY = Math.sin(tt * 1.1) * 0.08;
+        headRollZ = 0.035;
+        break;
+      }
       const talk = Math.sin(tt * 5.0);
       torsoTwistY = Math.sin(tt * 1.4) * 0.14;
       torsoLeanX = 0.04;
-      leftShoulderX = -0.5 + talk * 0.22;
-      leftShoulderZ = 0.36;
-      leftElbowX = -0.78;
-      rightShoulderX = -0.42 - talk * 0.2;
-      rightShoulderZ = -0.36;
-      rightElbowX = -0.74;
-      headPitchX = isSpeaking ? Math.sin(tt * 7.0) * 0.06 : Math.sin(tt * 2.2) * 0.04;
+      leftShoulderX = -0.38 + talk * 0.16;
+      leftShoulderZ = 0.3;
+      leftElbowX = -0.62;
+      rightShoulderX = -0.34 - talk * 0.16;
+      rightShoulderZ = -0.3;
+      rightElbowX = -0.58;
+      headPitchX = Math.sin(tt * 7.0) * 0.06;
       headYawY = Math.sin(tt * 1.5) * 0.1;
       break;
     }
@@ -593,6 +698,53 @@ export function evaluateAction3D({
       break;
     }
 
+    case "wave_greet": {
+      const wave = Math.sin(tt * 9.0);
+      torsoLeanX = -0.04;
+      torsoTwistY = 0.08;
+      rightShoulderZ = -1.68 + wave * 0.16;
+      rightShoulderX = -0.62;
+      rightElbowX = -0.78 + wave * 0.28;
+      leftShoulderZ = 0.28;
+      leftElbowX = -0.28;
+      headRollZ = 0.07;
+      headPitchX = -0.04;
+      effectPulse = 0.55 + Math.abs(wave) * 0.35;
+      break;
+    }
+
+    case "laugh_comedy": {
+      const bounce = Math.sin(tt * 12.5);
+      hipY = Math.abs(bounce) * 0.07;
+      torsoLeanX = -0.18 + bounce * 0.07;
+      torsoTwistY = Math.sin(tt * 4.2) * 0.12;
+      headPitchX = -0.18 + bounce * 0.08;
+      leftShoulderX = -0.65 + bounce * 0.08;
+      leftShoulderZ = 0.36;
+      leftElbowX = -0.95;
+      rightShoulderX = -0.65 - bounce * 0.08;
+      rightShoulderZ = -0.36;
+      rightElbowX = -0.95;
+      effectPulse = 0.65 + Math.abs(bounce) * 0.35;
+      break;
+    }
+
+    case "operate_console": {
+      const tapL = Math.sin(tt * 11.2);
+      const tapR = Math.cos(tt * 10.1);
+      torsoLeanX = 0.12;
+      headPitchX = 0.16;
+      headYawY = Math.sin(tt * 1.9) * 0.14;
+      leftShoulderX = -0.88 + tapL * 0.07;
+      leftShoulderZ = 0.3;
+      leftElbowX = -0.76 + tapL * 0.14;
+      rightShoulderX = -0.88 + tapR * 0.07;
+      rightShoulderZ = -0.3;
+      rightElbowX = -0.76 + tapR * 0.14;
+      effectPulse = 0.5 + Math.abs(tapL) * 0.4;
+      break;
+    }
+
     case "idle":
     default: {
       const breath = Math.sin(tt * 2.3);
@@ -624,6 +776,29 @@ export function evaluateAction3D({
     side: "right",
   });
 
+  // Gestos de manos y cinemática de pies (foot planting v7.0)
+  let handGestureL = "open";
+  let handGestureR = "open";
+  if (name === "point_explain") handGestureR = "point";
+  else if (name === "wave_greet") handGestureR = "wave";
+  else if (name === "build_chisel" || name === "haul_rope" || name === "lift_heavy" || name === "open_door" || name === "inspect_flashlight" || name === "drive") {
+    handGestureL = "grip";
+    handGestureR = "grip";
+  } else if (name === "fight_choreo") {
+    handGestureL = "fist";
+    handGestureR = "fist";
+  } else if (name === "operate_console") {
+    handGestureL = "point";
+    handGestureR = "point";
+  }
+
+  const isStride = name === "walk" || name === "run" || name === "haul_rope";
+  const footCyc = tt * (name === "run" ? 10.6 : name === "haul_rope" ? 4.4 : 5.8);
+  const footLiftL = isStride ? Math.max(0, Math.sin(footCyc)) * (name === "run" ? 0.18 : 0.09) : 0;
+  const footLiftR = isStride ? Math.max(0, -Math.sin(footCyc)) * (name === "run" ? 0.18 : 0.09) : 0;
+  const anklePitchL = isStride ? -Math.sin(footCyc) * 0.22 : 0;
+  const anklePitchR = isStride ? Math.sin(footCyc) * 0.22 : 0;
+
   return {
     action: name,
     phase,
@@ -646,5 +821,11 @@ export function evaluateAction3D({
     propSwing: Number(propSwing.toFixed(4)),
     effectPulse: Number(effectPulse.toFixed(4)),
     walkStrideOffset: Number(walkStrideOffset.toFixed(4)),
+    handGestureL,
+    handGestureR,
+    footLiftL: Number(footLiftL.toFixed(4)),
+    footLiftR: Number(footLiftR.toFixed(4)),
+    anklePitchL: Number(anklePitchL.toFixed(4)),
+    anklePitchR: Number(anklePitchR.toFixed(4)),
   };
 }
