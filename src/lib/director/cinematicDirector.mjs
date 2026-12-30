@@ -142,6 +142,8 @@ export function buildCinematicPackage5(params) {
  *   actorCount?: number,
  *   prevScene?: Record<string, any> | null,
  *   hasHeroProp?: boolean,
+ *   narrativeRole?: string,
+ *   hookStrategy?: string,
  * }} input
  */
 export function chooseCinematicFraming7({
@@ -152,6 +154,8 @@ export function chooseCinematicFraming7({
   actorCount = 1,
   prevScene = null,
   hasHeroProp = false,
+  narrativeRole = "",
+  hookStrategy = "",
 }) {
   const txt = String(beatText || "").toLowerCase();
   const g = String(genre || "ciencia").toLowerCase();
@@ -180,10 +184,37 @@ export function chooseCinematicFraming7({
     cam = "rack_focus";
     dof = true;
   } else if (isHook) {
-    shot = "low_angle";
-    cam = isTension ? "dolly_zoom" : "arc_low";
+    if (hookStrategy === "mystery_hook") {
+      shot = "closeup";
+      cam = "rack_focus";
+      lighting = "noir_rim";
+    } else if (hookStrategy === "action_hook") {
+      shot = "medium";
+      cam = "whip_pan";
+    } else if (hookStrategy === "emotional_hook") {
+      shot = "closeup";
+      cam = "push_in_lento";
+      lighting = "golden_hour";
+    } else if (hookStrategy === "contradiction_hook") {
+      shot = "closeup";
+      cam = "rack_focus";
+      lighting = "dramatic";
+    } else if (hookStrategy === "curiosity_hook") {
+      shot = "closeup";
+      cam = "zoom_in";
+    } else if (hookStrategy === "shock_hook") {
+      shot = "low_angle";
+      cam = "dolly_zoom";
+      lighting = "alert";
+    } else if (hookStrategy === "outcome_hook") {
+      shot = "low_angle";
+      cam = "arc_low";
+    } else {
+      shot = "low_angle";
+      cam = isTension ? "dolly_zoom" : "arc_low";
+    }
     dof = true;
-  } else if (isEnding) {
+  } else if (isEnding || narrativeRole === "payoff_resolution") {
     shot = isQuestion ? "closeup" : "wide";
     cam = isQuestion ? "dolly_in" : "crane_up";
   } else if (isClimax) {
@@ -245,11 +276,13 @@ export function chooseCinematicFraming7({
           : "noir_cinematic"
         : g === "historia"
           ? "historical_3d"
-          : g === "scifi" || g === "ciencia_ficcion" || g === "tecnologia"
-            ? "motion_graphics"
-            : "3d_cartoon";
+          : g === "emocional"
+            ? "3d_cartoon"
+            : g === "scifi" || g === "ciencia_ficcion" || g === "tecnologia"
+              ? "motion_graphics"
+              : "3d_cartoon";
 
-  const numMatch = txt.match(/(\d[\d.,]*\s*(?:toneladas|ton|años|km\/h|km|metros|m|kg|veces|%|segundos|horas|obreros|días|dias)?)/i);
+  const numMatch = txt.match(/(\d[\d.,]*(?:\s*(?:toneladas|ton|años|anos|meses|millones|mil|grados|km\/h|km|metros|kg|veces|%|segundos|horas|obreros|días|dias|m))?(?=\s|$|[.,;:!?]))/i);
   const kinetic_overlay = numMatch
     ? {
         counter: { value: numMatch[1].trim().toUpperCase(), accent: render_mode === "comic_3d" ? "#FACC15" : "#38BDF8" },

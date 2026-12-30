@@ -424,7 +424,11 @@ export type ActionName3D =
   | "react_shock"
   | "wave_greet"
   | "laugh_comedy"
-  | "operate_console";
+  | "operate_console"
+  | "react_fear"
+  | "discover_eureka"
+  | "duck_explosion"
+  | "heartfelt_gesture";
 
 export type SceneActionSpec = {
   actorId: string;
@@ -644,7 +648,19 @@ export type PropType =
   | "mapa"
   | "tierra"
   | "cerebro"
-  | "wombat_cubos";
+  | "wombat_cubos"
+  | "silla"
+  | "pinguino_general"
+  | "soldados_fila"
+  | "raton_madera"
+  | "pc_antigua"
+  | "luna_cuerda"
+  | "una_gigante"
+  | "refri_liga"
+  | "brazos_enredados"
+  | "hueso_hioides"
+  | "sombra_trastes"
+  | "nube_sin_sombra";
 
 export type SceneProp = {
   id: PropType;
@@ -860,6 +876,44 @@ export type EnvironmentAnimationConfig = {
   wind_strength?: number;
 };
 
+export type SceneMode =
+  | "subject_demo_3d"
+  | "diagram_3d"
+  | "character_story_3d";
+
+export type VisualSubjectSpec = {
+  kind:
+    | "cat_righting_3d"
+    | "airplane_globe_3d"
+    | "microchip_wafer_3d"
+    | "planet_orbit_3d"
+    | "mechanical_system_3d"
+    | "molecule_atom_3d";
+  mode: SceneMode;
+  phase: string;
+  primarySubject: string;
+  slowMotion?: boolean;
+  angleDeg?: number;
+  showArrows?: boolean;
+  showGrid?: boolean;
+  accentColor?: string;
+  secondaryColor?: string;
+  annotationLabel?: string;
+};
+
+export type RetentionMetaSpec = {
+  hookStrategy?: string;
+  isHookWindow?: boolean;
+  narrativeRole?: string;
+  tensionLevel?: number;
+  openLoopState?: string;
+  patternInterrupt?: string | null;
+  visualPayoff?: boolean;
+  isDelayedReveal?: boolean;
+  informationGain?: number;
+  emotionalIntent?: string;
+};
+
 export type SceneRecord = {
   id?: string;
   project_id?: string;
@@ -922,6 +976,10 @@ export type SceneRecord = {
   } | null;
   scene_actions?: SceneActionSpec[];
   interactive_props_3d?: InteractiveProp3DSpec[];
+  retention_meta?: RetentionMetaSpec | null;
+  scene_mode?: SceneMode;
+  visual_subject_spec?: VisualSubjectSpec | null;
+  music_breath_before_ms?: number;
 };
 
 export type ProjectMetadata = {

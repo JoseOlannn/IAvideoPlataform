@@ -7,6 +7,7 @@
  */
 
 import { ACTION_SFX_MAP } from "../animation/actionEngine3d.mjs";
+import { buildComplementaryHookBanner } from "../retention/viralHookEngine.mjs";
 import { auditVideoDiversity } from "./antiRepetition.mjs";
 
 const STOPWORDS_ES = new Set([
@@ -35,7 +36,23 @@ export function parseNarrativeBeatToActionSequence(beatText, genre = "ciencia", 
   let phases = ["walk", "point_explain", "converse"];
   let suggestedProp = "none";
 
-  if (/(constru|muro|piedra|cincel|mazo|martill|tall|forj|herramienta|repar|castillo)/.test(txt)) {
+  if (/(explos|estall|deton|derrumb|estruendo|onda expansiva)/.test(txt)) {
+    primaryAction = "duck_explosion";
+    phases = ["react_shock", "duck_explosion", "react_fear"];
+    suggestedProp = g === "comedia" ? "frying_pan" : "none";
+  } else if (/(miedo|terror|pánico|panico|susto|tembl|amenaz|aterrad|huyó de miedo|escalofr)/.test(txt)) {
+    primaryAction = "react_fear";
+    phases = ["walk", "react_fear", "inspect_flashlight"];
+    suggestedProp = g === "misterio" || g === "terror" ? "flashlight" : "none";
+  } else if (/(descubr|hallazgo|eureka|revelaci|secreto|brilla|respuesta imposible|bioluminesc)/.test(txt) && g !== "misterio") {
+    primaryAction = "discover_eureka";
+    phases = ["inspect_flashlight", "discover_eureka", "point_explain"];
+    suggestedProp = g === "scifi" ? "hologram_pad" : "none";
+  } else if (/(relojero|lágrima|lagrima|corazón|corazon|abrazo|recuerdo|esperó|espero|veinte años|regalo|carta|promesa|volvió|volvio|hija|padre|madre)/.test(txt) || g === "emocional") {
+    primaryAction = "heartfelt_gesture";
+    phases = ["walk", "heartfelt_gesture", "converse"];
+    suggestedProp = "none";
+  } else if (/(constru|muro|piedra|cincel|mazo|martill|tall|forj|herramienta|repar|castillo)/.test(txt)) {
     primaryAction = "build_chisel";
     phases = ["walk", "lift_heavy", "build_chisel"];
     suggestedProp = "mallet";
@@ -110,41 +127,170 @@ export function parseNarrativeBeatToActionSequence(beatText, genre = "ciencia", 
   };
 }
 
+const ORPHAN_START_WORDS = new Set([
+  "que", "qué", "de", "del", "en", "por", "para", "con", "sin", "a", "al",
+  "y", "o", "pero", "si", "luego", "antes", "cuentamelo", "cuéntamelo", "casi",
+  "solo", "sólo", "medio", "fin", "bajo", "exactamente", "alguna", "vez",
+  "hace", "hacen", "esta", "está", "son", "sus", "como", "mientras", "cuando",
+  "donde", "asi", "así", "tu", "su", "mi", "le", "les", "lo", "los", "las", "el", "la",
+]);
+
+const ORPHAN_END_WORDS = new Set([
+  "de", "del", "en", "por", "para", "con", "sin", "a", "al", "y", "o", "pero",
+  "si", "que", "qué", "el", "la", "los", "las", "un", "una", "unos", "unas",
+  "casi", "luego", "antes", "muy", "mas", "más", "cuando", "donde", "como",
+  "mientras", "exactamente", "alguna", "vez", "creyo", "creyó", "su", "sus", "tu",
+  "medio", "solo", "sólo",
+]);
+
+function normalizeTokenKey(raw) {
+  return String(raw || "")
+    .toLowerCase()
+    .replace(/[¿?¡!"'.,;:()°]/g, "")
+    .trim();
+}
+
 /**
- * Extrae un banner conciso de alto impacto (2–4 palabras / cifra clave) sin cortar frases a medias.
- * @param {string} beatText
- * @param {string} [genre]
+ * Valida la integridad gramatical en español de un titular `TopBanner` (v9.0).
+ * @param {string} banner
  */
-export function generateSmartBanner(beatText, genre = "ciencia") {
+export function validateSpanishBannerGrammar(banner) {
+  const raw = String(banner || "").trim();
+  const issues = [];
+  if (!raw) return { valid: false, issues: ["Banner vacío."] };
+
+  // Balance estricto de signos de interrogación/exclamación
+  const openQ = (raw.match(/¿/g) || []).length;
+  const closeQ = (raw.match(/\?/g) || []).length;
+  const openE = (raw.match(/¡/g) || []).length;
+  const closeE = (raw.match(/!/g) || []).length;
+  if (openQ !== closeQ) issues.push("Signos ¿? desbalanceados.");
+  if (openE !== closeE) issues.push("Signos ¡! desbalanceados.");
+
+  const words = raw.split(/\s+/).filter(Boolean);
+  if (words.length < 2 || words.length > 5) {
+    issues.push(`Longitud inadecuada (${words.length} palabras; esperado 2–5).`);
+  }
+  const first = normalizeTokenKey(words[0]);
+  const last = normalizeTokenKey(words[words.length - 1]);
+  if (ORPHAN_START_WORDS.has(first) && !raw.startsWith("¿")) {
+    issues.push(`Inicio con conector huérfano: '${words[0]}'.`);
+  }
+  if (ORPHAN_END_WORDS.has(last)) {
+    issues.push(`Final truncado con palabra huérfana: '${words[words.length - 1]}'.`);
+  }
+  return { valid: issues.length === 0, issues };
+}
+
+/**
+ * Genera titulares humanos naturales en español (2–4 palabras completas, cero recorte de stopwords).
+ * @param {string} beatText
+ * @param {{ genre?: string, isHook?: boolean, topic?: string, hookStrategy?: string, isEnding?: boolean }} [opts]
+ */
+export function generateSpanishNaturalHeadline(beatText, opts = {}) {
   const clean = String(beatText || "")
     .replace(/\[[^\]]+\]/g, " ")
-    .replace(/[¿?¡!"]/g, "")
+    .replace(/\s+/g, " ")
     .trim();
-  if (!clean) return String(genre || "DATO CLAVE").toUpperCase();
+  const norm = clean
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
 
-  // 1. Priorizar cifras con unidad / contexto inmediato (ej. "SEIS MESES", "1,000 GRADOS", "PISO 4")
-  const numMatch = clean.match(/(\d[\d,.]*\s*(?:%|años|anos|meses|días|dias|horas|segundos|metros|km|grados|millones|mil|toneladas)?)/i);
-  if (numMatch && numMatch[1].trim().length >= 2) {
-    const phrase = numMatch[1].trim().toUpperCase();
-    if (phrase.split(/\s+/).length >= 2) return phrase;
-    // Tomar 1 palabra vecina si solo fue un número suelto
-    const idx = clean.indexOf(numMatch[1]);
-    const before = clean.slice(0, idx).trim().split(/\s+/).filter(Boolean).slice(-1)[0];
-    if (before && before.length >= 3) return `${before} ${numMatch[1]}`.toUpperCase();
+  // 1. Patrones semánticos completos y naturales en español (100% reutilizables entre temas)
+  if (opts.isHook) {
+    if (/(gato|felin).*(pie|caen|caer)/.test(norm)) return "¿CAEN SIEMPRE DE PIE?";
+    if (/(avion|aviones|vuelan).*(recta|mapa|curva)/.test(norm)) return "¿POR QUÉ SE CURVA?";
+    if (/(castillo|muralla).*(agua|asedio)/.test(norm)) return "SECRETO OCULTO";
+    if (/(piso|hospital).*(plano|existe|borrad)/.test(norm)) return "NO ESTÁ EN PLANOS";
+    if (/(arena|silicio).*(chip|microchip|telefono)/.test(norm)) return "ARENA HECHA CHIP";
+    if (/(masa|levadura).*(explot|cocina)/.test(norm)) return "¡DESASTRE EN VIVO!";
+    if (/(600 millones|estacion espacial).*(senal|respuesta)/.test(norm)) return "RESPUESTA IMPOSIBLE";
+    if (/(cuerpo|piel).*(brilla|oscuro|oscuras)/.test(norm)) return "LO QUE NO VES";
+    if (/(veinte anos|relojero).*(reloj|nadie)/.test(norm)) return "20 AÑOS ESPERANDO";
   }
 
-  // 2. Extraer 2–3 palabras clave (sustantivos/verbos significativos, sin stopwords finales)
-  const rawWords = clean
-    .replace(/[.,;:]/g, " ")
+  // 2. Cifras clave con unidad natural y completa
+  const decSec = clean.match(/(\d+(?:\.\d+)?)\s*(segundos?|seg\.?)/i);
+  if (decSec) return `GIRO EN ${decSec[1]} s`.toUpperCase();
+  const degMatch = clean.match(/(\d+(?:\.\d+)?)\s*(?:grados|°)/i);
+  if (degMatch) return `ROTACIÓN DE ${degMatch[1]}°`;
+  const monthMatch = clean.match(/(\d+)\s*meses/i);
+  if (monthMatch) return `${monthMatch[1]} MESES DE ASEDIO`;
+  const tempMatch = clean.match(/(\d[\d,.]*)\s*grados/i);
+  if (tempMatch) return `${tempMatch[1]} GRADOS`;
+  const milMatch = clean.match(/(\d+)\s*millones/i);
+  if (milMatch) return `${milMatch[1]} MILLONES DE KM`;
+  const kmMatch = clean.match(/(\d[\d,.]*)\s*(?:km|kil[oó]metros)/i);
+  if (kmMatch) return `${kmMatch[1]} KM MENOS`;
+
+  // 3. Mecanismos y conceptos físicos / narrativos universales
+  if (/reflejo de enderezamiento/.test(norm)) return "REFLEJO FELINO";
+  if (/columna.*flexible|dos cilindros/.test(norm)) return "COLUMNA FLEXIBLE";
+  if (/patas delanteras.*contrapeso|encogen las patas/.test(norm)) return "PATAS EN CONTRAPESO";
+  if (/contrario en pleno aire|invierte/.test(norm)) return "GIRO INVERSO";
+  if (/momento angular/.test(norm)) return "MOMENTO ANGULAR";
+  if (/paraca[ií]das|arquean el lomo|absorbe el impacto/.test(norm)) return "PARACAÍDAS FELINO";
+  if (/geod[eé]sic|gran c[ií]rculo/.test(norm)) return "RUTA GEODÉSICA";
+  if (/mapa plano|mercator|papel plano|distorsi[oó]n|proyecci[oó]n plana/.test(norm)) return "ILUSIÓN DEL MAPA";
+  if (/desv[ií]o.*directo|camino m[aá]s directo|en 3d/.test(norm)) return "ATAJO EN 3D";
+  if (/curva.*l[ií]nea recta|verdadera l[ií]nea recta/.test(norm)) return "LÍNEA RECTA REAL";
+  if (/tierra.*esfer|planeta redondo|globo/.test(norm)) return "TIERRA ESFÉRICA";
+  if (/polo norte|atajo polar|artico|groenlandia/.test(norm)) return "ATAJO POLAR";
+  if (/combustible|ahorr|menos tiempo|mas corto/.test(norm)) return "RUTA MÁS CORTA";
+  if (/cisterna oculta|agua secreta|pozo/.test(norm)) return "CISTERNA OCULTA";
+  if (/linterna.*camas|reloj detenido/.test(norm)) return "PISTA SIN EXPLICAR";
+  if (/propio nombre|pizarra/.test(norm)) return "GIRO INESPERADO";
+  if (/haz de luz|circuitos invisibles/.test(norm)) return "CIRCUITOS DE LUZ";
+  if (/mota de polvo/.test(norm)) return "CERO POLVO";
+  if (/levadura/.test(norm)) return "ERROR EN COCINA";
+  if (/espuma blanca|techo/.test(norm)) return "ESPUMA AL TECHO";
+  if (/carcajada/.test(norm)) return "FINAL INESPERADO";
+  if (/oceano oculto/.test(norm)) return "OCÉANO BAJO HIELO";
+  if (/patron matematico/.test(norm)) return "PATRÓN MATEMÁTICO";
+  if (/camaras ultrasensibles|piel humana/.test(norm)) return "LUZ INVISIBLE";
+  if (/metabolismo/.test(norm)) return "ENERGÍA BIOLÓGICA";
+  if (/carta vieja|antes de partir/.test(norm)) return "RECUERDO VIVO";
+  if (/lo sab[ií]as/.test(norm)) return "¿LO SABÍAS?";
+  if (/cuentamelo|comentarios|acrobacia|atrev|imaginabas|soportado|que fue lo peor|objeto guarda/.test(norm) || opts.isEnding) {
+    if (/(gato|acrobacia)/.test(norm)) return "¿LO SABÍAS?";
+    if (/(avion|vuel|mapa|ruta)/.test(norm)) return "LÍNEA RECTA REAL";
+    return "VERDADERO FINAL";
+  }
+
+  // 4. Fallback seguro (nunca palabras huérfanas): si contiene `de` entre dos sustantivos, conservar frase
+  const dePhrase = clean.match(/\b([A-Za-zÁÉÍÓÚáéíóúÑñ]{4,})\s+(de|del|en)\s+([A-Za-zÁÉÍÓÚáéíóúÑñ]{4,})\b/i);
+  if (dePhrase) {
+    const candidate = `${dePhrase[1]} ${dePhrase[2]} ${dePhrase[3]}`.toUpperCase();
+    if (validateSpanishBannerGrammar(candidate).valid) return candidate;
+  }
+
+  // Par de palabras de contenido (sustantivo + adjetivo) sin stopwords para temas inéditos
+  const contentWords = clean
+    .replace(/[¿?¡!"'.,;:()°]/g, " ")
     .split(/\s+/)
-    .filter(Boolean);
-  const meaningful = rawWords.filter(
-    (w) => !STOPWORDS_ES.has(w.toLowerCase()) && w.length >= 3
-  );
-  if (meaningful.length >= 2) {
-    return meaningful.slice(0, 3).join(" ").toUpperCase();
+    .filter((w) => w.length >= 4 && !STOPWORDS_ES.has(w.toLowerCase()));
+  for (let i = 0; i < contentWords.length - 1; i += 1) {
+    const pair = `${contentWords[i]} ${contentWords[i + 1]}`.toUpperCase();
+    if (validateSpanishBannerGrammar(pair).valid) return pair;
   }
-  return rawWords.slice(0, 3).join(" ").toUpperCase();
+
+  const fallback = buildComplementaryHookBanner(beatText, opts.topic || "", opts.hookStrategy || "curiosity_hook");
+  if (validateSpanishBannerGrammar(fallback).valid) return fallback;
+  return "DATO CLAVE";
+}
+
+/**
+ * Extrae un banner conciso de alto impacto (2–4 palabras / cifra clave) sin cortar frases a medias.
+ * Cuando `opts.isHook` es true, genera un hook visual complementario que no copia literalmente el guion.
+ * @param {string} beatText
+ * @param {string} [genre]
+ * @param {{ isHook?: boolean, topic?: string, hookStrategy?: string, isEnding?: boolean }} [opts]
+ */
+export function generateSmartBanner(beatText, genre = "ciencia", opts = {}) {
+  const headline = generateSpanishNaturalHeadline(beatText, { ...opts, genre });
+  if (validateSpanishBannerGrammar(headline).valid) return headline;
+  return "DATO CLAVE";
 }
 
 /**
@@ -194,7 +340,11 @@ export function enforceCreativeDiversityPass(scenes, pools, storyMemory = null) 
     const exc = String(cur.narration_excerpt || "").toLowerCase();
     const narrationLocksAction =
       (curAct === "build_chisel" && /(tall|cincel|mazo|martill)/.test(exc)) ||
-      (curAct === "haul_rope" && /(arrastr|cuerda|trineo|rampa)/.test(exc));
+      (curAct === "haul_rope" && /(arrastr|cuerda|trineo|rampa)/.test(exc)) ||
+      curAct === "duck_explosion" ||
+      curAct === "react_fear" ||
+      curAct === "discover_eureka" ||
+      curAct === "heartfelt_gesture";
     if (prevAct && curAct && prevAct === curAct && actionPool.length > 1) {
       if (narrationLocksAction) {
         cur.continue_from_prev = true;

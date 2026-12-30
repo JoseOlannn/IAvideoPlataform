@@ -37,11 +37,33 @@ export const KineticStageOverlay: React.FC<KineticStageOverlayProps> = ({
   const showImpactBurst =
     Boolean(ko?.impact_burst) && sceneFrame >= 0 && sceneFrame <= 8;
 
-  const autoCounter =
+  const rawCounter =
     ko?.counter ??
     (scene.callout_text ? parseCounterFromText(scene.callout_text) : null);
 
-  if (!showSpeedLines && !showImpactBurst && !autoCounter && !ko?.pip_badge) {
+  // 9.0 — Deduplicación estricta HUD: si TopBanner ya muestra la misma cifra o texto clave,
+  // no repetir contador ni mostrar valores intermedios contradictorios (ej. 0.2 vs 0.3 s).
+  const bannerNorm = String(scene.banner_text || "").toUpperCase();
+  const counterDigits = rawCounter?.value.match(/\d+(?:[.,]\d+)?/g) || [];
+  const counterDuplicatesBanner =
+    Boolean(rawCounter) &&
+    bannerNorm.length > 0 &&
+    (counterDigits.some((d) => bannerNorm.includes(d)) ||
+      bannerNorm.includes(String(rawCounter?.value || "").toUpperCase()));
+  const autoCounter = counterDuplicatesBanner ? null : rawCounter;
+
+  const pipBadge =
+    ko?.pip_badge && !bannerNorm.includes(String(ko.pip_badge.title || "").toUpperCase())
+      ? ko.pip_badge
+      : scene.visual_subject_spec?.annotationLabel &&
+          !bannerNorm.includes(scene.visual_subject_spec.annotationLabel.toUpperCase())
+        ? {
+            title: scene.visual_subject_spec.annotationLabel,
+            subtitle: scene.visual_subject_spec.slowMotion ? "CÁMARA LENTA" : undefined,
+          }
+        : null;
+
+  if (!showSpeedLines && !showImpactBurst && !autoCounter && !pipBadge) {
     return null;
   }
 
@@ -56,17 +78,15 @@ export const KineticStageOverlay: React.FC<KineticStageOverlayProps> = ({
     extrapolateRight: "clamp",
   });
 
+  // 9.0 — Cero valores falsos intermedios en decimales o cifras < 10 (ej. nunca mostrar 0.2 para 0.3)
   const animatedCounterValue = autoCounter
     ? autoCounter.value.replace(/^([\d.,]+)/, (rawNum) => {
         const clean = rawNum.replace(/,/g, "");
         const target = Number.parseFloat(clean);
         if (!Number.isFinite(target)) return rawNum;
-        const hasDecimal = clean.includes(".");
-        const current = target * (0.72 + 0.28 * countProg);
-        const formatted = hasDecimal
-          ? current.toFixed(1)
-          : Math.round(current).toLocaleString("en-US");
-        return formatted;
+        if (clean.includes(".") || target < 10) return rawNum;
+        const current = target * (0.78 + 0.22 * countProg);
+        return Math.round(current).toLocaleString("en-US");
       })
     : null;
 
@@ -178,8 +198,8 @@ export const KineticStageOverlay: React.FC<KineticStageOverlayProps> = ({
         </div>
       ) : null}
 
-      {/* Badge / PiP informativo opcional en esquina superior izquierda segura */}
-      {ko?.pip_badge ? (
+      {/* Badge / PiP informativo complementario en esquina superior izquierda segura */}
+      {pipBadge ? (
         <div
           style={{
             position: "absolute",
@@ -202,19 +222,18 @@ export const KineticStageOverlay: React.FC<KineticStageOverlayProps> = ({
               textTransform: "uppercase",
             }}
           >
-            {ko.pip_badge.icon ? `${ko.pip_badge.icon} ` : ""}
-            {ko.pip_badge.title}
+            {pipBadge.title}
           </div>
-          {ko.pip_badge.subtitle ? (
+          {pipBadge.subtitle ? (
             <div
               style={{
                 fontFamily: "Inter, system-ui, sans-serif",
                 fontWeight: 600,
                 fontSize: 18,
-                color: "#93C5FD",
+                color: "#FACC15",
               }}
             >
-              {ko.pip_badge.subtitle}
+              {pipBadge.subtitle}
             </div>
           ) : null}
         </div>

@@ -49,6 +49,8 @@ MUSIC_GENRES: tuple[str, ...] = (
     "educacion",
     "comedia",
     "scifi",
+    "curiosidades",
+    "emocional",
 )
 
 MOOD_ALIASES: dict[str, str] = {
@@ -100,6 +102,10 @@ MOOD_ALIASES: dict[str, str] = {
     "ciencia_ficcion": "scifi",
     "futurista": "scifi",
     "espacio": "scifi",
+    "curiosidades": "curiosidades",
+    "curiosity": "curiosidades",
+    "emocional": "emocional",
+    "drama": "emocional",
 }
 
 SFX_CATEGORIES: dict[str, list[str]] = {

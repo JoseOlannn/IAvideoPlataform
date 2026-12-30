@@ -77,6 +77,28 @@ const GENRE_PROFILES = {
     outfit: "casual",
     outfitColor: "#1D4ED8",
   },
+  curiosidades: {
+    audience: "curiosos-viral-14-38",
+    artDirection: "diorama_3d_cartoon",
+    visualStyle: "3d-animation",
+    subtitleStyle: "viral_yellow",
+    ambientBed: "laboratorio",
+    avgSceneSec: 2.8,
+    stages3d: ["stage3d_lab_tech", "stage3d_studio", "stage3d_world_room"],
+    outfit: "casual",
+    outfitColor: "#F59E0B",
+  },
+  emocional: {
+    audience: "storytelling-emocional-18-50",
+    artDirection: "diorama_3d_cartoon",
+    visualStyle: "storytime-cartoon",
+    subtitleStyle: "clean_storytelling",
+    ambientBed: "ciudad",
+    avgSceneSec: 3.1,
+    stages3d: ["stage3d_world_house", "stage3d_world_room", "stage3d_world_street"],
+    outfit: "casual",
+    outfitColor: "#78350F",
+  },
 };
 
 /**
@@ -110,6 +132,7 @@ function detectGenre(topic, hint = "") {
  *   emotionArc?: string[],
  *   preferredOpening?: string,
  *   preferredEnding?: string,
+ *   hookStrategy?: string,
  *   ambientBed?: string,
  *   audioMemory?: import("../audiovisual/audioMemory.mjs").AudioMemory | null,
  *   env?: Record<string, string | undefined>,
@@ -131,6 +154,7 @@ export function directVideoProduction(params) {
     genre,
     topic,
     preferredOpening: params.preferredOpening,
+    hookStrategy: params.hookStrategy,
     memory: params.audioMemory || null,
   });
   const voicePlan = planVoicePerformance({

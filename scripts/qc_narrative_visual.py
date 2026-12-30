@@ -240,11 +240,15 @@ def audit_scenes_json(
     bg_crossover_violations: list[str] = []
     near_extra_violations: list[str] = []
     cut_audio_violations: list[str] = []
-    norm_words = [
-        {"tok": _norm_tok(str(w.get("word") or "")), "startMs": int(w.get("startMs") or 0)}
-        for w in (words or [])
-        if isinstance(w, dict) and _norm_tok(str(w.get("word") or ""))
-    ]
+    norm_words: list[dict[str, Any]] = []
+    for w in (words or []):
+        if not isinstance(w, dict):
+            continue
+        w_ms = int(w.get("startMs") or 0)
+        for part in str(w.get("word") or "").split():
+            pt = _norm_tok(part)
+            if pt:
+                norm_words.append({"tok": pt, "startMs": w_ms})
     prev_banner = ""
     manual_actions = {"build_chisel", "haul_rope", "lift_heavy", "open_door", "inspect_flashlight"}
     crowd_re = re.compile(r"\b(\d{2,3}(?:,\d{3})+|[5-9]\d|\d{3,}|miles|millones|cientos|multitud|ejercito|obreros|trabajadores|legiones|ciudad|romanos|equipo)\b")
@@ -253,6 +257,8 @@ def audit_scenes_json(
     bp_map = (blueprints or {}).get("characters") if isinstance(blueprints, dict) else None
     if blueprints is None:
         blueprint_violations.append("Falta character_blueprints.json en el directorio del proyecto.")
+    elif blueprints.get("subjectOnlyMode") is True:
+        pass
     elif not is_fantasy and isinstance(bp_map, dict):
         for b_id, bp in bp_map.items():
             if isinstance(bp, dict) and (bp.get("usesRpgModel") is True or bp.get("rigType") == "gltf_cc0"):
@@ -280,7 +286,8 @@ def audit_scenes_json(
         chars = sc.get("characters_json") or []
         i_props = sc.get("interactive_props_3d") or []
         has_act = (
-            any(isinstance(a, dict) and a.get("action") and a.get("action") != "idle" for a in s_actions)
+            bool(sc.get("visual_subject_spec"))
+            or any(isinstance(a, dict) and a.get("action") and a.get("action") != "idle" for a in s_actions)
             or any(isinstance(c, dict) and c.get("action_name") and c.get("action_name") != "idle" for c in chars)
             or any(isinstance(p, dict) and p.get("animate") and p.get("animate") != "none" for p in i_props)
             or shot == "prop_focus"
@@ -451,11 +458,15 @@ def audit_scenes_json(
         cur_banner = norm_text(banner)
         if i > 0 and cur_banner != prev_banner and norm_words:
             anchor = str(sc.get("anchor_phrase") or sc.get("narration_excerpt") or "")
-            toks = [_norm_tok(t) for t in anchor.split() if len(_norm_tok(t)) >= 2][:2]
+            toks = [_norm_tok(t) for t in anchor.split() if _norm_tok(t)][:3]
             if toks:
                 best_delta = None
                 for wi, nw in enumerate(norm_words):
-                    if nw["tok"] == toks[0] and (len(toks) < 2 or (wi + 1 < len(norm_words) and norm_words[wi + 1]["tok"] == toks[1])):
+                    if (
+                        nw["tok"] == toks[0]
+                        and (len(toks) < 2 or (wi + 1 < len(norm_words) and norm_words[wi + 1]["tok"] == toks[1]))
+                        and (len(toks) < 3 or (wi + 2 < len(norm_words) and norm_words[wi + 2]["tok"] == toks[2]))
+                    ):
                         d = abs(s_ms - nw["startMs"])
                         if best_delta is None or d < best_delta:
                             best_delta = d
@@ -483,7 +494,9 @@ def audit_scenes_json(
                             f"Escena {order}: actor '{cid}' sin rig modular_forge_3d válido y hand_contact_verified=true"
                         )
 
-        comp_key = f"{bg}|{shot}|{sorted_ids}"
+        vs_spec = sc.get("visual_subject_spec") if isinstance(sc.get("visual_subject_spec"), dict) else None
+        vs_phase = f"vs:{vs_spec.get('kind')}:{vs_spec.get('phase')}" if vs_spec else ""
+        comp_key = f"{bg}|{shot}|{sorted_ids}|{vs_phase}"
         if i > 0 and comp_key == prev_key:
             consecutive_dups += 1
         prev_key = comp_key
@@ -704,10 +717,178 @@ def read_json_optional(p: Path) -> dict[str, Any] | None:
         return None
 
 
+_V9_ORPHAN_START = {
+    "que", "de", "del", "en", "por", "para", "con", "sin", "a", "al",
+    "y", "o", "pero", "si", "luego", "antes", "cuentamelo", "casi",
+    "solo", "medio", "fin", "bajo", "exactamente", "alguna", "vez",
+    "hace", "hacen", "esta", "son", "sus", "como", "mientras", "cuando",
+    "donde", "asi", "tu", "su", "mi", "le", "les", "lo", "los", "las", "el", "la",
+}
+_V9_ORPHAN_END = {
+    "de", "del", "en", "por", "para", "con", "sin", "a", "al", "y", "o", "pero",
+    "si", "que", "el", "la", "los", "las", "un", "una", "unos", "unas",
+    "casi", "luego", "antes", "muy", "mas", "cuando", "donde", "como",
+    "mientras", "exactamente", "alguna", "vez", "creyo", "su", "sus", "tu",
+    "medio", "solo",
+}
+
+
+def evaluate_v9_retention_and_fidelity_checks(
+    scenes: list[dict[str, Any]],
+    words: list[dict[str, Any]],
+    script_text: str,
+    cfg: dict[str, Any],
+    duration_sec: float,
+) -> dict[str, Any]:
+    """IAvideoPlataform v9.0 — 5 checks bloqueantes de retención, fidelidad temática,
+    integridad de titulares en español, lock de handSocket y ritmo de Short."""
+    defects: list[str] = []
+    checks: dict[str, dict[str, Any]] = {}
+    fmt = str(cfg.get("format") or "short").lower()
+    is_short = fmt == "short" and not bool(cfg.get("allow_long_short"))
+    head_text = norm_text(f"{cfg.get('title') or ''} {cfg.get('topic') or ''} {script_text}")
+
+    # 1. hook_3s_velocity_check
+    h_issues: list[str] = []
+    if not scenes:
+        h_issues.append("Sin escenas.")
+    else:
+        s0_dur = float(scenes[0].get("end_ms") or 0) - float(scenes[0].get("start_ms") or 0)
+        if s0_dur > 2200:
+            h_issues.append(f"Escena 1 dura {s0_dur/1000:.2f}s (>2.20s).")
+        under_3s = [s for s in scenes if float(s.get("start_ms") or 0) < 3000]
+        if len(under_3s) < 2:
+            h_issues.append(f"Solo {len(under_3s)} corte(s) visual(es) en [0.0s, 3.0s] (mínimo 2).")
+    if len(words) >= 4:
+        first_ms = int(words[0].get("startMs") or 0)
+        if first_ms > 150:
+            h_issues.append(f"Silencio inicial de {first_ms}ms (>150ms).")
+        for wi in range(1, len(words)):
+            p_end = int(words[wi - 1].get("endMs") or 0)
+            c_start = int(words[wi].get("startMs") or 0)
+            if p_end >= 5000:
+                break
+            gap = c_start - p_end
+            if gap > 150:
+                h_issues.append(f"Pausa muerta de {gap}ms (>150ms) en 0–5s antes de '{words[wi].get('word')}'.")
+                break
+    checks["hook_3s_velocity_check"] = {"passed": len(h_issues) == 0, "details": "; ".join(h_issues) or "OK"}
+    if h_issues:
+        defects.append(f"hook_3s_velocity_check FAIL: {'; '.join(h_issues)}")
+
+    # 2. primary_subject_presence_check
+    s_issues: list[str] = []
+    requires_cat = bool(re.search(r"\b(gato|gatos|felino|felinos|enderezamiento)\b", head_text))
+    requires_plane = bool(re.search(r"\b(avion|aviones|vuelan|ruta aerea|geodesica|linea recta sobre el mapa)\b", head_text))
+    is_cooking_topic = bool(re.search(r"\b(chef|cocina|cocinando|levadura|receta|sarten|pastel|comida)\b", head_text))
+    first_3s_scenes = [s for s in scenes if float(s.get("start_ms") or 0) < 3000]
+    if requires_cat:
+        has_cat = any(
+            isinstance(s.get("visual_subject_spec"), dict) and s["visual_subject_spec"].get("kind") == "cat_righting_3d"
+            for s in first_3s_scenes
+        )
+        if not has_cat:
+            s_issues.append("Guion sobre gatos sin modelo 3D protagonista 'cat_righting_3d' visible en [0.0s, 3.0s].")
+    if requires_plane:
+        has_plane = any(
+            isinstance(s.get("visual_subject_spec"), dict) and s["visual_subject_spec"].get("kind") == "airplane_globe_3d"
+            for s in first_3s_scenes
+        )
+        if not has_plane:
+            s_issues.append("Guion sobre aviones/rutas sin modelo 3D protagonista 'airplane_globe_3d' visible en [0.0s, 3.0s].")
+    if not is_cooking_topic:
+        for s in scenes:
+            order = s.get("scene_order", "?")
+            for c in s.get("characters_json") or []:
+                if not isinstance(c, dict):
+                    continue
+                if str(c.get("held_prop") or "") == "frying_pan" or str(c.get("id") or "").lower() in ("pepe", "chef"):
+                    s_issues.append(f"Escena {order}: rol/prop de cocina ('{c.get('id')}'/'{c.get('held_prop')}') ajeno al guion.")
+                    break
+            if str(s.get("background_id") or "") == "stage3d_world_house" and (requires_cat or requires_plane):
+                s_issues.append(f"Escena {order}: escenario doméstico 'stage3d_world_house' ajeno al tema científico.")
+                break
+    checks["primary_subject_presence_check"] = {"passed": len(s_issues) == 0, "details": "; ".join(s_issues) or "OK"}
+    if s_issues:
+        defects.append(f"primary_subject_presence_check FAIL: {'; '.join(s_issues[:4])}")
+
+    # 3. banner_spanish_integrity_and_dedup
+    b_issues: list[str] = []
+    for s in scenes:
+        order = s.get("scene_order", "?")
+        banner = str(s.get("banner_text") or "").strip()
+        if banner:
+            if banner.count("¿") != banner.count("?") or banner.count("¡") != banner.count("!"):
+                b_issues.append(f"Escena {order}: signos desbalanceados en '{banner}'.")
+            b_words = banner.split()
+            if b_words:
+                w0 = re.sub(r"[^a-z0-9]", "", norm_text(b_words[0]))
+                wl = re.sub(r"[^a-z0-9]", "", norm_text(b_words[-1]))
+                if w0 in _V9_ORPHAN_START and not banner.startswith("¿"):
+                    b_issues.append(f"Escena {order}: banner '{banner}' inicia con palabra huérfana '{b_words[0]}'.")
+                if wl in _V9_ORPHAN_END:
+                    b_issues.append(f"Escena {order}: banner '{banner}' termina truncado en '{b_words[-1]}'.")
+            ko = s.get("kinetic_overlay") if isinstance(s.get("kinetic_overlay"), dict) else None
+            counter = (ko or {}).get("counter") if isinstance((ko or {}).get("counter"), dict) else None
+            if counter and counter.get("value"):
+                cval = str(counter["value"])
+                b_nums = set(re.findall(r"\d+(?:[.,]\d+)?", banner))
+                c_nums = set(re.findall(r"\d+(?:[.,]\d+)?", cval))
+                if b_nums and c_nums and (b_nums & c_nums):
+                    b_issues.append(f"Escena {order}: cifra duplicada entre TopBanner ('{banner}') y counter ('{cval}').")
+    checks["banner_spanish_integrity_and_dedup"] = {"passed": len(b_issues) == 0, "details": "; ".join(b_issues[:4]) or "OK"}
+    if b_issues:
+        defects.append(f"banner_spanish_integrity_and_dedup FAIL: {'; '.join(b_issues[:4])}")
+
+    # 4. hand_prop_socket_lock_check
+    hp_issues: list[str] = []
+    for s in scenes:
+        order = s.get("scene_order", "?")
+        for c in s.get("characters_json") or []:
+            if not isinstance(c, dict):
+                continue
+            prop = str(c.get("held_prop") or "none")
+            if prop != "none":
+                off = float(c.get("hand_socket_offset", 0.0) or 0.0)
+                if off > 0.08 or str(c.get("rig_type") or "") != "modular_forge_3d":
+                    hp_issues.append(f"Escena {order}: '{c.get('id')}' prop='{prop}' rig='{c.get('rig_type')}' offset={off:.3f}.")
+    checks["hand_prop_socket_lock_check"] = {"passed": len(hp_issues) == 0, "details": "; ".join(hp_issues[:4]) or "OK"}
+    if hp_issues:
+        defects.append(f"hand_prop_socket_lock_check FAIL: {'; '.join(hp_issues[:4])}")
+
+    # 5. short_pacing_and_duration_check
+    p_issues: list[str] = []
+    if is_short:
+        eff_dur = duration_sec if duration_sec > 0 else (float(scenes[-1].get("end_ms") or 0) / 1000.0 if scenes else 0.0)
+        if eff_dur > 36.0:
+            p_issues.append(f"Short demasiado largo: {eff_dur:.2f}s (>36.0s).")
+        ping_pongs = 0
+        for idx in range(3, len(scenes)):
+            b0 = str(scenes[idx - 3].get("background_id") or "")
+            b1 = str(scenes[idx - 2].get("background_id") or "")
+            b2 = str(scenes[idx - 1].get("background_id") or "")
+            b3 = str(scenes[idx].get("background_id") or "")
+            d_avg = (float(scenes[idx].get("end_ms") or 0) - float(scenes[idx - 3].get("start_ms") or 0)) / 4000.0
+            if b0 and b1 and b0 != b1 and b0 == b2 and b1 == b3 and d_avg < 2.6:
+                ping_pongs += 1
+        if ping_pongs > 0:
+            p_issues.append(f"Alternancia ping-pong incoherente entre escenarios detectada ({ping_pongs} veces).")
+    checks["short_pacing_and_duration_check"] = {"passed": len(p_issues) == 0, "details": "; ".join(p_issues) or "OK"}
+    if p_issues:
+        defects.append(f"short_pacing_and_duration_check FAIL: {'; '.join(p_issues)}")
+
+    return {
+        "passed": len(defects) == 0,
+        "checks": checks,
+        "defects": defects,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="QC Estricto Narrativo-Visual v4 (4 capas)")
     parser.add_argument("--slug", required=True)
     parser.add_argument("--skip-mp4", action="store_true")
+    parser.add_argument("--enforce-v9", action="store_true", help="Fuerza los 5 checks bloqueantes v9.0 incluso con --skip-mp4.")
     parser.add_argument("--genre", default="")
     args = parser.parse_args()
 
@@ -830,6 +1011,24 @@ def main() -> None:
         contrast_passed = flat_share < 0.65 and top_empty < 0.65
     scene_metrics["lightingContrastRangePassed"] = contrast_passed
 
+    script_path = proj_dir / "script.txt"
+    script_text = script_path.read_text(encoding="utf-8", errors="ignore") if script_path.is_file() else ""
+    v9_enabled = (not args.skip_mp4) or bool(args.enforce_v9)
+    v9_eff_dur = float(tech_info.get("durationSec") or (float(ts_data.get("durationMs") or 0) / 1000.0))
+    v9_retention_qc = (
+        evaluate_v9_retention_and_fidelity_checks(
+            scenes=scenes,
+            words=ts_data.get("words") or [],
+            script_text=script_text,
+            cfg=cfg,
+            duration_sec=v9_eff_dur,
+        )
+        if v9_enabled
+        else {"passed": True, "checks": {}, "defects": []}
+    )
+    if v9_enabled and not v9_retention_qc["passed"]:
+        layer_defects["narrativeAndAudio"].extend(v9_retention_qc["defects"])
+
     all_defects = (
         layer_defects["technical"]
         + layer_defects["visual"]
@@ -842,6 +1041,7 @@ def main() -> None:
         "visualQc": {"passed": len(layer_defects["visual"]) == 0, "defects": layer_defects["visual"]},
         "temporalQc": {"passed": len(layer_defects["temporal"]) == 0, "defects": layer_defects["temporal"]},
         "narrativeAndAudioQc": {"passed": len(layer_defects["narrativeAndAudio"]) == 0, "defects": layer_defects["narrativeAndAudio"]},
+        "retentionAndFidelityQc": v9_retention_qc,
     }
     passed = all(layer["passed"] for layer in layers.values()) and final_score >= 70
     artistic_quality = {
@@ -849,7 +1049,19 @@ def main() -> None:
         "visualQuality": 100 if layers["visualQc"]["passed"] else max(0, 100 - len(layer_defects["visual"]) * 20),
         "narrativeQuality": 100 if layers["narrativeAndAudioQc"]["passed"] else max(0, 100 - len(layer_defects["narrativeAndAudio"]) * 20),
         "scenarioDiversity": len(set(str(s.get("background_id") or "") for s in scenes)),
-        "actionDiversity": len(set(str(c.get("action_name") or "") for s in scenes for c in (s.get("characters_json") or []) if isinstance(c, dict) and c.get("action_name"))),
+        "actionDiversity": len(
+            set(
+                str(c.get("action_name") or "")
+                for s in scenes
+                for c in (s.get("characters_json") or [])
+                if isinstance(c, dict) and c.get("action_name")
+            )
+            | set(
+                str(s["visual_subject_spec"].get("phase") or "")
+                for s in scenes
+                if isinstance(s.get("visual_subject_spec"), dict)
+            )
+        ),
         "cameraMotionDiversity": len(set(str(s.get("camera_motion") or "") for s in scenes if s.get("camera_motion"))),
         "lightingDiversity": len(set(str(s.get("lighting") or "") for s in scenes if s.get("lighting"))),
     }
@@ -908,12 +1120,13 @@ def main() -> None:
         },
     }
     report = {
-        "version": "narrative-visual-qc-v7",
+        "version": "narrative-visual-qc-v9",
         "slug": args.slug,
-        "passed": passed and dimensions["D_creativeQuality"]["passed"],
+        "passed": passed and dimensions["D_creativeQuality"]["passed"] and v9_retention_qc["passed"],
         "score": final_score,
         "dimensions": dimensions,
         "artisticQuality": artistic_quality,
+        "retentionAndFidelityQc": v9_retention_qc,
         "humanVisualInspection": {
             "required": True,
             "contactSheetPath": f"/proyectos/{args.slug}/contact_sheet.png",

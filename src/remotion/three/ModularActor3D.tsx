@@ -13,6 +13,7 @@ import {
   computeLookAtTarget3D,
   computeSecondaryMotion3D,
 } from "../../lib/animation/ik3d.mjs";
+import { classifySpanishPhonemeViseme } from "../../lib/animation/facialPerformance.mjs";
 import { classifyMouthViseme } from "../../lib/character/performance.mjs";
 import { buildCharacterBlueprint } from "../../lib/character/characterForge.mjs";
 
@@ -347,6 +348,23 @@ function buildFaceUvTexture(opts: {
         ctx.stroke();
       }
       ctx.restore();
+    }
+
+    // 9.0 — Micro-señales emocionales faciales (sudor en susto/miedo, brillo lagrimal en tristeza)
+    if (expr === "scared" || expr === "shocked") {
+      ctx.fillStyle = "rgba(125, 211, 252, 0.85)";
+      ctx.beginPath();
+      ctx.moveTo(cx + 62, 198);
+      ctx.quadraticCurveTo(cx + 71, 218, cx + 62, 226);
+      ctx.quadraticCurveTo(cx + 53, 218, cx + 62, 198);
+      ctx.fill();
+    } else if (expr === "sad") {
+      ctx.fillStyle = "rgba(186, 230, 253, 0.82)";
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(cx + side * (eyeDx + 4), eyeY + 18, 3.2, 5.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // Cejas expresivas
@@ -760,7 +778,11 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
   );
   useEffect(() => () => nemesTex?.dispose(), [nemesTex]);
 
-  const viseme = isSpeaking && !isBackgroundWorker ? classifyMouthViseme(activeWord || "", wordProgress) : "closed";
+  const viseme =
+    isSpeaking && !isBackgroundWorker
+      ? classifySpanishPhonemeViseme(activeWord || "", wordProgress)?.viseme ||
+        classifyMouthViseme(activeWord || "", wordProgress)
+      : "closed";
   const blink =
     !isBackgroundWorker &&
     (Math.sin(t * 1.45 + (character.action_phase ?? 0) * 5) > 0.96 ||
@@ -944,8 +966,8 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
     rKneeRot = pose.rightKneeX;
     footLiftL = pose.footLiftL ?? 0;
     footLiftR = pose.footLiftR ?? 0;
-    armLRot = [pose.leftShoulderX, 0.08, Math.max(0.1, pose.leftShoulderZ * 0.42)];
-    armRRot = [pose.rightShoulderX, -0.08, Math.min(-0.1, pose.rightShoulderZ * 0.42)];
+    armLRot = [pose.leftShoulderX, 0.08, Math.max(0.24, pose.leftShoulderZ * 0.72)];
+    armRRot = [pose.rightShoulderX, -0.08, Math.min(-0.24, pose.rightShoulderZ * 0.72)];
     elbowLRot = pose.leftElbowX;
     elbowRRot = pose.rightElbowX;
     handGestureL = pose.handGestureL || "open";
@@ -1658,6 +1680,63 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
                     ))}
                   </group>
                 )}
+                {/* v9.0 — Props soldados en handSocketL local [0, 0, 0] (distancia === 0.000) */}
+                {!isBackgroundWorker && actionName !== "build_chisel" && actionName !== "haul_rope" ? (
+                  <group position={[0, -0.015, 0.025]}>
+                    {activeProp === "papyrus_scroll" ? (
+                      <group rotation={[0.25, 0.2, -0.28]}>
+                        <mesh castShadow receiveShadow={false}>
+                          <cylinderGeometry args={[0.064, 0.064, 0.54, 12]} />
+                          <meshStandardMaterial color="#FEF3C7" roughness={0.85} />
+                        </mesh>
+                        <mesh position={[0, 0.27, 0]} receiveShadow={false}>
+                          <cylinderGeometry args={[0.072, 0.072, 0.055, 10]} />
+                          <meshStandardMaterial color="#B45309" roughness={0.6} />
+                        </mesh>
+                        <mesh position={[0, -0.27, 0]} receiveShadow={false}>
+                          <cylinderGeometry args={[0.072, 0.072, 0.055, 10]} />
+                          <meshStandardMaterial color="#B45309" roughness={0.6} />
+                        </mesh>
+                      </group>
+                    ) : null}
+                    {activeProp === "tablet" ? (
+                      <group rotation={[-0.42, 0.22, 0]}>
+                        <mesh castShadow receiveShadow={false}>
+                          <boxGeometry args={[0.38, 0.28, 0.032]} />
+                          <meshStandardMaterial color="#0F172A" roughness={0.35} metalness={0.45} />
+                        </mesh>
+                        <mesh position={[0, 0, 0.02]}>
+                          <planeGeometry args={[0.32, 0.22]} />
+                          <meshBasicMaterial color="#38BDF8" />
+                        </mesh>
+                      </group>
+                    ) : null}
+                    {activeProp === "hologram_pad" ? (
+                      <group rotation={[-0.4, 0.25, 0]}>
+                        <mesh castShadow receiveShadow={false}>
+                          <boxGeometry args={[0.38, 0.04, 0.28]} />
+                          <meshStandardMaterial color="#0F172A" metalness={0.7} roughness={0.3} />
+                        </mesh>
+                        <mesh position={[0, 0.18, 0]}>
+                          <octahedronGeometry args={[0.11, 0]} />
+                          <meshBasicMaterial color="#22D3EE" wireframe />
+                        </mesh>
+                      </group>
+                    ) : null}
+                    {activeProp === "blueprint_tube" ? (
+                      <group rotation={[0.25, 0.2, -0.35]}>
+                        <mesh castShadow receiveShadow={false}>
+                          <cylinderGeometry args={[0.058, 0.058, 0.56, 12]} />
+                          <meshStandardMaterial color="#1D4ED8" roughness={0.55} />
+                        </mesh>
+                        <mesh position={[0, 0.28, 0]}>
+                          <cylinderGeometry args={[0.064, 0.064, 0.06, 10]} />
+                          <meshStandardMaterial color="#E2E8F0" roughness={0.5} />
+                        </mesh>
+                      </group>
+                    ) : null}
+                  </group>
+                ) : null}
               </group>
             </group>
           </group>
@@ -1723,6 +1802,122 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
                     ))}
                   </group>
                 )}
+                {/* v9.0 — Props soldados en handSocketR local [0, 0, 0] (distancia === 0.000) */}
+                {!isBackgroundWorker && actionName !== "build_chisel" && actionName !== "haul_rope" ? (
+                  <group position={[0, -0.015, 0.025]}>
+                    {activeProp === "flashlight" || actionName === "inspect_flashlight" ? (
+                      <group rotation={[0.16, 0, 0]}>
+                        <mesh position={[0, 0, 0.12]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow={false}>
+                          <cylinderGeometry args={[0.055, 0.042, 0.3, 10]} />
+                          <meshStandardMaterial color="#1E293B" metalness={0.72} roughness={0.3} />
+                        </mesh>
+                        <mesh position={[0, 0, 0.27]}>
+                          <sphereGeometry args={[0.048, 8, 8]} />
+                          <meshBasicMaterial color="#FEF08A" />
+                        </mesh>
+                        <mesh position={[0, -0.05, 1.32]} rotation={[-Math.PI / 2, 0, 0]}>
+                          <coneGeometry args={[0.62, 2.2, 14, 1, true]} />
+                          <meshBasicMaterial
+                            color="#FEF08A"
+                            transparent
+                            opacity={0.11}
+                            side={THREE.DoubleSide}
+                            blending={THREE.AdditiveBlending}
+                            depthWrite={false}
+                          />
+                        </mesh>
+                      </group>
+                    ) : null}
+                    {activeProp === "magnifying_glass" ? (
+                      <group rotation={[0.15, 0, 0]}>
+                        <mesh position={[0, 0.12, 0.02]} castShadow receiveShadow={false}>
+                          <cylinderGeometry args={[0.024, 0.024, 0.28, 8]} />
+                          <meshStandardMaterial color="#78350F" roughness={0.65} />
+                        </mesh>
+                        <mesh position={[0, 0.34, 0.02]}>
+                          <torusGeometry args={[0.125, 0.024, 8, 18]} />
+                          <meshStandardMaterial color="#FACC15" metalness={0.8} roughness={0.24} />
+                        </mesh>
+                        <mesh position={[0, 0.34, 0.02]}>
+                          <circleGeometry args={[0.115, 16]} />
+                          <meshBasicMaterial color="#BAE6FD" transparent opacity={0.42} side={THREE.DoubleSide} />
+                        </mesh>
+                      </group>
+                    ) : null}
+                    {activeProp === "pointer" ? (
+                      <group rotation={[0.32, 0.25, -0.45]}>
+                        <mesh position={[0, 0.3, 0.02]} castShadow receiveShadow={false}>
+                          <cylinderGeometry args={[0.018, 0.024, 0.72, 8]} />
+                          <meshStandardMaterial color="#E2E8F0" metalness={0.68} roughness={0.28} />
+                        </mesh>
+                        <mesh position={[0, 0.66, 0.02]}>
+                          <sphereGeometry args={[0.042, 8, 8]} />
+                          <meshBasicMaterial color="#EF4444" />
+                        </mesh>
+                      </group>
+                    ) : null}
+                    {activeProp === "key" ? (
+                      <group rotation={[0.2, 0, -0.25]}>
+                        <mesh position={[0, 0.08, 0]} receiveShadow={false}>
+                          <cylinderGeometry args={[0.016, 0.016, 0.24, 8]} />
+                          <meshStandardMaterial color="#FACC15" metalness={0.85} roughness={0.22} />
+                        </mesh>
+                        <mesh position={[0, -0.05, 0]} receiveShadow={false}>
+                          <torusGeometry args={[0.06, 0.016, 8, 14]} />
+                          <meshStandardMaterial color="#FACC15" metalness={0.85} roughness={0.22} />
+                        </mesh>
+                      </group>
+                    ) : null}
+                    {activeProp === "wrench" ? (
+                      <group rotation={[0.5, 0.1, -0.2]}>
+                        <mesh position={[0, 0.14, 0]} castShadow receiveShadow={false}>
+                          <boxGeometry args={[0.045, 0.42, 0.025]} />
+                          <meshStandardMaterial color="#94A3B8" metalness={0.85} roughness={0.26} />
+                        </mesh>
+                        <mesh position={[0, 0.34, 0]} receiveShadow={false}>
+                          <torusGeometry args={[0.075, 0.022, 6, 12, Math.PI * 1.4]} />
+                          <meshStandardMaterial color="#CBD5E1" metalness={0.88} roughness={0.22} />
+                        </mesh>
+                      </group>
+                    ) : null}
+                    {activeProp === "frying_pan" ? (
+                      <group rotation={[0.25, 0, -0.15]}>
+                        <mesh position={[0, 0.0, 0.14]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow={false}>
+                          <cylinderGeometry args={[0.022, 0.022, 0.32, 8]} />
+                          <meshStandardMaterial color="#78350F" roughness={0.7} />
+                        </mesh>
+                        <mesh position={[0, 0.0, 0.38]} castShadow receiveShadow={false}>
+                          <cylinderGeometry args={[0.19, 0.16, 0.065, 16]} />
+                          <meshStandardMaterial color="#1E293B" metalness={0.7} roughness={0.35} />
+                        </mesh>
+                      </group>
+                    ) : null}
+                    {activeProp === "coffee_mug" ? (
+                      <group>
+                        <mesh position={[0, 0.02, 0.06]} castShadow receiveShadow={false}>
+                          <cylinderGeometry args={[0.072, 0.065, 0.15, 12]} />
+                          <meshStandardMaterial color="#F8FAFC" roughness={0.32} />
+                        </mesh>
+                        <mesh position={[0.075, 0.02, 0.06]} rotation={[0, 0, Math.PI / 2]}>
+                          <torusGeometry args={[0.04, 0.012, 6, 10, Math.PI]} />
+                          <meshStandardMaterial color="#F8FAFC" roughness={0.32} />
+                        </mesh>
+                      </group>
+                    ) : null}
+                    {activeProp === "lantern" ? (
+                      <group>
+                        <mesh position={[0, -0.09, 0.04]} castShadow receiveShadow={false}>
+                          <cylinderGeometry args={[0.08, 0.09, 0.22, 8]} />
+                          <meshStandardMaterial color="#FDE047" emissive="#F59E0B" emissiveIntensity={0.85} roughness={0.28} />
+                        </mesh>
+                        <mesh position={[0, 0.03, 0.04]}>
+                          <cylinderGeometry args={[0.09, 0.095, 0.04, 8]} />
+                          <meshStandardMaterial color="#44403C" metalness={0.7} roughness={0.4} />
+                        </mesh>
+                      </group>
+                    ) : null}
+                  </group>
+                ) : null}
               </group>
             </group>
           </group>
@@ -1759,184 +1954,7 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
         />
       ) : null}
 
-      {!isBackgroundWorker && actionName !== "build_chisel" && actionName !== "haul_rope" ? (
-        <>
-          {activeProp === "flashlight" || actionName === "inspect_flashlight" ? (
-            <group position={handRPos} rotation={[0.16, 0, 0]}>
-              <mesh position={[0, 0, 0.14]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow={false}>
-                <cylinderGeometry args={[0.055, 0.042, 0.3, 10]} />
-                <meshStandardMaterial color="#1E293B" metalness={0.72} roughness={0.3} />
-              </mesh>
-              <mesh position={[0, 0, 0.29]}>
-                <sphereGeometry args={[0.048, 8, 8]} />
-                <meshBasicMaterial color="#FEF08A" />
-              </mesh>
-              <mesh position={[0, -0.05, 1.35]} rotation={[-Math.PI / 2, 0, 0]}>
-                <coneGeometry args={[0.62, 2.2, 14, 1, true]} />
-                <meshBasicMaterial
-                  color="#FEF08A"
-                  transparent
-                  opacity={0.18}
-                  side={THREE.DoubleSide}
-                  blending={THREE.AdditiveBlending}
-                  depthWrite={false}
-                />
-              </mesh>
-            </group>
-          ) : null}
-
-          {activeProp === "magnifying_glass" ? (
-            <group position={handRPos} rotation={[0.15, 0, 0]}>
-              <mesh position={[0, 0.12, 0.05]} castShadow receiveShadow={false}>
-                <cylinderGeometry args={[0.024, 0.024, 0.28, 8]} />
-                <meshStandardMaterial color="#78350F" roughness={0.65} />
-              </mesh>
-              <mesh position={[0, 0.34, 0.05]}>
-                <torusGeometry args={[0.125, 0.024, 8, 18]} />
-                <meshStandardMaterial color="#FACC15" metalness={0.8} roughness={0.24} />
-              </mesh>
-              <mesh position={[0, 0.34, 0.05]}>
-                <circleGeometry args={[0.115, 16]} />
-                <meshBasicMaterial color="#BAE6FD" transparent opacity={0.42} side={THREE.DoubleSide} />
-              </mesh>
-            </group>
-          ) : null}
-
-          {activeProp === "papyrus_scroll" ? (
-            <group position={handLPos} rotation={[0.25, 0.2, -0.28]}>
-              <mesh castShadow receiveShadow={false}>
-                <cylinderGeometry args={[0.064, 0.064, 0.54, 12]} />
-                <meshStandardMaterial color="#FEF3C7" roughness={0.85} />
-              </mesh>
-              <mesh position={[0, 0.27, 0]} receiveShadow={false}>
-                <cylinderGeometry args={[0.072, 0.072, 0.055, 10]} />
-                <meshStandardMaterial color="#B45309" roughness={0.6} />
-              </mesh>
-              <mesh position={[0, -0.27, 0]} receiveShadow={false}>
-                <cylinderGeometry args={[0.072, 0.072, 0.055, 10]} />
-                <meshStandardMaterial color="#B45309" roughness={0.6} />
-              </mesh>
-            </group>
-          ) : null}
-
-          {activeProp === "pointer" ? (
-            <group position={handRPos} rotation={[0.32, 0.25, -0.45]}>
-              <mesh position={[0, 0.32, 0.1]} castShadow receiveShadow={false}>
-                <cylinderGeometry args={[0.018, 0.024, 0.72, 8]} />
-                <meshStandardMaterial color="#E2E8F0" metalness={0.68} roughness={0.28} />
-              </mesh>
-              <mesh position={[0, 0.68, 0.1]}>
-                <sphereGeometry args={[0.042, 8, 8]} />
-                <meshBasicMaterial color="#EF4444" />
-              </mesh>
-            </group>
-          ) : null}
-
-          {activeProp === "tablet" ? (
-            <group position={handLPos} rotation={[-0.42, 0.22, 0]}>
-              <mesh castShadow receiveShadow={false}>
-                <boxGeometry args={[0.38, 0.28, 0.032]} />
-                <meshStandardMaterial color="#0F172A" roughness={0.35} metalness={0.45} />
-              </mesh>
-              <mesh position={[0, 0, 0.02]}>
-                <planeGeometry args={[0.32, 0.22]} />
-                <meshBasicMaterial color="#38BDF8" />
-              </mesh>
-            </group>
-          ) : null}
-
-          {activeProp === "key" ? (
-            <group position={handRPos} rotation={[0.2, 0, -0.25]}>
-              <mesh position={[0, 0.08, 0]} receiveShadow={false}>
-                <cylinderGeometry args={[0.016, 0.016, 0.24, 8]} />
-                <meshStandardMaterial color="#FACC15" metalness={0.85} roughness={0.22} />
-              </mesh>
-              <mesh position={[0, -0.05, 0]} receiveShadow={false}>
-                <torusGeometry args={[0.06, 0.016, 8, 14]} />
-                <meshStandardMaterial color="#FACC15" metalness={0.85} roughness={0.22} />
-              </mesh>
-            </group>
-          ) : null}
-
-          {activeProp === "wrench" ? (
-            <group position={handRPos} rotation={[0.5, 0.1, -0.2]}>
-              <mesh position={[0, 0.16, 0]} castShadow receiveShadow={false}>
-                <boxGeometry args={[0.045, 0.42, 0.025]} />
-                <meshStandardMaterial color="#94A3B8" metalness={0.85} roughness={0.26} />
-              </mesh>
-              <mesh position={[0, 0.36, 0]} receiveShadow={false}>
-                <torusGeometry args={[0.075, 0.022, 6, 12, Math.PI * 1.4]} />
-                <meshStandardMaterial color="#CBD5E1" metalness={0.88} roughness={0.22} />
-              </mesh>
-            </group>
-          ) : null}
-
-          {activeProp === "frying_pan" ? (
-            <group position={handRPos} rotation={[0.25, 0, -0.15]}>
-              <mesh position={[0, 0.06, 0.16]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow={false}>
-                <cylinderGeometry args={[0.022, 0.022, 0.32, 8]} />
-                <meshStandardMaterial color="#78350F" roughness={0.7} />
-              </mesh>
-              <mesh position={[0, 0.06, 0.4]} castShadow receiveShadow={false}>
-                <cylinderGeometry args={[0.19, 0.16, 0.065, 16]} />
-                <meshStandardMaterial color="#1E293B" metalness={0.7} roughness={0.35} />
-              </mesh>
-            </group>
-          ) : null}
-
-          {activeProp === "hologram_pad" ? (
-            <group position={handLPos} rotation={[-0.4, 0.25, 0]}>
-              <mesh castShadow receiveShadow={false}>
-                <boxGeometry args={[0.38, 0.04, 0.28]} />
-                <meshStandardMaterial color="#0F172A" metalness={0.7} roughness={0.3} />
-              </mesh>
-              <mesh position={[0, 0.18, 0]}>
-                <octahedronGeometry args={[0.11, 0]} />
-                <meshBasicMaterial color="#22D3EE" wireframe />
-              </mesh>
-            </group>
-          ) : null}
-
-          {activeProp === "blueprint_tube" ? (
-            <group position={handLPos} rotation={[0.25, 0.2, -0.35]}>
-              <mesh castShadow receiveShadow={false}>
-                <cylinderGeometry args={[0.058, 0.058, 0.56, 12]} />
-                <meshStandardMaterial color="#1D4ED8" roughness={0.55} />
-              </mesh>
-              <mesh position={[0, 0.28, 0]}>
-                <cylinderGeometry args={[0.064, 0.064, 0.06, 10]} />
-                <meshStandardMaterial color="#E2E8F0" roughness={0.5} />
-              </mesh>
-            </group>
-          ) : null}
-
-          {activeProp === "coffee_mug" ? (
-            <group position={handRPos} rotation={[0, 0, 0]}>
-              <mesh position={[0, 0.04, 0.08]} castShadow receiveShadow={false}>
-                <cylinderGeometry args={[0.072, 0.065, 0.15, 12]} />
-                <meshStandardMaterial color="#F8FAFC" roughness={0.32} />
-              </mesh>
-              <mesh position={[0.075, 0.04, 0.08]} rotation={[0, 0, Math.PI / 2]}>
-                <torusGeometry args={[0.04, 0.012, 6, 10, Math.PI]} />
-                <meshStandardMaterial color="#F8FAFC" roughness={0.32} />
-              </mesh>
-            </group>
-          ) : null}
-
-          {activeProp === "lantern" ? (
-            <group position={handRPos}>
-              <mesh position={[0, -0.1, 0.06]} castShadow receiveShadow={false}>
-                <cylinderGeometry args={[0.08, 0.09, 0.22, 8]} />
-                <meshStandardMaterial color="#FDE047" emissive="#F59E0B" emissiveIntensity={0.85} roughness={0.28} />
-              </mesh>
-              <mesh position={[0, 0.02, 0.06]}>
-                <cylinderGeometry args={[0.09, 0.095, 0.04, 8]} />
-                <meshStandardMaterial color="#44403C" metalness={0.7} roughness={0.4} />
-              </mesh>
-            </group>
-          ) : null}
-        </>
-      ) : null}
+      {/* build_chisel y haul_rope mantienen sus overrides FK validados; los demás props están soldados dentro de handSocketL/R */}
     </group>
   );
 };

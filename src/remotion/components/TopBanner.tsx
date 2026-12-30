@@ -15,6 +15,8 @@ type TopBannerProps = {
   continuesToNext?: boolean;
   /** Si entra con hard_cut, usa snap de 2–3 frames y cero fade-out de salida */
   isHardCut?: boolean;
+  /** 9.0 — Marca visual discreta cuando el banner pertenece a la ventana de hook (0–5 s) */
+  isHookBanner?: boolean;
 };
 
 const BANNER_THEMES: Record<
@@ -94,6 +96,7 @@ export const TopBanner: React.FC<TopBannerProps> = ({
   continuesFromPrev = false,
   continuesToNext = false,
   isHardCut = true,
+  isHookBanner = false,
 }) => {
   const { fps, width, height } = useVideoConfig();
 
@@ -165,7 +168,9 @@ export const TopBanner: React.FC<TopBannerProps> = ({
             border: `6px solid ${accentColor}`,
             borderRadius: 16,
             padding: "14px 36px 14px 44px",
-            boxShadow: `0 12px 28px rgba(0, 0, 0, 0.52), 0 0 0 3px #020617`,
+            boxShadow: isHookBanner
+              ? `0 14px 32px rgba(0, 0, 0, 0.62), 0 0 24px ${accentColor}55, 0 0 0 3px #020617`
+              : `0 12px 28px rgba(0, 0, 0, 0.52), 0 0 0 3px #020617`,
             textAlign: "center",
             fontFamily: '"Inter", "Segoe UI", system-ui, sans-serif',
             fontWeight: 900,

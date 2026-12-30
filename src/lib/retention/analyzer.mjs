@@ -6,6 +6,7 @@
 
 import { getEditProfile } from "../editing/profiles.mjs";
 import { checkSpanishOrthography } from "../validation/orthography.mjs";
+import { detectForbiddenOpening } from "./viralHookEngine.mjs";
 
 export function formatMmSs(ms) {
   const totalSec = Math.max(0, Math.floor(Number(ms || 0) / 1000));
@@ -158,6 +159,7 @@ export function analyzeProjectRetention({
     pushObs(0, "medium", "thumbnail", "No se encontró portada principal renderizada.", "Genera 3 variantes en el Thumbnail Studio.", 5);
   }
 
+  const forbiddenCheck = detectForbiddenOpening(scriptText, ordered);
   const severityOrder = { high: 0, medium: 1, low: 2 };
   observations.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity] || a.startMs - b.startMs);
 
@@ -165,6 +167,14 @@ export function analyzeProjectRetention({
     estimatedScore: Math.max(0, Math.min(100, Math.round(score))),
     isEstimate: true,
     provenance: "heuristic_model_estimate",
+    realPlatformMetrics: {
+      isEstimate: false,
+      source: "none_connected",
+      tiktok: null,
+      youtubeShorts: null,
+      instagramReels: null,
+    },
+    hookViolationCount: forbiddenCheck.violations.length,
     format: profile.id,
     checkedAt: new Date().toISOString(),
     signals: {
@@ -175,6 +185,7 @@ export function analyzeProjectRetention({
       repeatedBackgroundRuns: repeatCount,
       hasEarlyHookText,
       hasCtaOrQuestion,
+      hookViolationCount: forbiddenCheck.violations.length,
     },
     observations: observations.slice(0, 14),
   };

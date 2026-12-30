@@ -161,7 +161,7 @@ test("qc_narrative_visual.py v6 bloquea colisión actor-obstáculo intencional",
     });
     assert.equal(proc.status, 2, `Esperaba FAIL (2) por colisión, obtuve ${proc.status}`);
     const parsed = JSON.parse(proc.stdout);
-    assert.ok(["narrative-visual-qc-v6", "narrative-visual-qc-v7"].includes(parsed.version));
+    assert.ok(["narrative-visual-qc-v6", "narrative-visual-qc-v7", "narrative-visual-qc-v9"].includes(parsed.version));
     assert.equal(parsed.metrics.actorObstacleCollisionPassed, false);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });

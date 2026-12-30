@@ -139,6 +139,19 @@ export const OPENING_ARCHETYPES = {
 export const OPENING_IDS = Object.keys(OPENING_ARCHETYPES);
 
 /**
+ * Mapeo directo de las 7 estrategias del Viral Hook Engine (9.0) a arquetipos de apertura.
+ */
+export const HOOK_TO_OPENING_MAP = {
+  curiosity_hook: "provocative_question",
+  shock_hook: "unexpected_situation",
+  mystery_hook: "mystery_tease",
+  action_hook: "immediate_action",
+  emotional_hook: "impact_narration",
+  contradiction_hook: "visual_reveal",
+  outcome_hook: "cold_open",
+};
+
+/**
  * Selecciona una apertura única adecuada al tema, género y memoria sonora previa.
  * @param {{
  *   genre?: string,
@@ -148,6 +161,7 @@ export const OPENING_IDS = Object.keys(OPENING_ARCHETYPES);
  *   storyType?: string,
  *   retentionGoal?: string,
  *   preferredOpening?: string,
+ *   hookStrategy?: string,
  *   memory?: import("./audioMemory.mjs").AudioMemory | null,
  * }} [params]
  */
@@ -157,16 +171,24 @@ export function planOpening(params = {}) {
     .filter((a) => a.bestGenres.includes(genre))
     .map((a) => a.id);
   const pool = candidates.length > 0 ? candidates : OPENING_IDS;
+  const hookMapped =
+    params.hookStrategy && HOOK_TO_OPENING_MAP[params.hookStrategy]
+      ? HOOK_TO_OPENING_MAP[params.hookStrategy]
+      : null;
   const preferred =
     params.preferredOpening && OPENING_ARCHETYPES[params.preferredOpening]
       ? params.preferredOpening
-      : pool[0];
+      : hookMapped && OPENING_ARCHETYPES[hookMapped]
+        ? hookMapped
+        : pool[0];
 
-  const chosenId = params.memory
-    ? params.memory.pickLeastUsed("openingType", pool, preferred, {
-        seed: `${params.topic || ""}:${genre}:${params.storyType || ""}`,
-      })
-    : preferred;
+  const chosenId = hookMapped
+    ? preferred
+    : params.memory
+      ? params.memory.pickLeastUsed("openingType", pool, preferred, {
+          seed: `${params.topic || ""}:${genre}:${params.storyType || ""}`,
+        })
+      : preferred;
 
   const archetype = OPENING_ARCHETYPES[chosenId] || OPENING_ARCHETYPES.cold_open;
 

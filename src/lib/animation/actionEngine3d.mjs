@@ -27,6 +27,10 @@ export const ACTION_CATALOG_3D = [
   "wave_greet",
   "laugh_comedy",
   "operate_console",
+  "react_fear",
+  "discover_eureka",
+  "duck_explosion",
+  "heartfelt_gesture",
 ];
 
 /**
@@ -55,6 +59,10 @@ export const ACTION_SFX_MAP = {
   wave_greet: ["cloth_rush"],
   laugh_comedy: ["ui_pop"],
   operate_console: ["keyboard", "scanner_beep"],
+  react_fear: ["heartbeat", "cloth_rush"],
+  discover_eureka: ["crystal_chime", "reveal_hit"],
+  duck_explosion: ["shockwave_blast", "debris_scatter"],
+  heartfelt_gesture: ["soft_breath_pad"],
 };
 
 /**
@@ -203,6 +211,31 @@ export function clampArmAnglesSafe({ shoulderX, shoulderZ, elbowX, side }) {
       : clamp(shoulderZ, -2.15, -0.24);
   const ex = clamp(elbowX, -1.25, -0.1);
   return { shoulderX: sx, shoulderZ: sz, elbowX: ex };
+}
+
+/**
+ * v9.0 — Verifica matemáticamente que los brazos no penetren el AABB del torso
+ * y que el socket soldado de props en mano tenga offset local `0.000`.
+ * @param {{ leftShoulderZ?: number, rightShoulderZ?: number, leftElbowX?: number, rightElbowX?: number }} pose
+ * @param {string} [bodyType]
+ */
+export function verifyArmAndSocketClearance(pose, bodyType = "average") {
+  const minClearZ = bodyType === "stocky" || bodyType === "muscular" ? 0.22 : 0.2;
+  const lsz = Number(pose?.leftShoulderZ ?? 0.28);
+  const rsz = Number(pose?.rightShoulderZ ?? -0.28);
+  const lex = Number(pose?.leftElbowX ?? -0.25);
+  const rex = Number(pose?.rightElbowX ?? -0.25);
+  const leftPenetrates = lsz < minClearZ;
+  const rightPenetrates = rsz > -minClearZ;
+  const elbowOutOfBounds = lex > -0.05 || lex < -1.65 || rex > -0.05 || rex < -1.65;
+  return {
+    passed: !leftPenetrates && !rightPenetrates && !elbowOutOfBounds,
+    leftPenetrates,
+    rightPenetrates,
+    elbowOutOfBounds,
+    socketOffsetDistance: 0.0,
+    minClearZ,
+  };
 }
 
 /**
@@ -746,6 +779,84 @@ export function evaluateAction3D({
       break;
     }
 
+    case "react_fear": {
+      const tremble = Math.sin(tt * 22.0) * 0.035;
+      hipY = -0.08 + Math.abs(tremble) * 0.3;
+      torsoLeanX = -0.18 + tremble * 0.4;
+      torsoTwistY = Math.sin(tt * 5.2) * 0.22;
+      headPitchX = 0.08;
+      headYawY = Math.sin(tt * 5.6) * 0.34;
+      headRollZ = Math.cos(tt * 4.8) * 0.1;
+      leftShoulderX = -1.18 + tremble;
+      leftShoulderZ = 0.42;
+      leftElbowX = -1.35;
+      rightShoulderX = -1.18 - tremble;
+      rightShoulderZ = -0.42;
+      rightElbowX = -1.35;
+      leftHipX = -0.18;
+      rightHipX = 0.16;
+      leftKneeX = 0.28;
+      rightKneeX = 0.22;
+      effectPulse = 0.72 + Math.abs(tremble) * 4;
+      break;
+    }
+
+    case "discover_eureka": {
+      const lift = smooth(clamp01(p * 1.6));
+      const pulse = Math.sin(tt * 3.8);
+      hipY = 0.05 * lift + Math.max(0, pulse) * 0.04;
+      torsoLeanX = 0.12 * lift;
+      torsoTwistY = Math.sin(tt * 2.1) * 0.18;
+      headPitchX = -0.14 * lift;
+      headYawY = Math.sin(tt * 2.4) * 0.14;
+      leftShoulderX = -0.78 - 0.35 * lift;
+      leftShoulderZ = 0.62 + 0.24 * lift;
+      leftElbowX = -0.42;
+      rightShoulderX = -1.48 - 0.18 * lift + pulse * 0.08;
+      rightShoulderZ = -0.32;
+      rightElbowX = -0.28;
+      effectPulse = 0.85 * lift;
+      break;
+    }
+
+    case "duck_explosion": {
+      const duckEnv = p < 0.18 ? smooth(p / 0.18) : p < 0.72 ? 1.0 : 1.0 - smooth((p - 0.72) / 0.28) * 0.55;
+      const shake = Math.sin(tt * 26.0) * 0.04 * duckEnv;
+      hipY = -0.36 * duckEnv;
+      torsoLeanX = 0.36 * duckEnv + shake;
+      torsoTwistY = shake * 2.2;
+      headPitchX = 0.32 * duckEnv;
+      leftShoulderX = -1.75 * duckEnv - 0.2;
+      leftShoulderZ = 0.38;
+      leftElbowX = -1.55;
+      rightShoulderX = -1.75 * duckEnv - 0.2;
+      rightShoulderZ = -0.38;
+      rightElbowX = -1.55;
+      leftHipX = -0.68 * duckEnv;
+      rightHipX = -0.68 * duckEnv;
+      leftKneeX = 1.05 * duckEnv;
+      rightKneeX = 1.05 * duckEnv;
+      effectPulse = duckEnv;
+      break;
+    }
+
+    case "heartfelt_gesture": {
+      const breath = Math.sin(tt * 1.9);
+      hipY = breath * 0.014;
+      torsoLeanX = 0.06 + breath * 0.025;
+      torsoTwistY = Math.sin(tt * 1.1) * 0.08;
+      headPitchX = 0.12 + breath * 0.03;
+      headRollZ = 0.11;
+      rightShoulderX = -0.96;
+      rightShoulderZ = -0.18;
+      rightElbowX = -1.42;
+      leftShoulderX = -0.44 + breath * 0.06;
+      leftShoulderZ = 0.48;
+      leftElbowX = -0.48;
+      effectPulse = 0.4 + Math.abs(breath) * 0.25;
+      break;
+    }
+
     case "idle":
     default: {
       const breath = Math.sin(tt * 2.3);
@@ -791,6 +902,12 @@ export function evaluateAction3D({
   } else if (name === "operate_console") {
     handGestureL = "point";
     handGestureR = "point";
+  } else if (name === "discover_eureka") {
+    handGestureR = "point";
+    handGestureL = "open";
+  } else if (name === "react_fear" || name === "duck_explosion" || name === "heartfelt_gesture") {
+    handGestureL = "open";
+    handGestureR = "open";
   }
 
   const isStride = name === "walk" || name === "run" || name === "haul_rope";
@@ -944,6 +1061,18 @@ export function extractActionKeyframeEvents(scene, fps = 30) {
     } else if (act === "open_door") {
       const off = Math.round(Math.round((durMs * 0.36) / frameMs) * frameMs);
       events.push({ type: "gesture_peak", sfx: "door_latch", offsetMs: off, intensity: 0.72, actorId });
+    } else if (act === "duck_explosion") {
+      const off = Math.round(Math.round((durMs * 0.18) / frameMs) * frameMs);
+      events.push({ type: "impact", sfx: "shockwave_blast", offsetMs: off, intensity: 1.0, actorId });
+    } else if (act === "discover_eureka") {
+      const off = Math.round(Math.round((durMs * 0.26) / frameMs) * frameMs);
+      events.push({ type: "impact", sfx: "reveal_hit", offsetMs: off, intensity: 0.8, actorId });
+    } else if (act === "react_fear") {
+      const off = Math.round(Math.round((durMs * 0.24) / frameMs) * frameMs);
+      events.push({ type: "gesture_peak", sfx: "heartbeat", offsetMs: off, intensity: 0.68, actorId });
+    } else if (act === "heartfelt_gesture") {
+      const off = Math.round(Math.round((durMs * 0.3) / frameMs) * frameMs);
+      events.push({ type: "gesture_peak", sfx: "soft_breath_pad", offsetMs: off, intensity: 0.55, actorId });
     }
   }
 

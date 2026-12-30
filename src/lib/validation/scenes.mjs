@@ -76,6 +76,12 @@ export const VALID_CAMERA_MOTIONS = new Set([
   "dolly_in",
   "tilt_up",
   "tilt_down",
+  "dolly_zoom",
+  "orbit_hero",
+  "dolly_track",
+  "crane_down",
+  "crane_up",
+  "arc_low",
 ]);
 
 export const VALID_TRANSITIONS = new Set([
@@ -85,6 +91,8 @@ export const VALID_TRANSITIONS = new Set([
   "zoom_in",
   "hard_cut",
   "flash_white",
+  "zoom_punch",
+  "whip_pan",
 ]);
 
 export const VALID_EFFECTS = new Set([
@@ -112,6 +120,11 @@ export const VALID_BANNER_STYLES = new Set([
   "alert",
   "money",
   "time",
+  "ribbon_yellow",
+  "ribbon_blue",
+  "ribbon_red",
+  "ribbon_gold",
+  "ribbon_green",
 ]);
 
 export const VALID_EXPRESSIONS = new Set([
@@ -202,6 +215,18 @@ export const VALID_PROPS = new Set([
   "tierra",
   "cerebro",
   "wombat_cubos",
+  "silla",
+  "pinguino_general",
+  "soldados_fila",
+  "raton_madera",
+  "pc_antigua",
+  "luna_cuerda",
+  "una_gigante",
+  "refri_liga",
+  "brazos_enredados",
+  "hueso_hioides",
+  "sombra_trastes",
+  "nube_sin_sombra",
 ]);
 
 export const VALID_SFX = new Set([
@@ -236,6 +261,9 @@ export const VALID_SFX = new Set([
   "trueno",
   "clock_tick",
   "reloj",
+  "crystal_ping",
+  "reveal_hit",
+  "twist_riser",
 ]);
 
 const SAFE_PROP_X_MIN = 0;
@@ -306,7 +334,10 @@ export function validateScenesAgainstStyle(
       }
     }
 
-    if (!VALID_BACKGROUNDS.has(scene.background_id)) {
+    if (
+      !VALID_BACKGROUNDS.has(scene.background_id) &&
+      !String(scene.background_id || "").startsWith("stage3d_")
+    ) {
       errors.push(`${tag}: background_id inválido '${scene.background_id}'.`);
     }
     if (!VALID_CAMERA_MOTIONS.has(scene.camera_motion)) {

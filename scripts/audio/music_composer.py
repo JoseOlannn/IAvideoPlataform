@@ -25,6 +25,10 @@ def map_mood_to_family(mood: str) -> str:
         return "comedy_playful"
     if key in ("scifi", "sci-fi", "ciencia_ficcion", "futurista", "espacio", "scifi_cinematic"):
         return "scifi_cinematic"
+    if key in ("emocional", "emotional", "drama", "emotional_cinematic"):
+        return "emotional_cinematic"
+    if key in ("curiosidades", "curiosidad", "curiosity"):
+        return "science_edu"
     if key in ("ciencia", "educacion", "tecnologia", "motivacion", "science_edu", "science_doc", "energetic"):
         return "science_edu"
     return "documentary"
@@ -157,6 +161,38 @@ def compose_genre_bed(n_samples: int, mood: str) -> tuple[np.ndarray, str]:
                 _add_stereo(buf, sub, idx, pan=0.0)
             step += 1
 
+    elif family == "emotional_cinematic":
+        # Arpegio suave de piano cálido + cuerdas legato expresivas con crescendo final
+        chords = [
+            (220.00, 261.63, 329.63),  # Am
+            (174.61, 220.00, 261.63),  # F
+            (130.81, 196.00, 261.63),  # C
+            (196.00, 246.94, 293.66),  # G
+        ]
+        bpm = 68.0
+        beat_n = int((60.0 / bpm) * SAMPLE_RATE)
+        seg_n = max(1, n_samples // 4)
+        for ci, (r1, r2, r3) in enumerate(chords):
+            s = ci * seg_n
+            e = n_samples if ci == 3 else (ci + 1) * seg_n
+            tt = np.arange(e - s, dtype=np.float32) / SAMPLE_RATE
+            env = np.minimum(1.0, tt / 0.9) * np.minimum(1.0, (e - s - np.arange(e - s)) / (0.8 * SAMPLE_RATE))
+            pad = (
+                np.sin(2.0 * np.pi * r1 * 0.5 * tt) * 0.14
+                + np.sin(2.0 * np.pi * r2 * tt) * 0.08
+                + np.sin(2.0 * np.pi * r3 * tt) * 0.07
+            ) * env
+            buf[s:e, 0] += pad.astype(np.float32)
+            buf[s:e, 1] += (pad * 0.94).astype(np.float32)
+        step = 0
+        for idx in range(0, n_samples, beat_n // 2):
+            c_idx = min(3, int((idx / max(1, n_samples)) * 4))
+            triad = chords[c_idx]
+            note = triad[step % 3] * (2.0 if step % 6 >= 3 else 1.0)
+            p_sig = _plucked_note(note, 1.35, amp=0.17, brightness=0.34)
+            _add_stereo(buf, p_sig, idx, pan=-0.22 if step % 2 == 0 else 0.22)
+            step += 1
+
     elif family == "science_edu":
         # Marimba / pluck ligero y curioso en escala pentatónica mayor
         scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25]
@@ -185,20 +221,59 @@ def compose_genre_bed(n_samples: int, mood: str) -> tuple[np.ndarray, str]:
             buf[s:e, 0] += chord.astype(np.float32)
             buf[s:e, 1] += chord.astype(np.float32) * 0.96
 
-    # Dinámica evolutiva real + respiro pre-clímax + cadencia resuelta final (7.0)
-    env_curve = np.linspace(0.45, 1.38, n_samples, dtype=np.float32)
+    # IAvideoPlataform v9.0 — Estructura dinámica en 4 actos (NO un loop plano)
+    # Acto 1 (0–3 s): hit percusivo/ataque inmediato de gancho
+    hook_hit = _frame_drum_hit(min(int(0.38 * SAMPLE_RATE), n_samples), base_hz=92.0, decay=7.5, amp=0.45)
+    _add_stereo(buf, hook_hit, 0, pan=0.0)
+    if n_samples > int(1.4 * SAMPLE_RATE):
+        sub_hit2 = _frame_drum_hit(min(int(0.24 * SAMPLE_RATE), n_samples - int(1.4 * SAMPLE_RATE)), base_hz=124.0, decay=11.0, amp=0.28)
+        _add_stereo(buf, sub_hit2, int(1.4 * SAMPLE_RATE), pan=0.14)
+
+    # Acto 2 (3–16 s o hasta 56%): variación rítmica/textural cada 4–6 s (shaker/tick sutil)
+    act2_start = min(n_samples, int(3.0 * SAMPLE_RATE))
+    act3_start = min(n_samples, int(max(3.5, min(16.5, dur_s * 0.56)) * SAMPLE_RATE))
+    if act3_start > act2_start + SAMPLE_RATE:
+        rng = np.random.default_rng(42)
+        step_8th = int(0.26 * SAMPLE_RATE)
+        for pos in range(act2_start, act3_start, step_8th):
+            # Variación cada 4 s: alterna shaker suave y pulso percussive brillante
+            sec = pos / float(SAMPLE_RATE)
+            if int(sec // 4.0) % 2 == 1:
+                hn = min(int(0.045 * SAMPLE_RATE), n_samples - pos)
+                noise = rng.standard_normal(hn).astype(np.float32)
+                env_h = np.exp(-np.arange(hn, dtype=np.float32) / (0.012 * SAMPLE_RATE))
+                _add_stereo(buf, noise * env_h * 0.085, pos, pan=0.35 if ((pos // step_8th) % 2 == 0) else -0.35)
+
+    # Curva de energía en 4 actos + silencio/respiro dramático de ~150 ms antes del Acto 3 + drop suave
+    env_curve = np.ones(n_samples, dtype=np.float32)
+    act4_start = int(dur_s * 0.84 * SAMPLE_RATE)
+    env_curve[:act2_start] = 1.00
+    if act3_start > act2_start:
+        env_curve[act2_start:act3_start] = np.linspace(0.58, 0.76, act3_start - act2_start, dtype=np.float32)
+    if act4_start > act3_start:
+        # Subida de energía (soft drop) en Acto 3 para evolución real >= 2.5 dB entre mitades
+        env_curve[act3_start:act4_start] = 1.48
+        # Capa sutil de refuerzo sub-armónico durante el clímax del Acto 3
+        tt3 = np.arange(act4_start - act3_start, dtype=np.float32) / SAMPLE_RATE
+        lift_fade = np.minimum(1.0, tt3 / 0.35) * np.minimum(1.0, (tt3[-1] - tt3) / 0.35) if len(tt3) > 10 else np.ones_like(tt3)
+        sub_lift = (np.sin(2.0 * np.pi * 65.41 * tt3) * 0.22 + np.sin(2.0 * np.pi * 130.81 * tt3) * 0.14) * lift_fade
+        buf[act3_start:act4_start, 0] += sub_lift.astype(np.float32)
+        buf[act3_start:act4_start, 1] += (sub_lift * 0.96).astype(np.float32)
+    if n_samples > act4_start:
+        env_curve[act4_start:] = np.linspace(1.22, 0.68, n_samples - act4_start, dtype=np.float32)
+
     if dur_s > 6:
-        env_curve *= 0.9 + 0.14 * np.sin(2 * np.pi * t / max(6.0, dur_s * 0.55))
-        # Respiro dramático (-3 dB) justo antes del clímax (~65-70% de la pista)
-        dip_center = 0.67 * dur_s
-        dip = 1.0 - 0.28 * np.exp(-((t - dip_center) ** 2) / max(0.4, (dur_s * 0.04) ** 2))
-        env_curve *= dip.astype(np.float32)
-    # Cadencia suave en el último 1.0 s
-    fade_n = min(n_samples // 5, int(1.0 * SAMPLE_RATE))
-    if fade_n > 10:
-        env_curve[-fade_n:] *= np.linspace(1.0, 0.62, fade_n, dtype=np.float32)
+        # Corte/respiro dramático limpio de ~150 ms justo antes del Acto 3 (giro/dato clave)
+        breath_n = min(int(0.15 * SAMPLE_RATE), max(0, act3_start - act2_start))
+        if breath_n > 200:
+            bs = max(0, act3_start - breath_n)
+            fade_edge = min(400, breath_n // 4)
+            env_curve[bs:act3_start] = 0.04
+            env_curve[bs : bs + fade_edge] = np.linspace(1.0, 0.04, fade_edge, dtype=np.float32)
+            env_curve[act3_start : min(n_samples, act3_start + fade_edge)] = np.linspace(0.04, 1.48, min(fade_edge, n_samples - act3_start), dtype=np.float32)
+
     buf *= env_curve[:, None]
     peak = float(np.max(np.abs(buf)))
     if peak > 0.01:
-        buf = (buf / peak) * 0.85
+        buf = (buf / peak) * 0.86
     return buf.astype(np.float32), family

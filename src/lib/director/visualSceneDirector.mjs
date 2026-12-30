@@ -11,8 +11,16 @@ import {
   parseNarrativeBeatToActionSequence,
 } from "../creative/creativeDirector7.mjs";
 import { generateWorldSpec, inferWorldPoolForTopic } from "../world/worldGenerator.mjs";
+import { optimizeRetentionPacing } from "../retention/pacingEngine.mjs";
+import { planFourActRetentionStructure } from "../retention/retentionDirector.mjs";
+import { enrichScenesWithStorytelling } from "../retention/storytellingEngine.mjs";
 import { applyUniversalCrowdScaleRule, solveScenePlacements } from "./autoPlacementSolver.mjs";
 import { chooseCinematicFraming7 } from "./cinematicDirector.mjs";
+import {
+  buildVisualSubjectSpec,
+  classifySceneMode,
+  extractPrimarySubject,
+} from "./subjectDirector.mjs";
 
 const CAST_TEMPLATES = {
   historia: [
@@ -461,10 +469,17 @@ const ALT_CAM_CYCLE = ["orbit_drift", "tracking", "pan_right", "pan_left", "doll
 export function alignScenesToTimestamps(rawScenes, words, totalDurationMs, opts = {}) {
   const maxSceneMs = Number(opts.maxSceneMs || 4050);
   const totalMs = Math.max(1000, Math.round(Number(totalDurationMs || 0)));
-  const normWords = (Array.isArray(words) ? words : []).map((w) => ({
-    tok: normalizeAnchorToken(w.word),
-    startMs: Math.round(Number(w.startMs || 0)),
-  }));
+  // 9.0 — Expandir tokens multipalabra (ej. "las 3", "6 meses") producidos por Edge TTS / numberFormatter
+  // para que anchor_phrase coincida exactamente con su timestamp real y no caiga en falsos positivos.
+  const normWords = [];
+  for (const w of Array.isArray(words) ? words : []) {
+    const ms = Math.round(Number(w.startMs || 0));
+    const parts = String(w.word || "").split(/\s+/).filter(Boolean);
+    for (const part of parts) {
+      const tok = normalizeAnchorToken(part);
+      if (tok) normWords.push({ tok, startMs: ms });
+    }
+  }
 
   // 1. Buscar startMs exacto de cada escena en orden monótono
   const starts = [];
@@ -479,8 +494,9 @@ export function alignScenesToTimestamps(rawScenes, words, totalDurationMs, opts 
     const phraseToks = phrase
       .split(/\s+/)
       .map(normalizeAnchorToken)
-      .filter((t) => t.length >= 2)
+      .filter((t) => t.length >= 1)
       .slice(0, 3);
+    const fallbackMs = Math.round((i / rawScenes.length) * totalMs);
 
     let matchedMs = -1;
     if (phraseToks.length > 0 && normWords.length > 0) {
@@ -489,7 +505,23 @@ export function alignScenesToTimestamps(rawScenes, words, totalDurationMs, opts 
           const secondOk =
             phraseToks.length < 2 ||
             (wIdx + 1 < normWords.length && normWords[wIdx + 1].tok === phraseToks[1]);
-          if (secondOk) {
+          const thirdOk =
+            phraseToks.length < 3 ||
+            (wIdx + 2 < normWords.length && normWords[wIdx + 2].tok === phraseToks[2]);
+          if (secondOk && thirdOk) {
+            matchedMs = normWords[wIdx].startMs;
+            cursorIdx = wIdx + 1;
+            break;
+          }
+        }
+      }
+      if (matchedMs < 0 && phraseToks.length >= 2) {
+        for (let wIdx = cursorIdx; wIdx < normWords.length; wIdx += 1) {
+          if (
+            normWords[wIdx].tok === phraseToks[0] &&
+            wIdx + 1 < normWords.length &&
+            normWords[wIdx + 1].tok === phraseToks[1]
+          ) {
             matchedMs = normWords[wIdx].startMs;
             cursorIdx = wIdx + 1;
             break;
@@ -497,16 +529,21 @@ export function alignScenesToTimestamps(rawScenes, words, totalDurationMs, opts 
         }
       }
       if (matchedMs < 0) {
-        for (let wIdx = cursorIdx; wIdx < normWords.length; wIdx += 1) {
-          if (normWords[wIdx].tok === phraseToks[0]) {
-            matchedMs = normWords[wIdx].startMs;
-            cursorIdx = wIdx + 1;
-            break;
+        const keyTok = phraseToks.find((t) => t.length >= 4);
+        if (keyTok) {
+          for (let wIdx = cursorIdx; wIdx < normWords.length; wIdx += 1) {
+            if (
+              normWords[wIdx].tok === keyTok &&
+              Math.abs(normWords[wIdx].startMs - fallbackMs) <= totalMs * 0.45
+            ) {
+              matchedMs = normWords[wIdx].startMs;
+              cursorIdx = wIdx + 1;
+              break;
+            }
           }
         }
       }
     }
-    const fallbackMs = Math.round((i / rawScenes.length) * totalMs);
     const prevStart = starts[i - 1];
     const minStart = prevStart + 300;
     const maxStart = totalMs - (rawScenes.length - i) * 300;
@@ -604,6 +641,9 @@ export function generateScenesFromScriptAndTimestamps({
   durationMs = 30000,
   maxSceneMs = 3350,
   storyMemory = null,
+  scriptAnalysis = null,
+  storytellingArc = null,
+  format = "short",
 }) {
   const era = inferCharacterEra(genre, topic || scriptText);
   const cleanText = String(scriptText || "")
@@ -616,6 +656,109 @@ export function generateScenesFromScriptAndTimestamps({
     .filter((s) => s.length >= 8);
 
   const rawBeats = sentences.length > 0 ? sentences : [topic || slug];
+
+  // v9.0 — Visual-First Subject Director: cuando el guion trata sobre un objeto/animal/fenómeno/sistema
+  // (y se invoca con scriptAnalysis/storytellingArc o modo visual-first), construye escenas `subject_demo_3d` / `diagram_3d`
+  // con coherencia espacial en 4 actos y titulares en español natural (CERO chefs/cocinas ajenos al tema).
+  const subjectProfile = extractPrimarySubject(cleanText, "", topic || "");
+  if (subjectProfile.prefersVisualFirst && (storytellingArc || scriptAnalysis)) {
+    const isComicTheme = genre === "comedia" || genre === "comic_3d" || subjectProfile.subjectId === "cat_righting_3d";
+    const renderMode = isComicTheme ? "comic_3d" : subjectProfile.subjectId === "airplane_globe_3d" ? "motion_graphics" : "3d_cartoon";
+    const bannerStyle =
+      subjectProfile.subjectId === "airplane_globe_3d"
+        ? "ribbon_blue"
+        : isComicTheme
+          ? "ribbon_yellow"
+          : "ribbon_blue";
+    const hookStrategyId = scriptAnalysis?.primaryHook?.strategyId || "curiosity_hook";
+
+    const vfDraft = rawBeats.map((text, idx) => {
+      const ratio = idx / Math.max(1, rawBeats.length);
+      const actIndex = idx === 0 ? 1 : ratio < 0.55 ? 2 : ratio < 0.82 ? 3 : 4;
+      const sceneMode = classifySceneMode({
+        beatText: text,
+        beatIndex: idx,
+        totalBeats: rawBeats.length,
+        actIndex,
+        subjectProfile,
+      });
+      const visualSubjectSpec = buildVisualSubjectSpec({
+        subjectProfile,
+        sceneMode,
+        beatText: text,
+        beatIndex: idx,
+        totalBeats: rawBeats.length,
+        actIndex,
+      });
+      const bg =
+        actIndex <= 2
+          ? subjectProfile.coherentActStages[0]
+          : actIndex === 3
+            ? subjectProfile.coherentActStages[1]
+            : subjectProfile.coherentActStages[2];
+      const framing = chooseCinematicFraming7({
+        beatText: text,
+        beatIndex: idx,
+        totalBeats: rawBeats.length,
+        genre,
+        actorCount: 0,
+        hasHeroProp: false,
+        hookStrategy: idx === 0 ? hookStrategyId : "",
+      });
+      const bannerText = generateSmartBanner(text, genre, {
+        isHook: idx === 0,
+        isEnding: idx === rawBeats.length - 1,
+        topic,
+        hookStrategy: hookStrategyId,
+      });
+      const firstWords = text.split(/\s+/).slice(0, 3).join(" ");
+      return {
+        scene_order: idx + 1,
+        background_id: bg,
+        scene_mode: sceneMode,
+        visual_subject_spec: visualSubjectSpec,
+        shot_type: idx === 0 ? "closeup" : sceneMode === "diagram_3d" ? "medium" : framing.shot_type,
+        camera_motion: idx === 0 ? "dolly_zoom" : framing.camera_motion,
+        transition: idx === 0 ? "hard_cut" : actIndex === 3 ? "zoom_punch" : idx % 2 === 1 ? "whip_pan" : "hard_cut",
+        lighting: actIndex === 3 ? "dramatic" : subjectProfile.subjectId === "airplane_globe_3d" ? "cold" : "studio_clean",
+        depth_of_field: actIndex === 1 || actIndex === 3,
+        render_mode: renderMode,
+        genre,
+        era,
+        banner_text: bannerText,
+        banner_style: bannerStyle,
+        anchor_phrase: firstWords,
+        narrative_goal: `Acto ${actIndex} (${sceneMode}): ${visualSubjectSpec?.annotationLabel || subjectProfile.displayName}`,
+        narration_excerpt: text,
+        visual_description: `${sceneMode} (${visualSubjectSpec?.phase}) de ${subjectProfile.displayName} en ${bg}.`,
+        sfx_cue:
+          idx === 0
+            ? "impact"
+            : actIndex === 3
+              ? "reveal_hit"
+              : idx % 2 === 0
+                ? "crystal_ping"
+                : "ui_pop",
+        scene_actions: [],
+        interactive_props_3d: [],
+        characters_json: [],
+        is_approved: true,
+      };
+    });
+
+    const alignedVf = alignScenesToTimestamps(vfDraft, words, durationMs, {
+      maxSceneMs: Math.min(maxSceneMs, 2850),
+    });
+    const enrichedVf = enrichScenesWithStorytelling(alignedVf, storytellingArc, scriptAnalysis);
+    const structured = planFourActRetentionStructure({
+      scenes: enrichedVf,
+      words,
+      durationMs,
+      subjectProfile,
+      format,
+    });
+    return structured.scenes;
+  }
 
   // Seleccionar elenco y pool de escenarios (mundos procedurales 7.0 + sets v6) según época/género
   let stagePool;
@@ -645,6 +788,20 @@ export function generateScenesFromScriptAndTimestamps({
     defaultRenderMode = "3d_cartoon";
     defaultLighting = "warm";
     bannerStyle = "ribbon_orange";
+    useWorldGenerator = true;
+  } else if (genre === "emocional") {
+    stagePool = ["stage3d_world_house", "stage3d_world_room", "stage3d_world_street"];
+    memberIds = ["mateo_relojero", "clara_hija"];
+    defaultRenderMode = "3d_cartoon";
+    defaultLighting = "golden_hour";
+    bannerStyle = "ribbon_orange";
+    useWorldGenerator = true;
+  } else if (genre === "curiosidades") {
+    stagePool = ["stage3d_world_laboratory", "stage3d_world_room", "stage3d_world_city"];
+    memberIds = ["curioso_alex", "dra_iris"];
+    defaultRenderMode = "comic_3d";
+    defaultLighting = "dramatic";
+    bannerStyle = "ribbon_yellow";
     useWorldGenerator = true;
   } else if (era === "urban_modern" || (genre === "misterio" && /(hospital|piso|urgencias)/i.test(`${topic} ${scriptText}`))) {
     stagePool = ["stage3d_world_hospital", "stage3d_world_street", "stage3d_world_room"];
@@ -756,10 +913,15 @@ export function generateScenesFromScriptAndTimestamps({
     "laugh_comedy",
     "react_shock",
     "lift_heavy",
+    "react_fear",
+    "discover_eureka",
+    "duck_explosion",
+    "heartfelt_gesture",
   ];
   const shotPool = ["wide", "medium", "over_the_shoulder", "low_angle", "closeup", "high_angle"];
   const camPool = ["dolly_in", "dolly_track", "orbit_hero", "crane_up", "pan_right", "dolly_zoom", "arc_low", "rack_focus"];
 
+  const hookStrategyId = scriptAnalysis?.primaryHook?.strategyId || storytellingArc?.hookStrategy || "";
   let prevDraft = null;
   const draftScenes = rawBeats.map((text, idx) => {
     const bg = stagePool[idx % stagePool.length];
@@ -775,6 +937,7 @@ export function generateScenesFromScriptAndTimestamps({
       actorCount: useTwo ? 2 : 1,
       prevScene: prevDraft,
       hasHeroProp: false,
+      hookStrategy: idx === 0 ? hookStrategyId : "",
     });
 
     const isWorldBg = bg.startsWith("stage3d_world_");
@@ -793,6 +956,38 @@ export function generateScenesFromScriptAndTimestamps({
         ? "lift_heavy"
         : seq.primaryAction;
 
+    const primaryExpr =
+      primaryAction === "duck_explosion" || primaryAction === "react_fear"
+        ? "scared"
+        : primaryAction === "laugh_comedy"
+          ? "happy"
+          : primaryAction === "react_shock" || primaryAction === "discover_eureka"
+            ? "shocked"
+            : primaryAction === "heartfelt_gesture"
+              ? idx === rawBeats.length - 1
+                ? "happy"
+                : "sad"
+              : idx === 0
+                ? "proud"
+                : "thinking";
+
+    const secondaryAction =
+      primaryAction === "duck_explosion"
+        ? "duck_explosion"
+        : primaryAction === "react_fear"
+          ? "inspect_flashlight"
+          : primaryAction === "discover_eureka"
+            ? "react_shock"
+            : primaryAction === "heartfelt_gesture"
+              ? idx === rawBeats.length - 1
+                ? "heartfelt_gesture"
+                : "listen"
+              : primaryAction === "build_chisel" || primaryAction === "operate_console"
+                ? "point_explain"
+                : primaryAction === "laugh_comedy"
+                  ? "react_shock"
+                  : "converse";
+
     const chars = useTwo
       ? [
           {
@@ -803,14 +998,7 @@ export function generateScenesFromScriptAndTimestamps({
             scale: 0.92,
             facing_deg: 46,
             pose: "idle",
-            expression:
-              primaryAction === "laugh_comedy"
-                ? "happy"
-                : primaryAction === "react_shock"
-                  ? "shocked"
-                  : idx === 0
-                    ? "proud"
-                    : "thinking",
+            expression: primaryExpr,
             action_name: primaryAction,
             speaking: true,
           },
@@ -822,13 +1010,17 @@ export function generateScenesFromScriptAndTimestamps({
             scale: 0.9,
             facing_deg: -48,
             pose: "idle",
-            expression: genre === "comedia" ? "happy" : genre === "misterio" ? "scared" : "neutral",
-            action_name:
-              primaryAction === "build_chisel" || primaryAction === "operate_console"
-                ? "point_explain"
-                : primaryAction === "laugh_comedy"
-                  ? "react_shock"
-                  : "converse",
+            expression:
+              primaryAction === "duck_explosion" || primaryAction === "react_fear"
+                ? "scared"
+                : primaryAction === "heartfelt_gesture"
+                  ? "happy"
+                  : genre === "comedia"
+                    ? "happy"
+                    : genre === "misterio"
+                      ? "scared"
+                      : "neutral",
+            action_name: secondaryAction,
             held_prop: primaryAction === "build_chisel" ? "none" : secondary.held_prop,
             speaking: false,
           },
@@ -842,12 +1034,7 @@ export function generateScenesFromScriptAndTimestamps({
             scale: 0.94,
             facing_deg: idx % 2 === 0 ? 24 : -24,
             pose: "idle",
-            expression:
-              primaryAction === "laugh_comedy"
-                ? "happy"
-                : primaryAction === "react_shock"
-                  ? "shocked"
-                  : "proud",
+            expression: primaryExpr,
             action_name: primaryAction,
             speaking: true,
           },
@@ -866,7 +1053,11 @@ export function generateScenesFromScriptAndTimestamps({
       ...(framing.kinetic_overlay ? { kinetic_overlay: framing.kinetic_overlay } : {}),
       genre,
       era,
-      banner_text: generateSmartBanner(text, genre),
+      banner_text: generateSmartBanner(text, genre, {
+        isHook: idx === 0,
+        topic,
+        hookStrategy: hookStrategyId,
+      }),
       banner_style: bannerStyle,
       anchor_phrase: firstWords,
       narrative_goal: `Beat ${idx + 1}: ${seq.phases.start} -> ${seq.phases.develop} -> ${seq.phases.end}`,
@@ -890,7 +1081,7 @@ export function generateScenesFromScriptAndTimestamps({
     storyMemory
   );
   // Propagar world_spec si enforceCreativeDiversityPass cambió el background_id a otro stage3d_world_*
-  const finalized = diverseScenes.map((sc, idx) => {
+  let finalized = diverseScenes.map((sc, idx) => {
     if (String(sc.background_id).startsWith("stage3d_world_")) {
       const arch = String(sc.background_id).replace(/^stage3d_world_/, "");
       if (!sc.world_spec || sc.world_spec.archetype !== arch) {
@@ -908,5 +1099,21 @@ export function generateScenesFromScriptAndTimestamps({
     }
     return sc;
   });
+
+  // 9.0 — Storytelling psicológico + optimización de ritmo de retención (0–5 s incluidos)
+  // Se activa cuando se provee scriptAnalysis/storytellingArc (siempre activo en factory_pipeline 9.0),
+  // preservando 100% retrocompatibilidad de cortes con consumidores directos v7.0.
+  if (storytellingArc || scriptAnalysis) {
+    finalized = enrichScenesWithStorytelling(finalized, storytellingArc, scriptAnalysis);
+    const paced = optimizeRetentionPacing({
+      scenes: finalized,
+      words,
+      durationMs,
+      storytellingArc,
+      scriptAnalysis,
+      format,
+    });
+    return paced.scenes;
+  }
   return finalized;
 }

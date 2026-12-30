@@ -64,6 +64,10 @@ const ACTION_3D_SFX_MAP = {
   wave_greet: { sfx: "cloth_rush", category: "movimiento" },
   laugh_comedy: { sfx: "ui_pop", category: "objetos" },
   operate_console: { sfx: "keyboard", category: "tecnologia" },
+  react_fear: { sfx: "heartbeat", category: "criaturas" },
+  discover_eureka: { sfx: "crystal_chime", category: "objetos" },
+  duck_explosion: { sfx: "shockwave_blast", category: "explosiones" },
+  heartfelt_gesture: { sfx: "soft_breath_pad", category: "ambientes_interiores" },
 };
 
 function pickContextualSfxForScene(scene, idx, recentSfx, genre) {
@@ -131,6 +135,8 @@ function pickContextualSfxForScene(scene, idx, recentSfx, genre) {
     educacion: ["glass_tap", "paper_flip", "chime_complete", "relay_click"],
     comedia: ["ui_pop", "wood_knock", "cloth_rush", "door_latch"],
     scifi: ["scanner_beep", "deep_telemetry", "cosmic_drift", "relay_click"],
+    curiosidades: ["crystal_ping", "ui_pop", "glass_tap", "sonar_pulse"],
+    emocional: ["soft_breath_pad", "resonant_swell", "clock_tick", "chime_complete"],
   };
   const fallbackPool = byGenre[genre] || byGenre.ciencia;
   const fresh =
@@ -155,6 +161,8 @@ function pickContextualSfxForScene(scene, idx, recentSfx, genre) {
  *   genre?: string,
  *   ambientBed?: string,
  *   durationMs?: number,
+ *   storytellingArc?: Record<string, any> | null,
+ *   scriptAnalysis?: Record<string, any> | null,
  * }} params
  */
 export function buildAudioTimeline(params) {
@@ -233,6 +241,16 @@ export function buildAudioTimeline(params) {
       ambientGain = 0.9;
     }
 
+    // 9.0 — Modular intensidad musical con la curva real del Storytelling Engine
+    if (typeof scene.retention_meta?.tensionLevel === "number") {
+      const targetTension = Math.max(0.18, Math.min(1.0, scene.retention_meta.tensionLevel));
+      intensity = intensity * 0.45 + targetTension * 0.55;
+      if (scene.retention_meta.patternInterrupt === "sonic_drop") {
+        section = "climax";
+        intensity = Math.max(intensity, 0.95);
+      }
+    }
+
     musicCurve.push({
       atMs: i === 0 ? Math.max(musicDelay, startMs) : startMs,
       intensity: Number(Math.max(0.12, Math.min(1.0, intensity)).toFixed(3)),
@@ -247,6 +265,7 @@ export function buildAudioTimeline(params) {
       Boolean(scene.sfx_cue) ||
       section === "discovery" ||
       section === "climax" ||
+      Boolean(scene.retention_meta?.visualPayoff) ||
       scene.transition === "flash_white" ||
       i % 2 === 1;
 
@@ -378,7 +397,10 @@ export function buildAudioTimeline(params) {
     for (const kf of kfSubset) {
       const absMs = Math.max(0, Math.round(startMs + kf.offsetMs));
       const lastKfSame = lastSfxAt[`kf_${kf.sfx}`];
-      if (kf.type === "impact" && (lastKfSame === undefined || absMs - lastKfSame >= 3200)) {
+      const lastEvt = sfxEvents.length > 0 ? sfxEvents[sfxEvents.length - 1] : null;
+      const isDupConsecutive = lastEvt && lastEvt.sfx === kf.sfx;
+      const tooCloseSame = lastSfxAt[kf.sfx] !== undefined && Math.abs(absMs - lastSfxAt[kf.sfx]) < 2400;
+      if (kf.type === "impact" && !isDupConsecutive && !tooCloseSame && (lastKfSame === undefined || absMs - lastKfSame >= 3200)) {
         actionKeyframes.push({
           sfx: kf.sfx,
           atMs: absMs,
@@ -397,6 +419,7 @@ export function buildAudioTimeline(params) {
           source: "keyframe_exact",
         });
         lastSfxAt[`kf_${kf.sfx}`] = absMs;
+        lastSfxAt[kf.sfx] = absMs;
       } else {
         actionKeyframes.push({
           sfx: kf.sfx,
@@ -434,6 +457,26 @@ export function buildAudioTimeline(params) {
     section: "ending_tail",
     action: String(ending?.musicResolution || "warm_fade"),
   });
+
+  // 9.0 — Ordenar cronológicamente y eliminar cualquier SFX consecutivo idéntico (incluido keyframe_exact)
+  const ALT_IMPACT_ROTATION = ["heavy_thud", "impact", "deep_boom", "metal_clang", "stone_click"];
+  sfxEvents.sort((a, b) => Number(a.atMs || 0) - Number(b.atMs || 0));
+  const dedupedSfxEvents = [];
+  let altIdx = 0;
+  for (const ev of sfxEvents) {
+    const prevEv = dedupedSfxEvents[dedupedSfxEvents.length - 1];
+    if (prevEv && prevEv.sfx === ev.sfx) {
+      if (ev.source === "keyframe_exact") {
+        const replacement = ALT_IMPACT_ROTATION.find((x) => x !== prevEv.sfx) || "impact";
+        dedupedSfxEvents.push({ ...ev, sfx: replacement });
+        altIdx += 1;
+      }
+      continue;
+    }
+    dedupedSfxEvents.push(ev);
+  }
+  sfxEvents.length = 0;
+  sfxEvents.push(...dedupedSfxEvents);
 
   const sfxAudit = auditSfxSequence(sfxEvents);
 

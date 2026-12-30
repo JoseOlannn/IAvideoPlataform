@@ -468,6 +468,108 @@ async def synthesize(
     return words
 
 
+def trim_pcm_and_shift_words(
+    pcm_chunks: list[bytes],
+    words: list[dict[str, Any]],
+    max_silence_ms: int = 120,
+    trim_leading: bool = True,
+) -> tuple[list[bytes], list[dict[str, Any]], int]:
+    """v9.0 — Recorta silencio inicial a ~0 ms y comprime silencios internos reales > max_silence_ms
+    manteniendo los timestamps palabra por palabra alineados al milisegundo."""
+    if not pcm_chunks or not words or max_silence_ms <= 0:
+        return pcm_chunks, words, 0
+    try:
+        import numpy as np
+    except ImportError:
+        return pcm_chunks, words, 0
+
+    raw = b"".join(pcm_chunks)
+    n_samples = len(raw) // 4
+    if n_samples < SAMPLE_RATE // 10:
+        return pcm_chunks, words, 0
+
+    arr = np.frombuffer(raw[: n_samples * 4], dtype=np.int16).reshape(-1, 2)
+    # Operar por bloques de 10 ms para detectar energía vocal real
+    block_n = SAMPLE_RATE // 100  # 441 muestras = 10 ms
+    n_blocks = n_samples // block_n
+    if n_blocks < 5:
+        return pcm_chunks, words, 0
+
+    trimmed_words = [dict(w) for w in words]
+    keep_ranges: list[tuple[int, int]] = []  # (start_ms, end_ms) conservados
+    removed_ms_total = 0
+
+    # 1. Calcular silencio inicial real a partir del primer word.startMs y RMS
+    mono = arr[: n_blocks * block_n].mean(axis=1).astype(np.float32) / 32768.0
+    rms = np.sqrt(np.mean(mono.reshape(n_blocks, block_n) ** 2, axis=1))
+    active_blocks = np.where(rms > 0.012)[0]
+    first_word_ms = int(trimmed_words[0].get("startMs", 0))
+    lead_cut_ms = 0
+    if trim_leading and len(active_blocks) > 0:
+        rms_lead_ms = int(active_blocks[0]) * 10
+        lead_cut_ms = max(0, min(rms_lead_ms, max(0, first_word_ms)) - 10)
+    if lead_cut_ms > 20:
+        removed_ms_total += lead_cut_ms
+
+    # 2. Detectar brechas > max_silence_ms entre palabras consecutivas y recortarlas a ~100 ms
+    target_gap_ms = min(100, max(60, max_silence_ms - 20))
+    cursor_ms = lead_cut_ms
+    total_ms = int((n_samples / SAMPLE_RATE) * 1000)
+
+    def map_time(orig_ms: int) -> int:
+        acc_removed = lead_cut_ms
+        for rs, re_end in cut_intervals:
+            if orig_ms >= re_end:
+                acc_removed += (re_end - rs)
+            elif orig_ms > rs:
+                acc_removed += (orig_ms - rs)
+        return max(0, int(orig_ms - acc_removed))
+
+    cut_intervals: list[tuple[int, int]] = []
+    for i in range(1, len(trimmed_words)):
+        prev_end = int(trimmed_words[i - 1].get("endMs", 0))
+        cur_start = int(trimmed_words[i].get("startMs", 0))
+        gap = cur_start - prev_end
+        # Ser más estricto en los primeros 5 s (<= 110 ms)
+        limit_gap = min(max_silence_ms, 110) if prev_end < 5000 else max_silence_ms
+        if gap > limit_gap:
+            keep_pad = target_gap_ms // 2
+            cut_s = max(lead_cut_ms, prev_end + keep_pad)
+            cut_e = min(total_ms, cur_start - keep_pad)
+            if cut_e - cut_s >= 30:
+                cut_intervals.append((cut_s, cut_e))
+                removed_ms_total += (cut_e - cut_s)
+
+    if lead_cut_ms <= 20 and not cut_intervals:
+        return pcm_chunks, words, 0
+
+    for cs, ce in cut_intervals:
+        if cs > cursor_ms:
+            keep_ranges.append((cursor_ms, cs))
+        cursor_ms = ce
+    if total_ms > cursor_ms:
+        keep_ranges.append((cursor_ms, total_ms))
+
+    out_parts: list[bytes] = []
+    for ks, ke in keep_ranges:
+        s_idx = max(0, min(n_samples, int((ks / 1000.0) * SAMPLE_RATE)))
+        e_idx = max(s_idx, min(n_samples, int((ke / 1000.0) * SAMPLE_RATE)))
+        if e_idx > s_idx:
+            seg = arr[s_idx:e_idx].copy()
+            # Micro-rampa anti-click de 6 ms en bordes
+            fade = min(seg.shape[0] // 2, int(0.006 * SAMPLE_RATE))
+            if fade > 2:
+                seg[:fade] = (seg[:fade] * np.linspace(0.0, 1.0, fade)[:, None]).astype(np.int16)
+                seg[-fade:] = (seg[-fade:] * np.linspace(1.0, 0.0, fade)[:, None]).astype(np.int16)
+            out_parts.append(seg.tobytes())
+
+    for w in trimmed_words:
+        w["startMs"] = map_time(int(w["startMs"]))
+        w["endMs"] = max(w["startMs"] + 20, map_time(int(w["endMs"])))
+
+    return out_parts if out_parts else pcm_chunks, trimmed_words, removed_ms_total
+
+
 def synthesize_with_directives(
     tokens: list[dict[str, Any]],
     voice: str,
@@ -588,6 +690,8 @@ def synthesize_with_directives(
                 seg_mp3 = Path(tmp_dir) / f"seg_{seg_idx}.mp3"
                 emph_rate = format_percent(current_rate - 4)
                 emph_pitch = format_hz(current_pitch + 2)
+                if not re.search(r"[A-Za-z0-9ÁÉÍÓÚáéíóúÑñÜü]", str(tok.get("text") or "")):
+                    continue
                 seg_words = asyncio.run(synthesize(tok["text"], current_voice, emph_rate, emph_pitch, seg_mp3))
                 pcm, seg_dur_ms = decode_mp3_to_pcm_bytes(ffmpeg_bin, seg_mp3, tmp_dir, seg_idx)
                 for w in seg_words:
@@ -607,6 +711,8 @@ def synthesize_with_directives(
                 seg_idx += 1
                 append_silence(65)
             elif kind == "speech":
+                if not re.search(r"[A-Za-z0-9ÁÉÍÓÚáéíóúÑñÜü]", str(tok.get("text") or "")):
+                    continue
                 seg_mp3 = Path(tmp_dir) / f"seg_{seg_idx}.mp3"
                 seg_words = asyncio.run(
                     synthesize(
@@ -638,6 +744,10 @@ def synthesize_with_directives(
                     default_music_mood = tok["value"]
                 cues.append({"type": kind, "value": tok["value"], "atMs": offset_ms})
 
+        if max_silence_ms > 0:
+            pcm_chunks, all_words, _trimmed_ms = trim_pcm_and_shift_words(
+                pcm_chunks, all_words, max_silence_ms=max_silence_ms, trim_leading=True
+            )
         applied_norm = write_pcm_to_mp3(ffmpeg_bin, pcm_chunks, audio_path, tmp_dir, normalize)
         perf = {
             "primaryVoice": resolved_primary_voice,

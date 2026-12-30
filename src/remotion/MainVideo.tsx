@@ -231,6 +231,9 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
             sceneStartMs={scene.start_ms}
             bannerText={scene.banner_text}
             transition={transition}
+            tensionLevel={scene.retention_meta?.tensionLevel}
+            narrativeRole={scene.retention_meta?.narrativeRole}
+            visualSubjectSpec={scene.visual_subject_spec ?? null}
           />
         </AbsoluteFill>
 
@@ -272,6 +275,7 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
           continuesFromPrev={bannerContinuesFromPrev}
           continuesToNext={bannerContinuesToNext}
           isHardCut={isHardCut}
+          isHookBanner={Boolean(scene.retention_meta?.isHookWindow)}
         />
 
         <ColorGradeLayer grade={autoGrade} />

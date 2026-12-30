@@ -12,7 +12,8 @@ export const StudioLightingRig3D: React.FC<{
   genre?: string;
   renderMode?: RenderMode | string;
   sceneFrame: number;
-}> = ({ lighting = "neutral", genre = "historia", renderMode, sceneFrame }) => {
+  backgroundId?: string;
+}> = ({ lighting = "neutral", genre = "historia", renderMode, sceneFrame, backgroundId = "" }) => {
   const { gl, scene } = useThree();
   const meshRef = useRef<THREE.InstancedMesh | null>(null);
 
@@ -80,54 +81,71 @@ export const StudioLightingRig3D: React.FC<{
   }, []);
 
   const dummy = useMemo(() => new THREE.Object3D(), []);
+  const bgLower = String(backgroundId || "").toLowerCase();
+  const isCleanInterior =
+    /(house|room|school|office_desk|boardroom|studio|hospital|rural_clinic|lab_tech|edu_physics_lab|edu_workshop_studio|edu_hologram_stage|laboratory)/.test(
+      bgLower
+    );
+  const isOutdoorRain = /(street|noir_rainy_alley|dark_street|city)/.test(bgLower);
+  const isRuinsDust = /(egypt|castle|temple|desert|quarry|roman|mountain|village)/.test(bgLower);
+  const isSpace = /(space_cosmos|futuristic_world|observatory)/.test(bgLower);
+  const isFactory = /(factory)/.test(bgLower);
+  const showParticles = !isCleanInterior && (isOutdoorRain || isRuinsDust || isSpace || isFactory);
+
   const t = sceneFrame / 30;
   const g = String(genre || "").toLowerCase();
-  const isSciFi = g === "scifi" || g === "ciencia" || g === "tecnologia";
-  const isWarm = g === "historia" || lighting === "golden_hour" || lighting === "warm_torch";
-  const isNoir = lighting === "noir_rim" || g === "misterio" || g === "terror";
+  const isSciFi = isSpace || g === "scifi" || g === "ciencia" || g === "tecnologia";
+  const isWarm = isRuinsDust || g === "historia" || lighting === "golden_hour" || lighting === "warm_torch";
+  const isNoir = isOutdoorRain || lighting === "noir_rim" || g === "misterio" || g === "terror";
   const isComic = renderMode === "comic_3d";
 
-  const particleColor = isSciFi
-    ? "#67E8F9"
-    : isWarm
-      ? "#FDE68A"
-      : isNoir
-        ? "#CBD5E1"
-        : isComic
-          ? "#FEF08A"
+  const particleColor = isFactory
+    ? "#FDBA74"
+    : isSpace
+      ? "#67E8F9"
+      : isRuinsDust
+        ? "#FDE68A"
+        : isOutdoorRain
+          ? "#BAE6FD"
           : "#F8FAFC";
 
   const rayColor = isSciFi ? "#38BDF8" : isWarm ? "#FDE68A" : "#E2E8F0";
-  const showRays = !isComic && (isWarm || isNoir || isSciFi);
+  const showRays = !isComic && !isCleanInterior && (isWarm || isNoir || isSciFi);
 
   useEffect(() => {
     const inst = meshRef.current;
-    if (!inst) return;
+    if (!inst || !showParticles) return;
     for (let i = 0; i < particleData.length; i += 1) {
       const p = particleData[i];
-      const py = ((p.y + t * (isNoir ? -0.65 : 0.22) * p.speed + 5.6) % 5.4) + 0.2;
-      const px = p.x + Math.sin(t * p.speed + p.phase) * 0.35;
-      const pz = p.z + Math.cos(t * 0.6 * p.speed + p.phase) * 0.18;
+      const py = ((p.y + t * (isOutdoorRain ? -1.4 : isFactory ? 0.85 : 0.16) * p.speed + 5.6) % 5.4) + 0.2;
+      const px = p.x + Math.sin(t * p.speed + p.phase) * (isOutdoorRain ? 0.06 : 0.28);
+      const pz = p.z + Math.cos(t * 0.6 * p.speed + p.phase) * 0.15;
       dummy.position.set(px, py, pz);
-      dummy.scale.setScalar(p.s * (0.75 + 0.25 * Math.sin(t * 2.5 + p.phase)));
+      if (isOutdoorRain) {
+        dummy.scale.set(0.012, 0.16, 0.012);
+      } else {
+        dummy.scale.setScalar(p.s * 0.72 * (0.75 + 0.25 * Math.sin(t * 2.5 + p.phase)));
+      }
       dummy.updateMatrix();
       inst.setMatrixAt(i, dummy.matrix);
     }
     inst.instanceMatrix.needsUpdate = true;
-  }, [particleData, t, dummy, isNoir]);
+  }, [particleData, t, dummy, showParticles, isOutdoorRain, isFactory]);
 
   return (
     <group>
-      <instancedMesh ref={meshRef} args={[undefined, undefined, particleData.length]} frustumCulled={false}>
-        <sphereGeometry args={[1, 6, 6]} />
-        <meshBasicMaterial
-          color={particleColor}
-          transparent
-          opacity={isNoir ? 0.36 : 0.48}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-        />
-      </instancedMesh>
+      {showParticles ? (
+        <instancedMesh ref={meshRef} args={[undefined, undefined, particleData.length]} frustumCulled={false}>
+          <sphereGeometry args={[1, 6, 6]} />
+          <meshBasicMaterial
+            color={particleColor}
+            transparent
+            opacity={isOutdoorRain ? 0.34 : isRuinsDust ? 0.22 : 0.32}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </instancedMesh>
+      ) : null}
 
       {showRays ? (
         <group position={[1.4, 4.4, -1.8]} rotation={[0.18, -0.25, 0.32]}>

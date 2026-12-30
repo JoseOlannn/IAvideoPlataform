@@ -19,6 +19,19 @@ const MAX_WORDS_PER_PAGE = 3;
 const MAX_CHARS_PER_PAGE = 20;
 const MAX_PAUSE_GAP_MS = 480;
 
+const RETENTION_KEYWORDS = new Set([
+  "PERO", "NUNCA", "NADIE", "SECRETO", "IMPOSIBLE", "OCULTO", "VERDAD",
+  "EXPLOTÓ", "EXPLOTO", "MISTERIO", "DESCUBRIÓ", "DESCUBRIO", "SORPRESA",
+  "CORAZÓN", "CORAZON", "FINAL", "BORRADO", "INVISIBLE", "BRILLA", "MILLONES",
+  "AÑOS", "MESES", "ROTO", "DETENIDO", "ESPUMA", "RESPUESTA", "RELOJ", "ARENA",
+]);
+
+function isRetentionEmphasisWord(word: string): boolean {
+  if (/[\d!?¡¿]/.test(word) || word.length >= 10) return true;
+  const clean = word.replace(/[.,;:!?¡¿"']/g, "").toUpperCase();
+  return RETENTION_KEYWORDS.has(clean);
+}
+
 function groupIntoPages(captions: WordTimestamp[]): CaptionPage[] {
   const pages: CaptionPage[] = [];
   let current: WordTimestamp[] = [];
@@ -198,6 +211,11 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({
     };
   };
 
+  const pageEntryProgress = Math.min(1, Math.max(0, (currentMs - activePage.startMs) / 110));
+  const pageEntryY = (1 - pageEntryProgress) * 10;
+  const pageEntryOpacity = 0.72 + pageEntryProgress * 0.28;
+  const isVerticalMobile = !metrics.isLandscape && !metrics.isSquare;
+
   return (
     <div
       style={{
@@ -207,9 +225,11 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({
         right: 0,
         display: "flex",
         justifyContent: "center",
-        paddingLeft: 44,
-        paddingRight: 44,
+        paddingLeft: isVerticalMobile ? 52 : 44,
+        paddingRight: isVerticalMobile ? 108 : 44,
         pointerEvents: "none",
+        transform: `translateY(${pageEntryY}px)`,
+        opacity: pageEntryOpacity,
       }}
     >
       <div
@@ -240,7 +260,7 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({
           }
           return activePage.words.map((item, idx) => {
             const isActive = idx === activeWordIdx;
-            const isEmphasis = /[\d!?¡¿]/.test(item.word) || item.word.length >= 10;
+            const isEmphasis = isRetentionEmphasisWord(item.word);
             const elapsed = Math.max(0, currentMs - item.startMs);
             const popScale = isActive
               ? 1.0 + Math.min(0.08, (elapsed / 100) * 0.08)
