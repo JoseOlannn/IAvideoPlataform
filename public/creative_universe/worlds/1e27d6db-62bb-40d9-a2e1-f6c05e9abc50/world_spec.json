@@ -1,0 +1,278 @@
+{
+  "version": "world-forge-10.0",
+  "archetype": "castle",
+  "backgroundId": "stage3d_world_castle",
+  "seed": 1097861356,
+  "mood": "historia",
+  "timeOfDay": "golden",
+  "sky": {
+    "top": "#1E3A8A",
+    "mid": "#64748B",
+    "horizon": "#FDBA74",
+    "stars": false,
+    "clouds": true
+  },
+  "fog": {
+    "color": "#CBD5E1",
+    "near": 14,
+    "far": 38
+  },
+  "lighting": {
+    "hemiSky": "#E2E8F0",
+    "hemiGround": "#57534E",
+    "hemiIntensity": 0.78,
+    "keyColor": "#FFEDD5",
+    "keyIntensity": 2,
+    "keyPos": [
+      7,
+      11,
+      6
+    ],
+    "rimColor": "#F97316",
+    "rimIntensity": 0.65
+  },
+  "ground": {
+    "pattern": "stone",
+    "primary": "#78716C",
+    "secondary": "#57534E",
+    "accent": "#A8A29E",
+    "roughness": 0.9
+  },
+  "palette": {
+    "primary": "#A8A29E",
+    "secondary": "#57534E",
+    "accent": "#991B1B",
+    "trim": "#F59E0B"
+  },
+  "atmosphere": "dust",
+  "structures": [
+    {
+      "kind": "keep_wall",
+      "pos": [
+        0,
+        2.3,
+        -4.8
+      ],
+      "size": [
+        9.5,
+        4.6,
+        1.4
+      ],
+      "color": "#A8A29E",
+      "accent": "#991B1B"
+    },
+    {
+      "kind": "tower_round",
+      "pos": [
+        -4.2,
+        3.6,
+        -4.5
+      ],
+      "size": [
+        1.35,
+        7.2,
+        1.35
+      ],
+      "color": "#57534E",
+      "accent": "#991B1B"
+    },
+    {
+      "kind": "tower_round",
+      "pos": [
+        4.2,
+        3.6,
+        -4.5
+      ],
+      "size": [
+        1.35,
+        7.2,
+        1.35
+      ],
+      "color": "#57534E",
+      "accent": "#991B1B"
+    },
+    {
+      "kind": "gate_arch",
+      "pos": [
+        0,
+        1.5,
+        -4
+      ],
+      "size": [
+        2.2,
+        3,
+        0.4
+      ],
+      "color": "#451A03",
+      "accent": "#F59E0B"
+    }
+  ],
+  "props": [],
+  "crowdCount": 0,
+  "childrenOffsetZ": 0.45,
+  "safeZones": [
+    {
+      "minX": -2.25,
+      "maxX": 2.25,
+      "minZ": -0.35,
+      "maxZ": 2
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "castle_wall",
+      "minX": -8.5,
+      "maxX": 8.5,
+      "minY": 0,
+      "maxY": 8.5,
+      "minZ": -7.5,
+      "maxZ": -3.5,
+      "blocksSightline": true
+    }
+  ],
+  "worldName": "Fortaleza de Hierro",
+  "description": "Entorno 3D castle generado proceduralmente para 'La espada que cambió la fortaleza Historia medieval en una fortaleza con herrero y espada forjada ¿Cómo una sola espada decidió el asedio del castillo? Al amanecer, el maestro herrero caminó hacia la fragua con hierro rojo. Golpeó el acero sin descanso hasta templar una hoja invencible. La capitana de guardia subió las escaleras de la muralla y levantó la espada. Cuando cayó la noche, el portón cedió, pero la fortaleza resistió.' con clima 'dust'.",
+  "era": "medieval_castle",
+  "weather": "dust",
+  "activeZone": "entry",
+  "zones": {
+    "entry": {
+      "id": "entry",
+      "label": "Acceso principal",
+      "center": [
+        0,
+        0,
+        1.4
+      ],
+      "cameraOffset": [
+        0,
+        2.3,
+        7.6
+      ],
+      "lightingBias": "establishing"
+    },
+    "central_plaza": {
+      "id": "central_plaza",
+      "label": "Plaza central",
+      "center": [
+        0,
+        0,
+        0.2
+      ],
+      "cameraOffset": [
+        0.6,
+        2.1,
+        6.4
+      ],
+      "lightingBias": "neutral"
+    },
+    "sanctum_vista": {
+      "id": "sanctum_vista",
+      "label": "Vista del monumento",
+      "center": [
+        0,
+        0,
+        -1.6
+      ],
+      "cameraOffset": [
+        -1.2,
+        1.65,
+        5.8
+      ],
+      "lightingBias": "dramatic"
+    },
+    "elevated_overlook": {
+      "id": "elevated_overlook",
+      "label": "Mirador elevado",
+      "center": [
+        1.4,
+        0,
+        0.6
+      ],
+      "cameraOffset": [
+        -1.6,
+        3.8,
+        7.2
+      ],
+      "lightingBias": "wide"
+    }
+  },
+  "navPoints": [
+    {
+      "id": "nav_entry",
+      "pos": [
+        0,
+        0,
+        1.5
+      ]
+    },
+    {
+      "id": "nav_left",
+      "pos": [
+        -1.35,
+        0,
+        0.35
+      ]
+    },
+    {
+      "id": "nav_center",
+      "pos": [
+        0,
+        0,
+        0.15
+      ]
+    },
+    {
+      "id": "nav_right",
+      "pos": [
+        1.35,
+        0,
+        0.35
+      ]
+    }
+  ],
+  "cameraAnchors": [
+    {
+      "id": "cam_hero",
+      "pos": [
+        0,
+        2.35,
+        7.6
+      ],
+      "lookAt": [
+        0,
+        1.65,
+        -0.8
+      ]
+    },
+    {
+      "id": "cam_low_monument",
+      "pos": [
+        -0.8,
+        1.35,
+        6.8
+      ],
+      "lookAt": [
+        0,
+        2.1,
+        -2.5
+      ]
+    },
+    {
+      "id": "cam_overlook",
+      "pos": [
+        1.6,
+        3.9,
+        7.8
+      ],
+      "lookAt": [
+        0,
+        1.3,
+        -1.2
+      ]
+    }
+  ],
+  "architectureHash": "4854726ea53c9a46581bd6d6",
+  "generationMethod": "procedural_3d_synthesis",
+  "versionNum": 1
+}

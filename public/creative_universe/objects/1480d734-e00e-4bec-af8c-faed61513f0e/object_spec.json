@@ -1,0 +1,31 @@
+{
+  "id": "obj_monumental_door_7bc8e7f8",
+  "name": "MONUMENTAL DOOR · val-v10-reuso-continuacion",
+  "category": "monumental_door",
+  "description": "MONUMENTAL DOOR · val-v10-reuso-continuacion: Regreso nocturno a Ciudad Perdida Continuación nocturna bajo lluvia reutilizando el explorador y Ciudad Perdida",
+  "materialType": "carved_monolith",
+  "materials": {
+    "primary": "#57534E",
+    "accent": "#F59E0B",
+    "roughness": 0.65,
+    "metalness": 0.15
+  },
+  "scale": 1.25,
+  "position": [
+    0,
+    0,
+    -3.1
+  ],
+  "behavior": "swing_open",
+  "collisionAabb": {
+    "minX": -1.688,
+    "maxX": 1.688,
+    "minY": 0,
+    "maxY": 4.626,
+    "minZ": -3.625,
+    "maxZ": -2.575
+  },
+  "identityHash": "7bc8e7f8d79938be67b15432",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

@@ -76,11 +76,85 @@ const CurvedTorsionArrow3D: React.FC<{
  * Escenario arquitectónico limpio y con profundidad para demostraciones 3D (`subject_demo_3d` / `diagram_3d`).
  * Cero muebles/pizarras legacy colisionando con el sujeto; textura rica en 3 temas distintos por acto.
  */
+export const OrbitalAtmosphereBackdrop3D: React.FC<{ t: number }> = ({ t }) => {
+  const skyTex = useMemo(
+    () =>
+      makeCanvasTex(512, 1024, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0.0, "#020617");
+        g.addColorStop(0.32, "#06152D");
+        g.addColorStop(0.58, "#0C3159");
+        g.addColorStop(0.76, "#1E6F9F");
+        g.addColorStop(0.86, "#7DD3FC");
+        g.addColorStop(0.92, "#0F2942");
+        g.addColorStop(1.0, "#030B1A");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        // Estrellas sutiles únicamente en el cenit orbital (nunca sobre el sujeto)
+        ctx.fillStyle = "#E0F2FE";
+        for (let i = 0; i < 60; i += 1) {
+          const sx = (i * 97 + 19) % w;
+          const sy = (i * 53 + 11) % Math.floor(h * 0.44);
+          const r = i % 7 === 0 ? 2.1 : 1.1;
+          ctx.globalAlpha = 0.25 + ((i * 29) % 60) / 100;
+          ctx.beginPath();
+          ctx.arc(sx, sy, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Nubes estratosféricas difusas en el horizonte inferior
+        for (let i = 0; i < 12; i += 1) {
+          const cx = (i * 78) % (w + 80) - 40;
+          const cy = h * 0.8 + ((i * 19) % 36);
+          const cg = ctx.createRadialGradient(cx, cy, 8, cx, cy, 90);
+          cg.addColorStop(0, "rgba(224,242,254,0.34)");
+          cg.addColorStop(1, "rgba(224,242,254,0)");
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, 96, 26, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }),
+    []
+  );
+  useEffect(() => () => skyTex?.dispose(), [skyTex]);
+
+  return (
+    <group>
+      <color attach="background" args={["#041024"]} />
+      <fog attach="fog" args={["#0B2545", 10, 26]} />
+      <ambientLight intensity={0.48} color="#DBEAFE" />
+      <hemisphereLight args={["#E0F2FE", "#0C2D48", 0.52]} />
+      <directionalLight position={[5.2, 6.4, 5.2]} intensity={1.65} color="#FFF7ED" castShadow />
+      <directionalLight position={[-4.8, 3.8, -3.8]} intensity={0.95} color="#38BDF8" />
+      <mesh position={[0, 2.2, -6.4]}>
+        <planeGeometry args={[18, 22]} />
+        <meshBasicMaterial map={skyTex ?? undefined} color="#FFFFFF" />
+      </mesh>
+      {/* Curvatura luminosa del horizonte terrestre en el tercio inferior */}
+      <mesh position={[0, -5.8, -4.6]} rotation={[0, 0, Math.sin(t * 0.08) * 0.02]}>
+        <sphereGeometry args={[6.1, 48, 24]} />
+        <meshStandardMaterial color="#0C4A6E" emissive="#0284C7" emissiveIntensity={0.28} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, -5.8, -4.6]}>
+        <sphereGeometry args={[6.22, 48, 24]} />
+        <meshBasicMaterial color="#7DD3FC" transparent opacity={0.18} side={THREE.BackSide} />
+      </mesh>
+    </group>
+  );
+};
+
 export const VisualSubjectStudioBackdrop3D: React.FC<{
   backgroundId: string;
   spec: VisualSubjectSpec;
   t: number;
 }> = ({ backgroundId, spec, t }) => {
+  // v10.0 — Prohibido caer en cuarto azul de cuadrícula para temas espaciales/aviación/planetas
+  if (spec.kind === "airplane_globe_3d" || spec.kind === "planet_orbit_3d") {
+    return <OrbitalAtmosphereBackdrop3D t={t} />;
+  }
   const themeKey = useMemo(() => {
     const id = String(backgroundId || "").toLowerCase();
     if (id.includes("hologram") || id.includes("grid") || id.includes("cyber")) return "holo_cyan";
@@ -710,19 +784,20 @@ const AirplaneGlobeModel3D: React.FC<{
   );
   useEffect(() => () => earthTex?.dispose(), [earthTex]);
 
-  const globeRadius = 1.14;
-  const { greatCircleGeo, flatChordGeo, curve } = useMemo(() => {
-    const start = new THREE.Vector3(-0.92, 0.72, 0.56).normalize().multiplyScalar(globeRadius + 0.05);
-    const polarMid = new THREE.Vector3(0.02, 1.32, 0.42).normalize().multiplyScalar(globeRadius + 0.14);
-    const end = new THREE.Vector3(0.94, 0.66, 0.56).normalize().multiplyScalar(globeRadius + 0.05);
+  const globeRadius = 1.18;
+  const { greatCircleGeo, flatChordGeo, curve, flatCurve } = useMemo(() => {
+    // Ruta transcontinental real en el hemisferio norte (evita accidental "carita feliz")
+    const start = new THREE.Vector3(-0.78, 0.72, 0.85).normalize().multiplyScalar(globeRadius + 0.055);
+    const polarMid = new THREE.Vector3(-0.04, 1.38, 0.25).normalize().multiplyScalar(globeRadius + 0.14);
+    const end = new THREE.Vector3(0.84, 0.68, 0.72).normalize().multiplyScalar(globeRadius + 0.055);
     const gcCurve = new THREE.CatmullRomCurve3([start, polarMid, end]);
-    const gcGeo = new THREE.TubeGeometry(gcCurve, 44, 0.04, 8, false);
+    const gcGeo = new THREE.TubeGeometry(gcCurve, 48, 0.042, 8, false);
 
-    // "Línea recta" aparente por latitud inferior (más larga sobre la esfera)
-    const flatMid = new THREE.Vector3(0.0, 0.46, 1.3).normalize().multiplyScalar(globeRadius + 0.045);
+    // Ruta falsa "recta" por latitud inferior (más larga sobre la esfera)
+    const flatMid = new THREE.Vector3(0.03, 0.62, 1.36).normalize().multiplyScalar(globeRadius + 0.04);
     const fCurve = new THREE.CatmullRomCurve3([start, flatMid, end]);
-    const fGeo = new THREE.TubeGeometry(fCurve, 32, 0.025, 8, false);
-    return { greatCircleGeo: gcGeo, flatChordGeo: fGeo, curve: gcCurve };
+    const fGeo = new THREE.TubeGeometry(fCurve, 32, 0.022, 8, false);
+    return { greatCircleGeo: gcGeo, flatChordGeo: fGeo, curve: gcCurve, flatCurve: fCurve };
   }, []);
   useEffect(
     () => () => {
@@ -732,7 +807,7 @@ const AirplaneGlobeModel3D: React.FC<{
     [greatCircleGeo, flatChordGeo]
   );
 
-  const u = Math.min(0.96, Math.max(0.04, spec.phase === "hook_action" ? 0.25 + progress * 0.65 : 0.12 + progress * 0.78));
+  const u = Math.min(0.95, Math.max(0.05, spec.phase === "hook_action" ? 0.18 + progress * 0.68 : 0.1 + progress * 0.82));
   const planePos = curve.getPointAt(u);
   const planeTan = curve.getTangentAt(u).normalize();
   const planeQuat = useMemo(() => {
@@ -744,31 +819,39 @@ const AirplaneGlobeModel3D: React.FC<{
   const showFlatMap = spec.phase === "flat_map_illusion";
 
   return (
-    <group position={[0, 1.82, 0.1]}>
+    <group position={[0, 1.84, 0.1]}>
       {showFlatMap ? (
-        <group rotation={[-0.28, Math.sin(t * 1.0) * 0.14, 0]}>
+        <group rotation={[-0.24, Math.sin(t * 0.9) * 0.12, 0]}>
           {/* Marco metálico del mapa plano Mercator */}
           <mesh castShadow>
-            <boxGeometry args={[2.8, 1.72, 0.1]} />
-            <meshStandardMaterial color="#1E293B" metalness={0.55} roughness={0.35} />
+            <boxGeometry args={[2.86, 1.76, 0.1]} />
+            <meshStandardMaterial color="#0F172A" metalness={0.62} roughness={0.32} />
           </mesh>
-          {/* Proyección plana Mercator distorsionada */}
+          {/* Proyección plana Mercator */}
           <mesh position={[0, 0, 0.03]}>
-            <boxGeometry args={[2.65, 1.58, 0.08]} />
-            <meshStandardMaterial map={earthTex ?? undefined} color="#FFFFFF" roughness={0.58} />
+            <boxGeometry args={[2.7, 1.6, 0.08]} />
+            <meshStandardMaterial map={earthTex ?? undefined} color="#FFFFFF" roughness={0.55} />
           </mesh>
-          {/* Línea recta aparente en rojo */}
-          <mesh position={[0, 0.18, 0.095]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.028, 0.028, 1.95, 8]} />
+          {/* Línea recta aparente en rojo (más larga en el globo) */}
+          <mesh position={[0, 0.2, 0.095]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.024, 0.024, 1.98, 8]} />
             <meshBasicMaterial color="#EF4444" />
           </mesh>
-          {/* Referencia curva geodésica en amarillo tenue */}
-          <mesh position={[0, 0.18, 0.085]} rotation={[0, 0, 0]}>
-            <torusGeometry args={[0.98, 0.018, 8, 32, Math.PI]} />
-            <meshBasicMaterial color="#FACC15" transparent opacity={0.78} />
+          {/* Curva geodésica real en dorado por el norte */}
+          <mesh position={[0, 0.2, 0.09]}>
+            <torusGeometry args={[0.99, 0.024, 8, 36, Math.PI]} />
+            <meshStandardMaterial color="#FACC15" emissive="#F59E0B" emissiveIntensity={0.55} />
           </mesh>
-          {/* Avión volando sobre el mapa plano */}
-          <group position={[-0.82 + progress * 1.64, 0.22, 0.2]} rotation={[0, Math.PI / 2, 0]} scale={[0.48, 0.48, 0.48]}>
+          {/* Avión volando exactamente sobre la curva dorada (comparando con la recta roja) */}
+          <group
+            position={[
+              -0.98 * Math.cos(u * Math.PI),
+              0.2 + 0.98 * Math.sin(u * Math.PI) * 0.56,
+              0.18,
+            ]}
+            rotation={[0, Math.PI / 2, (0.5 - u) * 0.65]}
+            scale={[0.46, 0.46, 0.46]}
+          >
             <mesh rotation={[Math.PI / 2, 0, 0]}>
               <cylinderGeometry args={[0.12, 0.09, 0.95, 10]} />
               <meshStandardMaterial color="#F8FAFC" roughness={0.3} metalness={0.35} />
@@ -784,69 +867,65 @@ const AirplaneGlobeModel3D: React.FC<{
           </group>
         </group>
       ) : (
-        <group rotation={[0.42, -0.15 + Math.sin(t * 0.65) * 0.22, 0]}>
+        <group rotation={[0.46, -0.06 + Math.sin(t * 0.55) * 0.16, 0]}>
           {/* Globo terráqueo 3D */}
           <mesh castShadow>
-            <sphereGeometry args={[globeRadius, 36, 26]} />
-            <meshStandardMaterial map={earthTex ?? undefined} color="#FFFFFF" roughness={0.52} />
+            <sphereGeometry args={[globeRadius, 40, 30]} />
+            <meshStandardMaterial map={earthTex ?? undefined} color="#FFFFFF" roughness={0.48} metalness={0.08} />
           </mesh>
           {/* Halo atmosférico */}
           <mesh>
-            <sphereGeometry args={[globeRadius + 0.075, 28, 20]} />
-            <meshBasicMaterial color="#38BDF8" transparent opacity={0.16} side={THREE.BackSide} />
+            <sphereGeometry args={[globeRadius + 0.08, 32, 24]} />
+            <meshBasicMaterial color="#7DD3FC" transparent opacity={0.18} side={THREE.BackSide} />
           </mesh>
-          {/* 2 anillos orbitales finos de telemetría */}
-          <mesh rotation={[Math.PI / 2.2, 0.22, t * 0.2]}>
-            <torusGeometry args={[globeRadius + 0.32, 0.014, 8, 56]} />
-            <meshBasicMaterial color="#38BDF8" transparent opacity={0.52} />
-          </mesh>
-          <mesh rotation={[Math.PI / 3.4, -0.35, -t * 0.14]}>
-            <torusGeometry args={[globeRadius + 0.46, 0.01, 8, 64]} />
-            <meshBasicMaterial color="#FACC15" transparent opacity={0.36} />
-          </mesh>
-          {/* Arco geodésico real (dorado brillante) */}
+          {/* Arco geodésico polar real (dorado brillante) */}
           <mesh geometry={greatCircleGeo}>
-            <meshStandardMaterial color="#FACC15" emissive="#F59E0B" emissiveIntensity={0.68} roughness={0.25} />
+            <meshStandardMaterial color="#FACC15" emissive="#F59E0B" emissiveIntensity={0.68} roughness={0.22} />
           </mesh>
-          {/* Ruta falsa "recta" en mapa plano (roja) */}
-          <mesh geometry={flatChordGeo}>
-            <meshBasicMaterial color="#EF4444" transparent opacity={0.82} />
-          </mesh>
-          {/* Avión comercial 3D estilizado */}
-          <group position={[planePos.x, planePos.y, planePos.z]} quaternion={planeQuat} scale={[0.46, 0.46, 0.46]}>
-            {/* Fuselaje */}
+          {/* Ruta "recta" falsa (roja punteada por marcadores discretos, sin parecer sonrisa) */}
+          {Array.from({ length: 7 }, (_, di) => {
+            const pt = flatCurve.getPointAt(0.12 + di * 0.125);
+            return (
+              <mesh key={di} position={[pt.x, pt.y, pt.z]}>
+                <sphereGeometry args={[0.032, 8, 8]} />
+                <meshBasicMaterial color="#EF4444" transparent opacity={0.85} />
+              </mesh>
+            );
+          })}
+          {/* Avión comercial 3D estilizado recorriendo exactamente la curva geodésica */}
+          <group position={[planePos.x, planePos.y, planePos.z]} quaternion={planeQuat} scale={[0.48, 0.48, 0.48]}>
             <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
               <capsuleGeometry args={[0.14, 0.85, 8, 12]} />
-              <meshStandardMaterial color="#F8FAFC" metalness={0.35} roughness={0.25} />
+              <meshStandardMaterial color="#F8FAFC" metalness={0.4} roughness={0.24} />
             </mesh>
-            {/* Cabina */}
             <mesh position={[0, 0.08, 0.42]}>
               <sphereGeometry args={[0.1, 10, 8]} />
               <meshStandardMaterial color="#0284C7" roughness={0.18} metalness={0.65} />
             </mesh>
-            {/* Alas */}
             <mesh position={[0, -0.02, 0.04]}>
               <boxGeometry args={[1.42, 0.055, 0.34]} />
-              <meshStandardMaterial color="#E2E8F0" metalness={0.4} roughness={0.28} />
+              <meshStandardMaterial color="#E2E8F0" metalness={0.42} roughness={0.28} />
             </mesh>
-            {/* Turbinas bajo las alas */}
             {[-0.36, 0.36].map((tx) => (
               <mesh key={tx} position={[tx, -0.1, 0.14]} rotation={[Math.PI / 2, 0, 0]}>
                 <cylinderGeometry args={[0.075, 0.068, 0.28, 10]} />
-                <meshStandardMaterial color="#38BDF8" metalness={0.6} roughness={0.28} />
+                <meshStandardMaterial color="#38BDF8" metalness={0.62} roughness={0.26} />
               </mesh>
             ))}
-            {/* Cola vertical */}
             <mesh position={[0, 0.2, -0.46]}>
               <boxGeometry args={[0.06, 0.36, 0.26]} />
-              <meshStandardMaterial color="#FACC15" roughness={0.35} />
+              <meshStandardMaterial color="#FACC15" roughness={0.32} />
             </mesh>
           </group>
-          {/* Pines de origen/destino */}
+          {/* Pines de origen/destino discretos */}
           {[curve.getPointAt(0), curve.getPointAt(1)].map((pt, idx) => (
             <mesh key={idx} position={[pt.x, pt.y, pt.z]}>
-              <sphereGeometry args={[0.085, 10, 10]} />
-              <meshBasicMaterial color={idx === 0 ? "#4ADE80" : "#F43F5E"} />
+              <octahedronGeometry args={[0.085]} />
+              <meshStandardMaterial
+                color={idx === 0 ? "#4ADE80" : "#F43F5E"}
+                emissive={idx === 0 ? "#22C55E" : "#E11D48"}
+                emissiveIntensity={0.6}
+              />
             </mesh>
           ))}
         </group>

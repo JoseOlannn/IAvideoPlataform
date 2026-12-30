@@ -1,0 +1,116 @@
+{
+  "id": "fantasy_aelric_569",
+  "displayName": "Aelric de Ciudad Perdida",
+  "species": "fantasy",
+  "role": "explorador",
+  "era": "modern_lab",
+  "genre": "educacion",
+  "gender": "male",
+  "narrativeAge": 22,
+  "personality": "cauteloso y observador",
+  "backstory": "Aelric de Ciudad Perdida, explorador (fantasy) originario del universo 'El secreto del abismo oceánico Historia educativa sobre oceanógrafa explorando el océano en vehículo submarino'.",
+  "skinTone": "#E8BEAC",
+  "hairColor": "#78350F",
+  "hairStyle": "mohawk",
+  "headwear": "none",
+  "facialHair": "none",
+  "bodyType": "average",
+  "facialStructure": {
+    "faceShape": "square",
+    "jawWidth": 0.804,
+    "eyeSpacing": 0.931,
+    "eyeShape": "round",
+    "eyeColor": "#16A34A",
+    "noseBridge": 1.222,
+    "mouthCurve": 0.253,
+    "browArch": 0.88
+  },
+  "bodyProportions": {
+    "heightScale": 1.039,
+    "shoulderWidth": 0.903,
+    "torsoRatio": 0.913,
+    "limbRatio": 0.957,
+    "headScale": 1.002
+  },
+  "faceSignature": "fantasy:square:round:0.804:0.931",
+  "silhouetteTag": "fantasy_runic_cloak_tunic_1.039_0.903",
+  "identityHash": "5ebbc8c990b8274123213c47",
+  "garmentTop": "runic_cloak_tunic",
+  "garmentBottom": "explorer_trousers",
+  "footwear": "runic_boots",
+  "fabricTexture": "woven_runic_cloth",
+  "palette": {
+    "primary": "#0E7490",
+    "secondary": "#1E293B",
+    "accent": "#FACC15",
+    "trim": "#FEF08A",
+    "leather": "#78350F"
+  },
+  "accessories": [
+    "runic_pendant"
+  ],
+  "voiceId": "es-CO-GonzaloNeural",
+  "expressions": [
+    "neutral",
+    "happy",
+    "angry",
+    "shocked",
+    "scared",
+    "sad",
+    "thinking",
+    "proud",
+    "curious"
+  ],
+  "rigSpec": {
+    "rigType": "biped_humanoid_rig",
+    "bones": [
+      "root",
+      "pelvis",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "shoulder_L",
+      "elbow_L",
+      "hand_L",
+      "shoulder_R",
+      "elbow_R",
+      "hand_R",
+      "hip_L",
+      "knee_L",
+      "foot_L",
+      "hip_R",
+      "knee_R",
+      "foot_R"
+    ],
+    "handSockets": [
+      "hand_L",
+      "hand_R"
+    ],
+    "ikChains": [
+      "arm_L",
+      "arm_R",
+      "leg_L",
+      "leg_R"
+    ]
+  },
+  "movementRepertoire": [
+    "idle",
+    "walk_slow",
+    "walk_fast",
+    "run",
+    "look_at_object",
+    "express_emotion",
+    "manipulate_object",
+    "open_door",
+    "climb_stairs",
+    "point_explain",
+    "converse",
+    "interact_character",
+    "sit",
+    "get_up"
+  ],
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1,
+  "createdFromIdea": "El secreto del abismo oceánico Historia educativa sobre oceanógrafa explorando el océano en vehículo submarino"
+}

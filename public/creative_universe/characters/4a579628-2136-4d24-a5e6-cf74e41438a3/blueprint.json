@@ -1,0 +1,116 @@
+{
+  "id": "fantasy_seraphina_788",
+  "displayName": "Seraphina Portador de Runas",
+  "species": "fantasy",
+  "role": "explorador",
+  "era": "fantasy",
+  "genre": "fantasia",
+  "gender": "male",
+  "narrativeAge": 50,
+  "personality": "metódico y protector",
+  "backstory": "Seraphina Portador de Runas, explorador (fantasy) originario del universo 'La puerta de Ciudad Perdida Aventura fantástica con explorador, criatura guardiana, puerta monumental y reliquia'.",
+  "skinTone": "#C68642",
+  "hairColor": "#111827",
+  "hairStyle": "nemes",
+  "headwear": "none",
+  "facialHair": "none",
+  "bodyType": "average",
+  "facialStructure": {
+    "faceShape": "diamond",
+    "jawWidth": 0.989,
+    "eyeSpacing": 1.12,
+    "eyeShape": "wide",
+    "eyeColor": "#475569",
+    "noseBridge": 1.205,
+    "mouthCurve": 0.271,
+    "browArch": 1.194
+  },
+  "bodyProportions": {
+    "heightScale": 0.994,
+    "shoulderWidth": 1.07,
+    "torsoRatio": 1.058,
+    "limbRatio": 1.098,
+    "headScale": 1.033
+  },
+  "faceSignature": "fantasy:diamond:wide:0.989:1.12",
+  "silhouetteTag": "fantasy_runic_cloak_tunic_0.994_1.07",
+  "identityHash": "f94b3a0a7bb9298b5957952e",
+  "garmentTop": "runic_cloak_tunic",
+  "garmentBottom": "explorer_trousers",
+  "footwear": "runic_boots",
+  "fabricTexture": "woven_runic_cloth",
+  "palette": {
+    "primary": "#991B1B",
+    "secondary": "#1C1917",
+    "accent": "#38BDF8",
+    "trim": "#BAE6FD",
+    "leather": "#44403C"
+  },
+  "accessories": [
+    "runic_pendant"
+  ],
+  "voiceId": "es-US-AlonsoNeural",
+  "expressions": [
+    "neutral",
+    "happy",
+    "angry",
+    "shocked",
+    "scared",
+    "sad",
+    "thinking",
+    "proud",
+    "curious"
+  ],
+  "rigSpec": {
+    "rigType": "biped_humanoid_rig",
+    "bones": [
+      "root",
+      "pelvis",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "shoulder_L",
+      "elbow_L",
+      "hand_L",
+      "shoulder_R",
+      "elbow_R",
+      "hand_R",
+      "hip_L",
+      "knee_L",
+      "foot_L",
+      "hip_R",
+      "knee_R",
+      "foot_R"
+    ],
+    "handSockets": [
+      "hand_L",
+      "hand_R"
+    ],
+    "ikChains": [
+      "arm_L",
+      "arm_R",
+      "leg_L",
+      "leg_R"
+    ]
+  },
+  "movementRepertoire": [
+    "idle",
+    "walk_slow",
+    "walk_fast",
+    "run",
+    "look_at_object",
+    "express_emotion",
+    "manipulate_object",
+    "open_door",
+    "climb_stairs",
+    "point_explain",
+    "converse",
+    "interact_character",
+    "sit",
+    "get_up"
+  ],
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1,
+  "createdFromIdea": "La puerta de Ciudad Perdida Aventura fantástica con explorador, criatura guardiana, puerta monumental y reliquia"
+}

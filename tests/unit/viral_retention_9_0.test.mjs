@@ -195,7 +195,7 @@ test("v9.0: 4 new expressive 3D actions, Foley map, opening hook map and sceneSy
 
 test("v9.0: audioStorytelling + Python emotional_cinematic family + Retention QC honest separation", () => {
   const script =
-    "Durante veinte años, el viejo relojero reparó cada noche el mismo reloj roto que nadie venía a recoger. En la calle fría, el recuerdo de su hija seguía latiendo en cada engranaje. Una noche, Clara tocó la puerta con la llave antigua y una carta guardada. El reloj volvió a sonar justo cuando ambos se abrazaron en silencio. ¿Qué objeto guarda tu recuerdo más fuerte?";
+    "Durante veinte años reparó el mismo reloj que nadie venía a recoger. En la calle fría, el recuerdo de su hija seguía latiendo. Una noche, Clara tocó la puerta con la llave antigua y una carta. El reloj volvió a sonar justo cuando ambos se abrazaron en silencio. ¿Qué objeto guarda tu recuerdo más fuerte?";
   const analysis = analyzeScriptNarrative({ scriptText: script, topic: "El relojero", genre: "emocional" });
   const arc = buildStorytellingArc({ scriptAnalysis: analysis, genre: "emocional", topic: "El relojero" });
   const words = script.split(/\s+/).map((w, i) => ({ word: w, startMs: i * 320, endMs: i * 320 + 270 }));

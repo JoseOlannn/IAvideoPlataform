@@ -52,6 +52,8 @@ export const KineticStageOverlay: React.FC<KineticStageOverlayProps> = ({
       bannerNorm.includes(String(rawCounter?.value || "").toUpperCase()));
   const autoCounter = counterDuplicatesBanner ? null : rawCounter;
 
+  const rawTimeScale = Number((scene.visual_subject_spec as { timeScale?: number } | null)?.timeScale ?? 1.0);
+  const isTrueSlowMo = Boolean(scene.visual_subject_spec?.slowMotion) && rawTimeScale < 0.6;
   const pipBadge =
     ko?.pip_badge && !bannerNorm.includes(String(ko.pip_badge.title || "").toUpperCase())
       ? ko.pip_badge
@@ -59,7 +61,7 @@ export const KineticStageOverlay: React.FC<KineticStageOverlayProps> = ({
           !bannerNorm.includes(scene.visual_subject_spec.annotationLabel.toUpperCase())
         ? {
             title: scene.visual_subject_spec.annotationLabel,
-            subtitle: scene.visual_subject_spec.slowMotion ? "CÁMARA LENTA" : undefined,
+            subtitle: isTrueSlowMo ? "CÁMARA LENTA" : undefined,
           }
         : null;
 
@@ -131,8 +133,8 @@ export const KineticStageOverlay: React.FC<KineticStageOverlayProps> = ({
         </svg>
       ) : null}
 
-      {/* Impact burst radial breve */}
-      {showImpactBurst && burstOp > 0.02 ? (
+      {/* Impact burst radial breve (solo en comic_3d; en estilos editoriales usa destello periférico sutil) */}
+      {showImpactBurst && burstOp > 0.02 && isComic ? (
         <svg
           width="100%"
           height="100%"
@@ -143,7 +145,7 @@ export const KineticStageOverlay: React.FC<KineticStageOverlayProps> = ({
             points="540,680 585,840 740,790 620,910 770,990 605,980 650,1135 540,1010 430,1135 475,980 310,990 460,910 340,790 495,840"
             fill="#FACC15"
             stroke="#0F172A"
-            strokeWidth={isComic ? 10 : 4}
+            strokeWidth={10}
             transform={`translate(540 910) scale(${0.75 + entry * 0.4}) translate(-540 -910)`}
           />
         </svg>
@@ -198,28 +200,31 @@ export const KineticStageOverlay: React.FC<KineticStageOverlayProps> = ({
         </div>
       ) : null}
 
-      {/* Badge / PiP informativo complementario en esquina superior izquierda segura */}
+      {/* Badge / PiP informativo complementario en esquina superior izquierda segura (>= 28px legible en móvil) */}
       {pipBadge ? (
         <div
           style={{
             position: "absolute",
             top: "14.5%",
             left: "5%",
-            transform: `translateY(${(1 - entry) * -18}px)`,
-            background: "rgba(15, 23, 42, 0.86)",
-            border: isComic ? "4px solid #0F172A" : "2px solid rgba(56,189,248,0.7)",
-            borderRadius: 14,
-            padding: "8px 14px",
-            maxWidth: "42%",
+            transform: `translateY(${(1 - entry) * -14}px)`,
+            background: "rgba(11, 18, 32, 0.9)",
+            border: isComic ? "4px solid #0F172A" : "2px solid rgba(56,189,248,0.78)",
+            boxShadow: "0 10px 26px rgba(2,6,23,0.45)",
+            borderRadius: 16,
+            padding: "10px 18px",
+            maxWidth: "56%",
           }}
         >
           <div
             style={{
               fontFamily: "Inter, system-ui, sans-serif",
-              fontWeight: 800,
-              fontSize: 22,
+              fontWeight: 900,
+              fontSize: 28,
+              lineHeight: 1.08,
               color: "#F8FAFC",
               textTransform: "uppercase",
+              letterSpacing: "0.02em",
             }}
           >
             {pipBadge.title}
@@ -228,8 +233,9 @@ export const KineticStageOverlay: React.FC<KineticStageOverlayProps> = ({
             <div
               style={{
                 fontFamily: "Inter, system-ui, sans-serif",
-                fontWeight: 600,
-                fontSize: 18,
+                fontWeight: 700,
+                fontSize: 22,
+                marginTop: 2,
                 color: "#FACC15",
               }}
             >

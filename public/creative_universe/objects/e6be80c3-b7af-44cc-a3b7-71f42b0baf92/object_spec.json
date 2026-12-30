@@ -1,0 +1,31 @@
+{
+  "id": "obj_futuristic_tech_f92594ac",
+  "name": "FUTURISTIC TECH · val-v10-reuso-continuacion",
+  "category": "futuristic_tech",
+  "description": "FUTURISTIC TECH · val-v10-reuso-continuacion: Regreso nocturno a Ciudad Perdida Continuación nocturna bajo lluvia reutilizando el explorador y Ciudad Perdida",
+  "materialType": "quantum_lattice",
+  "materials": {
+    "primary": "#0F172A",
+    "accent": "#A855F7",
+    "roughness": 0.65,
+    "metalness": 0.15
+  },
+  "scale": 1.05,
+  "position": [
+    -1.7,
+    0,
+    -1.55
+  ],
+  "behavior": "pulse_energy",
+  "collisionAabb": {
+    "minX": -2.173,
+    "maxX": -1.227,
+    "minY": 0,
+    "maxY": 1.156,
+    "minZ": -2.023,
+    "maxZ": -1.077
+  },
+  "identityHash": "f92594acba209ebca103de58",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

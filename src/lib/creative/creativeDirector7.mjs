@@ -150,14 +150,26 @@ function normalizeTokenKey(raw) {
     .trim();
 }
 
+export const BANNED_PLACEHOLDER_BANNERS = new Set([
+  "DATO CLAVE",
+  "INFO",
+  "HECHO",
+  "DATO",
+  "CURIOSIDAD",
+  "IMPORTANTE",
+]);
+
 /**
- * Valida la integridad gramatical en español de un titular `TopBanner` (v9.0).
+ * Valida la integridad gramatical en español de un titular `TopBanner` (v9.0/v10.0).
  * @param {string} banner
  */
 export function validateSpanishBannerGrammar(banner) {
   const raw = String(banner || "").trim();
   const issues = [];
   if (!raw) return { valid: false, issues: ["Banner vacío."] };
+  if (BANNED_PLACEHOLDER_BANNERS.has(raw.toUpperCase())) {
+    issues.push(`Placeholder genérico prohibido: '${raw}'.`);
+  }
 
   // Balance estricto de signos de interrogación/exclamación
   const openQ = (raw.match(/¿/g) || []).length;
@@ -238,6 +250,12 @@ export function generateSpanishNaturalHeadline(beatText, opts = {}) {
   if (/tierra.*esfer|planeta redondo|globo/.test(norm)) return "TIERRA ESFÉRICA";
   if (/polo norte|atajo polar|artico|groenlandia/.test(norm)) return "ATAJO POLAR";
   if (/combustible|ahorr|menos tiempo|mas corto/.test(norm)) return "RUTA MÁS CORTA";
+  if (/acueducto|doble canal|agua limpia/.test(norm)) return "DOBLE ACUEDUCTO";
+  if (/agua salada|muro separaba/.test(norm)) return "MURO DE AGUA";
+  if (/chinampa|balsa/.test(norm)) return "ISLAS VIVAS";
+  if (/troncos|capa firme/.test(norm)) return "PILOTES DE MADERA";
+  if (/raices|lodo/.test(norm)) return "RAÍCES FIRMES";
+  if (/tenochtitlan/.test(norm)) return "CAPITAL FLOTANTE";
   if (/cisterna oculta|agua secreta|pozo/.test(norm)) return "CISTERNA OCULTA";
   if (/linterna.*camas|reloj detenido/.test(norm)) return "PISTA SIN EXPLICAR";
   if (/propio nombre|pizarra/.test(norm)) return "GIRO INESPERADO";
@@ -252,7 +270,7 @@ export function generateSpanishNaturalHeadline(beatText, opts = {}) {
   if (/metabolismo/.test(norm)) return "ENERGÍA BIOLÓGICA";
   if (/carta vieja|antes de partir/.test(norm)) return "RECUERDO VIVO";
   if (/lo sab[ií]as/.test(norm)) return "¿LO SABÍAS?";
-  if (/cuentamelo|comentarios|acrobacia|atrev|imaginabas|soportado|que fue lo peor|objeto guarda/.test(norm) || opts.isEnding) {
+  if (/cuentamelo|comentarios|acrobacia|te atreves|te atreverias|imaginabas|soportado|que fue lo peor|objeto guarda/.test(norm) || opts.isEnding) {
     if (/(gato|acrobacia)/.test(norm)) return "¿LO SABÍAS?";
     if (/(avion|vuel|mapa|ruta)/.test(norm)) return "LÍNEA RECTA REAL";
     return "VERDADERO FINAL";
@@ -266,18 +284,35 @@ export function generateSpanishNaturalHeadline(beatText, opts = {}) {
   }
 
   // Par de palabras de contenido (sustantivo + adjetivo) sin stopwords para temas inéditos
+  const used = opts.usedHeadlines instanceof Set ? opts.usedHeadlines : new Set();
+  const isFree = (cand) => !used.has(String(cand || "").toUpperCase().replace(/[¿?¡!.,]/g, "").trim());
   const contentWords = clean
     .replace(/[¿?¡!"'.,;:()°]/g, " ")
     .split(/\s+/)
     .filter((w) => w.length >= 4 && !STOPWORDS_ES.has(w.toLowerCase()));
   for (let i = 0; i < contentWords.length - 1; i += 1) {
     const pair = `${contentWords[i]} ${contentWords[i + 1]}`.toUpperCase();
-    if (validateSpanishBannerGrammar(pair).valid) return pair;
+    if (validateSpanishBannerGrammar(pair).valid && isFree(pair)) return pair;
   }
 
   const fallback = buildComplementaryHookBanner(beatText, opts.topic || "", opts.hookStrategy || "curiosity_hook");
-  if (validateSpanishBannerGrammar(fallback).valid) return fallback;
-  return "DATO CLAVE";
+  if (validateSpanishBannerGrammar(fallback).valid && isFree(fallback)) return fallback;
+  const uniquePool = [
+    "GIRO INESPERADO",
+    "SECRETO OCULTO",
+    "DETALLE CRUCIAL",
+    "CAMBIO RADICAL",
+    "VERDAD OCULTA",
+    "CLAVE REAL",
+    "FÍSICA EXACTA",
+    "INGENIO PURO",
+    "DATO SORPRENDENTE",
+    "PRUEBA VISUAL",
+  ];
+  for (const cand of uniquePool) {
+    if (isFree(cand)) return cand;
+  }
+  return "GIRO INESPERADO";
 }
 
 /**
@@ -290,7 +325,7 @@ export function generateSpanishNaturalHeadline(beatText, opts = {}) {
 export function generateSmartBanner(beatText, genre = "ciencia", opts = {}) {
   const headline = generateSpanishNaturalHeadline(beatText, { ...opts, genre });
   if (validateSpanishBannerGrammar(headline).valid) return headline;
-  return "DATO CLAVE";
+  return "GIRO INESPERADO";
 }
 
 /**

@@ -5,6 +5,7 @@
  */
 
 import { computeBannerOverlapRatio, detectForbiddenOpening } from "./viralHookEngine.mjs";
+import { auditViralShortScript } from "./viralScriptWriter.mjs";
 
 function normKeywords(text) {
   return String(text || "")
@@ -264,6 +265,19 @@ export function evaluateRetentionQc({
         ? `Promesa narrativa cumplida (${openLoops.length} open loop(s) cerrados, cero clickbait).`
         : "La promesa del hook o un open loop queda sin cumplir (posible clickbait)."
     );
+
+    // 10. viral_hook_script_check (v10.0)
+    if (format === "short") {
+      const viralAudit = auditViralShortScript(effectiveScript);
+      recordCheck(
+        "viral_hook_script_check",
+        viralAudit.passed,
+        "critical",
+        viralAudit.passed
+          ? `Frase 1 viral (${viralAudit.firstSentenceWords} palabras, hook=${viralAudit.hasTensionHook}, openLoop=${viralAudit.hasOpenLoop}).`
+          : viralAudit.issues.join(" ")
+      );
+    }
   }
 
   const passed = blockingDefects.length === 0;

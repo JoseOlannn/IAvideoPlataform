@@ -1,0 +1,116 @@
+{
+  "id": "human_ins_657",
+  "displayName": "Inés el Explorador",
+  "species": "human",
+  "role": "investigadora",
+  "era": "noir_1940s",
+  "genre": "misterio",
+  "gender": "female",
+  "narrativeAge": 22,
+  "personality": "metódico y protector",
+  "backstory": "Inés el Explorador, investigadora (human) originario del universo 'El dispositivo en las ruinas Suspenso nocturno en ruinas bajo tormenta con dispositivo de rastreo'.",
+  "skinTone": "#E8B896",
+  "hairColor": "#111827",
+  "hairStyle": "curly",
+  "headwear": "none",
+  "facialHair": "none",
+  "bodyType": "muscular",
+  "facialStructure": {
+    "faceShape": "angular",
+    "jawWidth": 1.122,
+    "eyeSpacing": 0.995,
+    "eyeShape": "slanted",
+    "eyeColor": "#475569",
+    "noseBridge": 0.981,
+    "mouthCurve": 0.284,
+    "browArch": 1.155
+  },
+  "bodyProportions": {
+    "heightScale": 1.102,
+    "shoulderWidth": 1.142,
+    "torsoRatio": 1.004,
+    "limbRatio": 1.01,
+    "headScale": 0.988
+  },
+  "faceSignature": "human:angular:slanted:1.122:0.995",
+  "silhouetteTag": "human_tailored_coat_1.102_1.142",
+  "identityHash": "1af9b1a58dd09f8b35be8e57",
+  "garmentTop": "tailored_coat",
+  "garmentBottom": "tailored_trousers",
+  "footwear": "hiking_boots",
+  "fabricTexture": "cotton_canvas",
+  "palette": {
+    "primary": "#1E40AF",
+    "secondary": "#334155",
+    "accent": "#F59E0B",
+    "trim": "#FDE68A",
+    "leather": "#78350F"
+  },
+  "accessories": [
+    "utility_belt"
+  ],
+  "voiceId": "es-CO-SalomeNeural",
+  "expressions": [
+    "neutral",
+    "happy",
+    "angry",
+    "shocked",
+    "scared",
+    "sad",
+    "thinking",
+    "proud",
+    "curious"
+  ],
+  "rigSpec": {
+    "rigType": "biped_humanoid_rig",
+    "bones": [
+      "root",
+      "pelvis",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "shoulder_L",
+      "elbow_L",
+      "hand_L",
+      "shoulder_R",
+      "elbow_R",
+      "hand_R",
+      "hip_L",
+      "knee_L",
+      "foot_L",
+      "hip_R",
+      "knee_R",
+      "foot_R"
+    ],
+    "handSockets": [
+      "hand_L",
+      "hand_R"
+    ],
+    "ikChains": [
+      "arm_L",
+      "arm_R",
+      "leg_L",
+      "leg_R"
+    ]
+  },
+  "movementRepertoire": [
+    "idle",
+    "walk_slow",
+    "walk_fast",
+    "run",
+    "look_at_object",
+    "express_emotion",
+    "manipulate_object",
+    "open_door",
+    "climb_stairs",
+    "point_explain",
+    "converse",
+    "interact_character",
+    "sit",
+    "get_up"
+  ],
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1,
+  "createdFromIdea": "El dispositivo en las ruinas Suspenso nocturno en ruinas bajo tormenta con dispositivo de rastreo"
+}

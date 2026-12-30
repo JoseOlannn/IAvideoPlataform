@@ -1,0 +1,116 @@
+{
+  "id": "human_nadia_894",
+  "displayName": "Nadia el Explorador",
+  "species": "human",
+  "role": "artesano mayor",
+  "era": "urban_modern",
+  "genre": "emocional",
+  "gender": "male",
+  "narrativeAge": 26,
+  "personality": "curioso e impulsivo",
+  "backstory": "Nadia el Explorador, artesano mayor (human) originario del universo 'El último reloj de la cumbre Narrativa emocional con artesano mayor, montaña y reliquia antigua'.",
+  "skinTone": "#A96E38",
+  "hairColor": "#CBD5E1",
+  "hairStyle": "long",
+  "headwear": "none",
+  "facialHair": "none",
+  "bodyType": "muscular",
+  "facialStructure": {
+    "faceShape": "diamond",
+    "jawWidth": 1.084,
+    "eyeSpacing": 0.938,
+    "eyeShape": "wide",
+    "eyeColor": "#475569",
+    "noseBridge": 0.797,
+    "mouthCurve": 0.073,
+    "browArch": 1.117
+  },
+  "bodyProportions": {
+    "heightScale": 1.123,
+    "shoulderWidth": 1.121,
+    "torsoRatio": 1.114,
+    "limbRatio": 0.964,
+    "headScale": 0.984
+  },
+  "faceSignature": "human:diamond:wide:1.084:0.938",
+  "silhouetteTag": "human_tailored_coat_1.123_1.121",
+  "identityHash": "311ed85a0bd019b09ffd04cf",
+  "garmentTop": "tailored_coat",
+  "garmentBottom": "tailored_trousers",
+  "footwear": "hiking_boots",
+  "fabricTexture": "cotton_canvas",
+  "palette": {
+    "primary": "#4338CA",
+    "secondary": "#0F172A",
+    "accent": "#22C55E",
+    "trim": "#BBF7D0",
+    "leather": "#1E293B"
+  },
+  "accessories": [
+    "utility_belt"
+  ],
+  "voiceId": "es-MX-JorgeNeural",
+  "expressions": [
+    "neutral",
+    "happy",
+    "angry",
+    "shocked",
+    "scared",
+    "sad",
+    "thinking",
+    "proud",
+    "curious"
+  ],
+  "rigSpec": {
+    "rigType": "biped_humanoid_rig",
+    "bones": [
+      "root",
+      "pelvis",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "shoulder_L",
+      "elbow_L",
+      "hand_L",
+      "shoulder_R",
+      "elbow_R",
+      "hand_R",
+      "hip_L",
+      "knee_L",
+      "foot_L",
+      "hip_R",
+      "knee_R",
+      "foot_R"
+    ],
+    "handSockets": [
+      "hand_L",
+      "hand_R"
+    ],
+    "ikChains": [
+      "arm_L",
+      "arm_R",
+      "leg_L",
+      "leg_R"
+    ]
+  },
+  "movementRepertoire": [
+    "idle",
+    "walk_slow",
+    "walk_fast",
+    "run",
+    "look_at_object",
+    "express_emotion",
+    "manipulate_object",
+    "open_door",
+    "climb_stairs",
+    "point_explain",
+    "converse",
+    "interact_character",
+    "sit",
+    "get_up"
+  ],
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1,
+  "createdFromIdea": "El último reloj de la cumbre Narrativa emocional con artesano mayor, montaña y reliquia antigua"
+}

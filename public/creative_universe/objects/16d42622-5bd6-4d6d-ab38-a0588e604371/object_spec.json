@@ -1,0 +1,31 @@
+{
+  "id": "obj_tech_device_3684ce9e",
+  "name": "TECH DEVICE · val-v10-educativo",
+  "category": "tech_device",
+  "description": "TECH DEVICE · val-v10-educativo: El secreto del abismo oceánico Historia educativa sobre oceanógrafa explorando el océano en vehículo submarino",
+  "materialType": "anodized_alloy",
+  "materials": {
+    "primary": "#1E293B",
+    "accent": "#38BDF8",
+    "roughness": 0.28,
+    "metalness": 0.72
+  },
+  "scale": 0.95,
+  "position": [
+    -1.7,
+    0,
+    -1.55
+  ],
+  "behavior": "rotate",
+  "collisionAabb": {
+    "minX": -2.032,
+    "maxX": -1.368,
+    "minY": 0,
+    "maxY": 0.854,
+    "minZ": -1.882,
+    "maxZ": -1.218
+  },
+  "identityHash": "3684ce9e6ab0d1029f33be4a",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

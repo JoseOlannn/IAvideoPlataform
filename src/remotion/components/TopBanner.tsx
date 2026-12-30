@@ -164,22 +164,22 @@ export const TopBanner: React.FC<TopBannerProps> = ({
         <div
           style={{
             position: "relative",
-            backgroundColor: "rgba(15, 23, 42, 0.92)",
-            border: `6px solid ${accentColor}`,
-            borderRadius: 16,
-            padding: "14px 36px 14px 44px",
+            backgroundColor: "rgba(11, 18, 32, 0.90)",
+            border: `2px solid ${accentColor}`,
+            borderRadius: 18,
+            padding: "14px 36px",
             boxShadow: isHookBanner
-              ? `0 14px 32px rgba(0, 0, 0, 0.62), 0 0 24px ${accentColor}55, 0 0 0 3px #020617`
-              : `0 12px 28px rgba(0, 0, 0, 0.52), 0 0 0 3px #020617`,
+              ? `0 14px 34px rgba(2, 6, 23, 0.56), 0 0 22px ${accentColor}40`
+              : "0 12px 32px rgba(2, 6, 23, 0.48)",
             textAlign: "center",
             fontFamily: '"Inter", "Segoe UI", system-ui, sans-serif',
             fontWeight: 900,
             fontSize: Math.max(36, fontSize - 4),
             lineHeight: 1.08,
-            color: bannerStyle === "ribbon_yellow" ? "#FEF08A" : "#FFFFFF",
+            color: bannerStyle === "ribbon_yellow" ? "#FEF08A" : "#F8FAFC",
             textTransform: "uppercase",
-            letterSpacing: "0.02em",
-            minWidth: "56%",
+            letterSpacing: "0.03em",
+            minWidth: "54%",
             maxWidth: "88%",
             overflow: "hidden",
           }}
@@ -188,9 +188,9 @@ export const TopBanner: React.FC<TopBannerProps> = ({
             style={{
               position: "absolute",
               left: 0,
+              right: 0,
               top: 0,
-              bottom: 0,
-              width: 14,
+              height: 4,
               backgroundColor: accentColor,
             }}
           />

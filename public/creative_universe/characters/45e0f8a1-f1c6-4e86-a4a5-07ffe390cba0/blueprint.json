@@ -1,0 +1,107 @@
+{
+  "id": "creature_pebble_615",
+  "displayName": "Pebble Guardián",
+  "species": "creature",
+  "role": "criatura guardiana",
+  "era": "modern_lab",
+  "genre": "educacion",
+  "gender": "female",
+  "narrativeAge": 62,
+  "personality": "valiente y empático",
+  "backstory": "Pebble Guardián, criatura guardiana (creature) originario del universo 'El secreto del abismo oceánico Historia educativa sobre oceanógrafa explorando el océano en vehículo submarino'.",
+  "skinTone": "#34D399",
+  "hairColor": "#3B1D0E",
+  "hairStyle": "mohawk",
+  "headwear": "none",
+  "facialHair": "none",
+  "bodyType": "average",
+  "facialStructure": {
+    "faceShape": "heart",
+    "jawWidth": 0.808,
+    "eyeSpacing": 1.124,
+    "eyeShape": "wide",
+    "eyeColor": "#78350F",
+    "noseBridge": 1.189,
+    "mouthCurve": -0.143,
+    "browArch": 0.999
+  },
+  "bodyProportions": {
+    "heightScale": 1.013,
+    "shoulderWidth": 0.895,
+    "torsoRatio": 1.062,
+    "limbRatio": 1.091,
+    "headScale": 0.92
+  },
+  "faceSignature": "creature:heart:wide:0.808:1.124",
+  "silhouetteTag": "creature_natural_coat_1.013_0.895",
+  "identityHash": "869cf9613b1f59796b08d936",
+  "garmentTop": "natural_coat",
+  "garmentBottom": "natural_legs",
+  "footwear": "stone_talons",
+  "fabricTexture": "organic_hide",
+  "palette": {
+    "primary": "#6D28D9",
+    "secondary": "#3B0764",
+    "accent": "#F59E0B",
+    "trim": "#FEF08A",
+    "leather": "#2E1065"
+  },
+  "accessories": [
+    "utility_belt"
+  ],
+  "voiceId": "es-CO-SalomeNeural",
+  "expressions": [
+    "neutral",
+    "happy",
+    "angry",
+    "shocked",
+    "scared",
+    "sad",
+    "thinking",
+    "proud",
+    "curious"
+  ],
+  "rigSpec": {
+    "rigType": "quadruped_winged_rig",
+    "bones": [
+      "root",
+      "pelvis",
+      "spine_rear",
+      "spine_front",
+      "neck",
+      "head",
+      "jaw",
+      "tail_01",
+      "tail_02",
+      "wing_L",
+      "wing_R",
+      "front_leg_L",
+      "front_leg_R",
+      "back_leg_L",
+      "back_leg_R"
+    ],
+    "handSockets": [
+      "jaw",
+      "wing_L",
+      "wing_R"
+    ],
+    "ikChains": [
+      "front_legs",
+      "back_legs",
+      "tail"
+    ]
+  },
+  "movementRepertoire": [
+    "idle",
+    "walk_slow",
+    "walk_fast",
+    "run",
+    "look_at_object",
+    "express_emotion",
+    "jump",
+    "react_shock"
+  ],
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1,
+  "createdFromIdea": "El secreto del abismo oceánico Historia educativa sobre oceanógrafa explorando el océano en vehículo submarino"
+}

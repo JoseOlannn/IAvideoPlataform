@@ -1,0 +1,116 @@
+{
+  "id": "human_valeria_707",
+  "displayName": "Valeria de Montaña",
+  "species": "human",
+  "role": "inventor torpe",
+  "era": "comedy_suburban",
+  "genre": "comedia",
+  "gender": "male",
+  "narrativeAge": 47,
+  "personality": "excéntrico pero brillante",
+  "backstory": "Valeria de Montaña, inventor torpe (human) originario del universo 'La máquina que desordenó la aldea Comedia con inventor y compañero animal probando una máquina loca en el pueblo'.",
+  "skinTone": "#E8B896",
+  "hairColor": "#111827",
+  "hairStyle": "braided",
+  "headwear": "none",
+  "facialHair": "beard_neat",
+  "bodyType": "muscular",
+  "facialStructure": {
+    "faceShape": "heart",
+    "jawWidth": 1.149,
+    "eyeSpacing": 1.024,
+    "eyeShape": "wide",
+    "eyeColor": "#475569",
+    "noseBridge": 1.126,
+    "mouthCurve": -0.039,
+    "browArch": 0.966
+  },
+  "bodyProportions": {
+    "heightScale": 1.033,
+    "shoulderWidth": 1.1,
+    "torsoRatio": 1.058,
+    "limbRatio": 1.019,
+    "headScale": 1.005
+  },
+  "faceSignature": "human:heart:wide:1.149:1.024",
+  "silhouetteTag": "human_utility_parka_1.033_1.1",
+  "identityHash": "20ce8a5c05eabfb772ba94bd",
+  "garmentTop": "utility_parka",
+  "garmentBottom": "tailored_trousers",
+  "footwear": "hiking_boots",
+  "fabricTexture": "cotton_canvas",
+  "palette": {
+    "primary": "#7C2D12",
+    "secondary": "#292524",
+    "accent": "#38BDF8",
+    "trim": "#E0F2FE",
+    "leather": "#451A03"
+  },
+  "accessories": [
+    "utility_belt"
+  ],
+  "voiceId": "es-ES-AlvaroNeural",
+  "expressions": [
+    "neutral",
+    "happy",
+    "angry",
+    "shocked",
+    "scared",
+    "sad",
+    "thinking",
+    "proud",
+    "curious"
+  ],
+  "rigSpec": {
+    "rigType": "biped_humanoid_rig",
+    "bones": [
+      "root",
+      "pelvis",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "shoulder_L",
+      "elbow_L",
+      "hand_L",
+      "shoulder_R",
+      "elbow_R",
+      "hand_R",
+      "hip_L",
+      "knee_L",
+      "foot_L",
+      "hip_R",
+      "knee_R",
+      "foot_R"
+    ],
+    "handSockets": [
+      "hand_L",
+      "hand_R"
+    ],
+    "ikChains": [
+      "arm_L",
+      "arm_R",
+      "leg_L",
+      "leg_R"
+    ]
+  },
+  "movementRepertoire": [
+    "idle",
+    "walk_slow",
+    "walk_fast",
+    "run",
+    "look_at_object",
+    "express_emotion",
+    "manipulate_object",
+    "open_door",
+    "climb_stairs",
+    "point_explain",
+    "converse",
+    "interact_character",
+    "sit",
+    "get_up"
+  ],
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1,
+  "createdFromIdea": "La máquina que desordenó la aldea Comedia con inventor y compañero animal probando una máquina loca en el pueblo"
+}

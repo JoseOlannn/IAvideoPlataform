@@ -1,0 +1,323 @@
+{
+  "version": "world-forge-10.0",
+  "archetype": "street",
+  "backgroundId": "stage3d_world_street",
+  "seed": 3074455193,
+  "mood": "misterio",
+  "timeOfDay": "dusk",
+  "sky": {
+    "top": "#020617",
+    "mid": "#0F172A",
+    "horizon": "#1E293B",
+    "stars": true,
+    "clouds": false
+  },
+  "fog": {
+    "color": "#090D16",
+    "near": 10,
+    "far": 26
+  },
+  "lighting": {
+    "hemiSky": "#64748B",
+    "hemiGround": "#0F172A",
+    "hemiIntensity": 0.58,
+    "keyColor": "#FDE68A",
+    "keyIntensity": 1.55,
+    "keyPos": [
+      4,
+      8,
+      6
+    ],
+    "rimColor": "#EF4444",
+    "rimIntensity": 0.95
+  },
+  "ground": {
+    "pattern": "asphalt",
+    "primary": "#18181B",
+    "secondary": "#27272A",
+    "accent": "#FACC15",
+    "roughness": 0.72
+  },
+  "palette": {
+    "primary": "#27272A",
+    "secondary": "#3F3F46",
+    "accent": "#FACC15",
+    "trim": "#EF4444"
+  },
+  "atmosphere": "rain",
+  "structures": [
+    {
+      "kind": "tower",
+      "pos": [
+        -5.817235847725533,
+        3.031495785526931,
+        -5.528310294728726
+      ],
+      "size": [
+        1.4729941607802175,
+        6.062991571053862,
+        1.5
+      ],
+      "color": "#3F3F46",
+      "accent": "#FACC15"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        -3.7105397267965596,
+        2.652385928109288,
+        -5.892446087021381
+      ],
+      "size": [
+        1.6537625362048856,
+        5.304771856218576,
+        1.5
+      ],
+      "color": "#27272A",
+      "accent": "#EF4444"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        -1.7783820945536717,
+        2.172800911404192,
+        -5.789300648029894
+      ],
+      "size": [
+        1.5445163935772144,
+        4.345601822808384,
+        1.5
+      ],
+      "color": "#3F3F46",
+      "accent": "#EF4444"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        0.030889456649310885,
+        3.230571612715721,
+        -5.361897516343743
+      ],
+      "size": [
+        1.5060611370834522,
+        6.461143225431442,
+        1.5
+      ],
+      "color": "#27272A",
+      "accent": "#FACC15"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        1.778340099961497,
+        3.287310495041311,
+        -6.45425281478092
+      ],
+      "size": [
+        1.6427810817374846,
+        6.574620990082622,
+        1.5
+      ],
+      "color": "#3F3F46",
+      "accent": "#EF4444"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        3.8981867877067997,
+        2.950811509415507,
+        -6.501768316794187
+      ],
+      "size": [
+        1.7479733156855217,
+        5.901623018831014,
+        1.5
+      ],
+      "color": "#27272A",
+      "accent": "#EF4444"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        5.7102677338058125,
+        2.563660934753716,
+        -5.522601075377315
+      ],
+      "size": [
+        1.6405389843857847,
+        5.127321869507432,
+        1.5
+      ],
+      "color": "#3F3F46",
+      "accent": "#FACC15"
+    }
+  ],
+  "props": [],
+  "crowdCount": 0,
+  "childrenOffsetZ": 0.45,
+  "safeZones": [
+    {
+      "minX": -2.25,
+      "maxX": 2.25,
+      "minZ": -0.35,
+      "maxZ": 2
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "street_buildings",
+      "minX": -8,
+      "maxX": 8,
+      "minY": 0,
+      "maxY": 8.5,
+      "minZ": -6.8,
+      "maxZ": -3.4,
+      "blocksSightline": true
+    }
+  ],
+  "worldName": "Avenida Nocturna",
+  "description": "Entorno 3D street generado proceduralmente para 'El dispositivo en las ruinas Suspenso nocturno en ruinas bajo tormenta con dispositivo de rastreo (street)' con clima 'rain'.",
+  "era": "noir_1940s",
+  "weather": "rain",
+  "activeZone": "entry",
+  "zones": {
+    "entry": {
+      "id": "entry",
+      "label": "Acceso principal",
+      "center": [
+        0,
+        0,
+        1.4
+      ],
+      "cameraOffset": [
+        0,
+        2.3,
+        7.6
+      ],
+      "lightingBias": "establishing"
+    },
+    "central_plaza": {
+      "id": "central_plaza",
+      "label": "Plaza central",
+      "center": [
+        0,
+        0,
+        0.2
+      ],
+      "cameraOffset": [
+        0.6,
+        2.1,
+        6.4
+      ],
+      "lightingBias": "neutral"
+    },
+    "sanctum_vista": {
+      "id": "sanctum_vista",
+      "label": "Vista del monumento",
+      "center": [
+        0,
+        0,
+        -1.6
+      ],
+      "cameraOffset": [
+        -1.2,
+        1.65,
+        5.8
+      ],
+      "lightingBias": "dramatic"
+    },
+    "elevated_overlook": {
+      "id": "elevated_overlook",
+      "label": "Mirador elevado",
+      "center": [
+        1.4,
+        0,
+        0.6
+      ],
+      "cameraOffset": [
+        -1.6,
+        3.8,
+        7.2
+      ],
+      "lightingBias": "wide"
+    }
+  },
+  "navPoints": [
+    {
+      "id": "nav_entry",
+      "pos": [
+        0,
+        0,
+        1.5
+      ]
+    },
+    {
+      "id": "nav_left",
+      "pos": [
+        -1.35,
+        0,
+        0.35
+      ]
+    },
+    {
+      "id": "nav_center",
+      "pos": [
+        0,
+        0,
+        0.15
+      ]
+    },
+    {
+      "id": "nav_right",
+      "pos": [
+        1.35,
+        0,
+        0.35
+      ]
+    }
+  ],
+  "cameraAnchors": [
+    {
+      "id": "cam_hero",
+      "pos": [
+        0,
+        2.35,
+        7.6
+      ],
+      "lookAt": [
+        0,
+        1.65,
+        -0.8
+      ]
+    },
+    {
+      "id": "cam_low_monument",
+      "pos": [
+        -0.8,
+        1.35,
+        6.8
+      ],
+      "lookAt": [
+        0,
+        2.1,
+        -2.5
+      ]
+    },
+    {
+      "id": "cam_overlook",
+      "pos": [
+        1.6,
+        3.9,
+        7.8
+      ],
+      "lookAt": [
+        0,
+        1.3,
+        -1.2
+      ]
+    }
+  ],
+  "architectureHash": "124f7724da13dad2c03e9d9a",
+  "generationMethod": "procedural_3d_synthesis",
+  "versionNum": 1
+}

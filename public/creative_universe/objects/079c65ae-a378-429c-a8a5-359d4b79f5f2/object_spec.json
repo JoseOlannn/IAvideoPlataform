@@ -1,0 +1,31 @@
+{
+  "id": "obj_machine_bcce1e4a",
+  "name": "MACHINE · val-v10-comedia",
+  "category": "machine",
+  "description": "MACHINE · val-v10-comedia: La máquina que desordenó la aldea Comedia con inventor y compañero animal probando una máquina loca en el pueblo",
+  "materialType": "industrial_brass",
+  "materials": {
+    "primary": "#475569",
+    "accent": "#F97316",
+    "roughness": 0.65,
+    "metalness": 0.72
+  },
+  "scale": 1.1,
+  "position": [
+    1.65,
+    0,
+    -1.75
+  ],
+  "behavior": "pulse_energy",
+  "collisionAabb": {
+    "minX": 1.045,
+    "maxX": 2.255,
+    "minY": 0,
+    "maxY": 1.43,
+    "minZ": -2.355,
+    "maxZ": -1.145
+  },
+  "identityHash": "bcce1e4a69ea6cf471a7b24e",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

@@ -1,0 +1,117 @@
+{
+  "id": "robot_titan2_152",
+  "displayName": "TITAN-2 Asistente Cuántico",
+  "species": "robot",
+  "role": "navegante sintético",
+  "era": "sci_fi_future",
+  "genre": "scifi",
+  "gender": "male",
+  "narrativeAge": 38,
+  "personality": "excéntrico pero brillante",
+  "backstory": "TITAN-2 Asistente Cuántico, navegante sintético (robot) originario del universo 'Señal en la estación orbital Ciencia ficción con robot y alienígena en estación espacial y núcleo cuántico'.",
+  "skinTone": "#E2E8F0",
+  "hairColor": "#78350F",
+  "hairStyle": "none",
+  "headwear": "none",
+  "facialHair": "none",
+  "bodyType": "muscular",
+  "facialStructure": {
+    "faceShape": "round",
+    "jawWidth": 0.985,
+    "eyeSpacing": 1.013,
+    "eyeShape": "slanted",
+    "eyeColor": "#22D3EE",
+    "noseBridge": 1.087,
+    "mouthCurve": 0.088,
+    "browArch": 0.803
+  },
+  "bodyProportions": {
+    "heightScale": 1.124,
+    "shoulderWidth": 1.224,
+    "torsoRatio": 0.977,
+    "limbRatio": 0.916,
+    "headScale": 1.059
+  },
+  "faceSignature": "robot:round:slanted:0.985:1.013",
+  "silhouetteTag": "robot_armored_chassis_1.124_1.224",
+  "identityHash": "053208a1f8f342723198eb2a",
+  "garmentTop": "armored_chassis",
+  "garmentBottom": "servo_legs",
+  "footwear": "mag_lock_boots",
+  "fabricTexture": "brushed_alloy",
+  "palette": {
+    "primary": "#E2E8F0",
+    "secondary": "#334155",
+    "accent": "#F97316",
+    "trim": "#FACC15",
+    "leather": "#1E293B"
+  },
+  "accessories": [
+    "core_emitter",
+    "antenna"
+  ],
+  "voiceId": "es-AR-TomasNeural",
+  "expressions": [
+    "neutral",
+    "happy",
+    "angry",
+    "shocked",
+    "scared",
+    "sad",
+    "thinking",
+    "proud",
+    "curious"
+  ],
+  "rigSpec": {
+    "rigType": "biped_humanoid_rig",
+    "bones": [
+      "root",
+      "pelvis",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "shoulder_L",
+      "elbow_L",
+      "hand_L",
+      "shoulder_R",
+      "elbow_R",
+      "hand_R",
+      "hip_L",
+      "knee_L",
+      "foot_L",
+      "hip_R",
+      "knee_R",
+      "foot_R"
+    ],
+    "handSockets": [
+      "hand_L",
+      "hand_R"
+    ],
+    "ikChains": [
+      "arm_L",
+      "arm_R",
+      "leg_L",
+      "leg_R"
+    ]
+  },
+  "movementRepertoire": [
+    "idle",
+    "walk_slow",
+    "walk_fast",
+    "run",
+    "look_at_object",
+    "express_emotion",
+    "manipulate_object",
+    "open_door",
+    "climb_stairs",
+    "point_explain",
+    "converse",
+    "interact_character",
+    "sit",
+    "get_up"
+  ],
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1,
+  "createdFromIdea": "Señal en la estación orbital Ciencia ficción con robot y alienígena en estación espacial y núcleo cuántico"
+}

@@ -1073,7 +1073,7 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
     blueprint.garmentBottom === "shendyt" ||
     blueprint.garmentBottom === "greek_chiton" ||
     blueprint.garmentBottom === "roman_tunic";
-  const hasGlasses = blueprint.accessories.includes("glasses") || character.accessory === "glasses";
+  const hasGlasses = (blueprint.accessories || []).includes("glasses") || character.accessory === "glasses";
 
   // Geometría orgánica de torso (LatheGeometry esculpida por bodyType — adiós cilindro rígido)
   const torsoGeo = useMemo(() => {
@@ -1347,13 +1347,13 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
                   <meshStandardMaterial color={primaryCol} roughness={0.75} />
                 </mesh>
               ))}
-              {blueprint.accessories.includes("id_badge") ? (
+              {(blueprint.accessories || []).includes("id_badge") ? (
                 <mesh position={[0.13, torsoLen * 0.72, metrics.chestR * 0.96]} receiveShadow={false}>
                   <boxGeometry args={[0.082, 0.1, 0.014]} />
                   <meshStandardMaterial color="#38BDF8" emissive="#0284C7" emissiveIntensity={0.25} />
                 </mesh>
               ) : null}
-              {blueprint.accessories.includes("trench_belt") ? (
+              {(blueprint.accessories || []).includes("trench_belt") ? (
                 <mesh position={[0, 0.14, 0]} receiveShadow={false}>
                   <cylinderGeometry args={[metrics.waistR + 0.038, metrics.waistR + 0.038, 0.075, 16]} />
                   <meshStandardMaterial color={secondaryCol} roughness={0.55} />
@@ -1638,7 +1638,7 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
                 <capsuleGeometry args={[0.056, foreArmLen * 0.62, 6, 10]} />
                 <meshStandardMaterial color={skinColor} roughness={0.62} />
               </mesh>
-              {blueprint.accessories.includes("wrist_wraps") ? (
+              {(blueprint.accessories || []).includes("wrist_wraps") ? (
                 <mesh position={[0, -foreArmLen + 0.05, 0]} receiveShadow={false}>
                   <cylinderGeometry args={[0.062, 0.062, 0.08, 10]} />
                   <meshStandardMaterial color={primaryCol} roughness={0.86} />
@@ -1760,7 +1760,7 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
                 <capsuleGeometry args={[0.056, foreArmLen * 0.62, 6, 10]} />
                 <meshStandardMaterial color={skinColor} roughness={0.62} />
               </mesh>
-              {blueprint.accessories.includes("wrist_wraps") ? (
+              {(blueprint.accessories || []).includes("wrist_wraps") ? (
                 <mesh position={[0, -foreArmLen + 0.05, 0]} receiveShadow={false}>
                   <cylinderGeometry args={[0.062, 0.062, 0.08, 10]} />
                   <meshStandardMaterial color={primaryCol} roughness={0.86} />

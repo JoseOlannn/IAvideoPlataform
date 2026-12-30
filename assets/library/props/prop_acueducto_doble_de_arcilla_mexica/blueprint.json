@@ -1,0 +1,138 @@
+{
+  "id": "prop_acueducto_doble_de_arcilla_mexica",
+  "type": "prop_subject",
+  "name": "Acueducto doble de arcilla mexica",
+  "tags": [
+    "acueducto",
+    "tenochtitlan",
+    "mesoamerica",
+    "doble_canal"
+  ],
+  "era": "mesoamerica_1400s",
+  "style": "cinematic",
+  "palette": {
+    "bg60": "#1B4965",
+    "mid30": "#C8A97E",
+    "accent10": "#F4A261",
+    "skyTop": "#0D3B66",
+    "skyHorizon": "#F4D35E",
+    "fog": "#84A9AC"
+  },
+  "behavior": "water_flow",
+  "createdFromTopic": "Por qué el agua dulce de Tenochtitlán nunca se mezclaba con el lago salado",
+  "position": [
+    1.45,
+    0,
+    -1.6
+  ],
+  "primitives": [
+    {
+      "id": "pillar_l",
+      "kind": "box",
+      "pos": [
+        -1.4,
+        0.85,
+        0
+      ],
+      "size": [
+        0.45,
+        1.7,
+        0.52
+      ],
+      "color": "#9A3412",
+      "roughness": 0.85
+    },
+    {
+      "id": "pillar_c",
+      "kind": "box",
+      "pos": [
+        0,
+        0.85,
+        0
+      ],
+      "size": [
+        0.45,
+        1.7,
+        0.52
+      ],
+      "color": "#9A3412",
+      "roughness": 0.85
+    },
+    {
+      "id": "pillar_r",
+      "kind": "box",
+      "pos": [
+        1.4,
+        0.85,
+        0
+      ],
+      "size": [
+        0.45,
+        1.7,
+        0.52
+      ],
+      "color": "#9A3412",
+      "roughness": 0.85
+    },
+    {
+      "id": "channel_a",
+      "kind": "box",
+      "pos": [
+        0,
+        1.78,
+        -0.14
+      ],
+      "size": [
+        3.4,
+        0.28,
+        0.3
+      ],
+      "color": "#B45309",
+      "roughness": 0.78
+    },
+    {
+      "id": "channel_b",
+      "kind": "box",
+      "pos": [
+        0,
+        1.78,
+        0.14
+      ],
+      "size": [
+        3.4,
+        0.28,
+        0.3
+      ],
+      "color": "#7C2D12",
+      "roughness": 0.78
+    },
+    {
+      "id": "fresh_water",
+      "kind": "box",
+      "pos": [
+        0,
+        1.94,
+        -0.14
+      ],
+      "size": [
+        3.2,
+        0.08,
+        0.18
+      ],
+      "color": "#38BDF8",
+      "roughness": 0.15
+    }
+  ],
+  "colliders": [
+    {
+      "id": "prop_acueducto_doble_de_arcilla_mexica",
+      "minX": -1.1,
+      "maxX": 1.1,
+      "minY": 0,
+      "maxY": 1.9,
+      "minZ": -0.6,
+      "maxZ": 0.6
+    }
+  ],
+  "parentAssetId": "prop_balsa_chinampa_con_pilotes"
+}

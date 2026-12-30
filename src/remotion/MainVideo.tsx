@@ -199,19 +199,36 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
       captions.length > 0
         ? captions.filter((w) => w.endMs >= scene.start_ms && w.startMs <= scene.end_ms)
         : [];
+    const effective3dFrame =
+      scene.art_style_direction === "stop_motion"
+        ? Math.floor(localFrame / 3) * 3
+        : localFrame;
+    const artFilter =
+      scene.art_style_direction === "anime"
+        ? "contrast(1.12) saturate(1.24)"
+        : scene.art_style_direction === "realistic"
+          ? "contrast(1.06) saturate(0.86)"
+          : scene.art_style_direction === "stop_motion"
+            ? "contrast(1.08) saturate(1.14) sepia(0.06)"
+            : scene.art_style_direction === "documentary"
+              ? "contrast(1.03) saturate(0.95)"
+              : scene.art_style_direction === "cinematic"
+                ? "contrast(1.1) saturate(1.06)"
+                : undefined;
     return (
       <AbsoluteFill
         style={{
           opacity: isFlashWhite ? 1 : t,
           transform: layerTransform,
           overflow: "hidden",
+          filter: artFilter,
         }}
       >
         <AbsoluteFill style={v8TransitionStyle}>
           <Stage3D
             backgroundId={scene.background_id}
             cameraMotion={scene.camera_motion}
-            sceneFrame={localFrame}
+            sceneFrame={effective3dFrame}
             sceneDurationFrames={sceneDurationFrames}
             characters={characters}
             isAnyWordActive={isAnyWordActive}
@@ -234,6 +251,9 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
             tensionLevel={scene.retention_meta?.tensionLevel}
             narrativeRole={scene.retention_meta?.narrativeRole}
             visualSubjectSpec={scene.visual_subject_spec ?? null}
+            universeObjects3d={scene.universe_objects_3d ?? []}
+            universalWorldBlueprint={(scene.universal_world_blueprint as any) ?? null}
+            universalPropBlueprints={(scene.universal_prop_blueprints as any) ?? []}
           />
         </AbsoluteFill>
 

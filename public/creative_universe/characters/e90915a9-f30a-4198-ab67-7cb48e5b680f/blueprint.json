@@ -1,0 +1,107 @@
+{
+  "id": "creature_glim_212",
+  "displayName": "Glim Guardián",
+  "species": "creature",
+  "role": "criatura guardiana",
+  "era": "fantasy",
+  "genre": "fantasia",
+  "gender": "female",
+  "narrativeAge": 65,
+  "personality": "valiente y empático",
+  "backstory": "Glim Guardián, criatura guardiana (creature) originario del universo 'La puerta de Ciudad Perdida Aventura fantástica con explorador, criatura guardiana, puerta monumental y reliquia'.",
+  "skinTone": "#34D399",
+  "hairColor": "#1E293B",
+  "hairStyle": "bald_sides",
+  "headwear": "none",
+  "facialHair": "none",
+  "bodyType": "tall",
+  "facialStructure": {
+    "faceShape": "heart",
+    "jawWidth": 0.899,
+    "eyeSpacing": 0.984,
+    "eyeShape": "narrow",
+    "eyeColor": "#475569",
+    "noseBridge": 0.924,
+    "mouthCurve": 0.045,
+    "browArch": 0.938
+  },
+  "bodyProportions": {
+    "heightScale": 1.096,
+    "shoulderWidth": 0.96,
+    "torsoRatio": 1.081,
+    "limbRatio": 1.078,
+    "headScale": 0.92
+  },
+  "faceSignature": "creature:heart:narrow:0.899:0.984",
+  "silhouetteTag": "creature_natural_coat_1.096_0.96",
+  "identityHash": "dc6fc7a771a5cc9a7817649c",
+  "garmentTop": "natural_coat",
+  "garmentBottom": "natural_legs",
+  "footwear": "stone_talons",
+  "fabricTexture": "organic_hide",
+  "palette": {
+    "primary": "#6D28D9",
+    "secondary": "#3B0764",
+    "accent": "#F59E0B",
+    "trim": "#FEF08A",
+    "leather": "#2E1065"
+  },
+  "accessories": [
+    "utility_belt"
+  ],
+  "voiceId": "es-CO-SalomeNeural",
+  "expressions": [
+    "neutral",
+    "happy",
+    "angry",
+    "shocked",
+    "scared",
+    "sad",
+    "thinking",
+    "proud",
+    "curious"
+  ],
+  "rigSpec": {
+    "rigType": "quadruped_winged_rig",
+    "bones": [
+      "root",
+      "pelvis",
+      "spine_rear",
+      "spine_front",
+      "neck",
+      "head",
+      "jaw",
+      "tail_01",
+      "tail_02",
+      "wing_L",
+      "wing_R",
+      "front_leg_L",
+      "front_leg_R",
+      "back_leg_L",
+      "back_leg_R"
+    ],
+    "handSockets": [
+      "jaw",
+      "wing_L",
+      "wing_R"
+    ],
+    "ikChains": [
+      "front_legs",
+      "back_legs",
+      "tail"
+    ]
+  },
+  "movementRepertoire": [
+    "idle",
+    "walk_slow",
+    "walk_fast",
+    "run",
+    "look_at_object",
+    "express_emotion",
+    "jump",
+    "react_shock"
+  ],
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1,
+  "createdFromIdea": "La puerta de Ciudad Perdida Aventura fantástica con explorador, criatura guardiana, puerta monumental y reliquia"
+}

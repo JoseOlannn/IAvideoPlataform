@@ -133,9 +133,13 @@ export function extractPrimarySubject(scriptText, title = "", topic = "") {
   let best = null;
   let bestScore = 0;
   for (const rule of SUBJECT_RULES) {
+    const rxHead = rule.regex.test(headNorm);
+    const rxNorm = rule.regex.test(norm);
+    // Exigir coincidencia semántica fuerte (regex); nunca activar un modelo 3D solo por "tierra"/"agua" sueltas
+    if (!rxHead && !rxNorm) continue;
     let score = 0;
-    if (rule.regex.test(headNorm)) score += 6;
-    if (rule.regex.test(norm)) score += 3;
+    if (rxHead) score += 6;
+    if (rxNorm) score += 3;
     for (const kw of rule.keywords) {
       if (headNorm.includes(kw)) score += 2;
       if (norm.includes(kw)) score += 1;

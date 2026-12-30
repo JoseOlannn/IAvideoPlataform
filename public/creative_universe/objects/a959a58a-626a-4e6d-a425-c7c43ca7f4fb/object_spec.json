@@ -1,0 +1,31 @@
+{
+  "id": "obj_animal_3651a321",
+  "name": "ANIMAL · val-v10-scifi",
+  "category": "animal",
+  "description": "ANIMAL · val-v10-scifi: Señal en la estación orbital Ciencia ficción con robot y alienígena en estación espacial y núcleo cuántico",
+  "materialType": "organic_fur",
+  "materials": {
+    "primary": "#D97706",
+    "accent": "#FEF08A",
+    "roughness": 0.65,
+    "metalness": 0.15
+  },
+  "scale": 0.95,
+  "position": [
+    -1.7,
+    0,
+    -1.55
+  ],
+  "behavior": "breathe",
+  "collisionAabb": {
+    "minX": -2.127,
+    "maxX": -1.273,
+    "minY": 0,
+    "maxY": 0.798,
+    "minZ": -1.835,
+    "maxZ": -1.265
+  },
+  "identityHash": "3651a3219b8769fba6b7df10",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

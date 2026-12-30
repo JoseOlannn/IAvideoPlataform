@@ -1,0 +1,1156 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-30T06:00:38.365Z",
+  "assets": [
+    {
+      "id": "universe:character:4462fb00-b7ac-4c4c-ac5e-ef3bd096fbb4",
+      "kind": "character_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "239ad59a4319e6cf69b5567bcf017cbf141bfb842636595c80a37d2982814043",
+      "resolution": "1080x1920",
+      "categories": [
+        "character",
+        "historical",
+        "medieval_castle",
+        "maestro herrero",
+        "historia"
+      ],
+      "local_path": "characters/4462fb00-b7ac-4c4c-ac5e-ef3bd096fbb4/model.glb",
+      "used_in_projects": [
+        "val-v10-medieval"
+      ],
+      "registered_at": "2026-12-30T05:27:01.797Z"
+    },
+    {
+      "id": "universe:character:7bee040c-c387-4350-a7e5-863473d0fed6",
+      "kind": "character_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "a3ad56bc7d4591d1a3571a5e40096673af021905346eabc88a2149667bd6755b",
+      "resolution": "1080x1920",
+      "categories": [
+        "character",
+        "historical",
+        "medieval_castle",
+        "capitana de guardia",
+        "historia"
+      ],
+      "local_path": "characters/7bee040c-c387-4350-a7e5-863473d0fed6/model.glb",
+      "used_in_projects": [
+        "val-v10-medieval"
+      ],
+      "registered_at": "2026-12-30T05:27:01.808Z"
+    },
+    {
+      "id": "universe:world:1e27d6db-62bb-40d9-a2e1-f6c05e9abc50",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "0267708349773df715d209e8b9b784247b9d695259ac662ba4f41375e2e8ba40",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "castle",
+        "medieval_castle",
+        "dust",
+        "historia"
+      ],
+      "local_path": "worlds/1e27d6db-62bb-40d9-a2e1-f6c05e9abc50/model.glb",
+      "used_in_projects": [
+        "val-v10-medieval"
+      ],
+      "registered_at": "2026-12-30T05:27:01.820Z"
+    },
+    {
+      "id": "universe:world:8c79378b-12e0-40e5-a68a-68d10a01d6f7",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "23ca63627a98b7b3451099968d378356033a289cc07483f8840ca4f58c6eda2d",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "village",
+        "medieval_castle",
+        "dust",
+        "historia"
+      ],
+      "local_path": "worlds/8c79378b-12e0-40e5-a68a-68d10a01d6f7/model.glb",
+      "used_in_projects": [
+        "val-v10-medieval"
+      ],
+      "registered_at": "2026-12-30T05:27:01.826Z"
+    },
+    {
+      "id": "universe:world:c685f4ce-cff3-4985-a23b-48eefc29867b",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "113a2c06f3eef79b158e58fc0e3cda28e5cd4a5ad46d004be4e246215454381c",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "ruins",
+        "medieval_castle",
+        "dust",
+        "historia"
+      ],
+      "local_path": "worlds/c685f4ce-cff3-4985-a23b-48eefc29867b/model.glb",
+      "used_in_projects": [
+        "val-v10-medieval"
+      ],
+      "registered_at": "2026-12-30T05:27:01.835Z"
+    },
+    {
+      "id": "universe:object:f9102169-247a-4aa4-ac51-b901367148ca",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "9f775b3d9f1d8f7af2c98c252ab25a0e6bd1fb949cda43e456c3d6715ee6cee8",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "sword",
+        "forged_steel",
+        "hover"
+      ],
+      "local_path": "objects/f9102169-247a-4aa4-ac51-b901367148ca/model.glb",
+      "used_in_projects": [
+        "val-v10-medieval"
+      ],
+      "registered_at": "2026-12-30T05:27:01.843Z"
+    },
+    {
+      "id": "universe:object:f48e9823-66a9-4cf3-a7bf-1e28c66f6652",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "b7c72476ce199a44ebef0870fd24629ee610d43fa0e400e52c2d62681a4a3f60",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "monumental_door",
+        "carved_monolith",
+        "swing_open"
+      ],
+      "local_path": "objects/f48e9823-66a9-4cf3-a7bf-1e28c66f6652/model.glb",
+      "used_in_projects": [
+        "val-v10-medieval"
+      ],
+      "registered_at": "2026-12-30T05:27:01.850Z"
+    },
+    {
+      "id": "universe:character:56238d54-62f3-48dc-acb5-7bc413a3d4cb",
+      "kind": "character_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "779adfae1a12e43af9409c25559b799245737418276435df1cd3c98e7a033f0e",
+      "resolution": "1080x1920",
+      "categories": [
+        "character",
+        "human",
+        "noir_1940s",
+        "investigadora",
+        "misterio"
+      ],
+      "local_path": "characters/56238d54-62f3-48dc-acb5-7bc413a3d4cb/model.glb",
+      "used_in_projects": [
+        "val-v10-suspenso"
+      ],
+      "registered_at": "2026-12-30T05:31:58.344Z"
+    },
+    {
+      "id": "universe:world:cbad48b3-40dc-4384-a15e-883142f88201",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "3c7b7a71dda676aaf3c54520b26dc9ccdb152d292d0c59fdaee42ff296418617",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "ruins",
+        "noir_1940s",
+        "rain",
+        "misterio"
+      ],
+      "local_path": "worlds/cbad48b3-40dc-4384-a15e-883142f88201/model.glb",
+      "used_in_projects": [
+        "val-v10-suspenso"
+      ],
+      "registered_at": "2026-12-30T05:31:58.355Z"
+    },
+    {
+      "id": "universe:world:c9a63ede-12b1-40b6-ace4-8aaa4f9e7242",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "1f02d21ecefe1918c603477472272d54d2ba50da6d1026a90546008eb900d09d",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "hospital",
+        "noir_1940s",
+        "rain",
+        "misterio"
+      ],
+      "local_path": "worlds/c9a63ede-12b1-40b6-ace4-8aaa4f9e7242/model.glb",
+      "used_in_projects": [
+        "val-v10-suspenso"
+      ],
+      "registered_at": "2026-12-30T05:31:58.364Z"
+    },
+    {
+      "id": "universe:world:48067106-47a7-447e-a4f0-00d1e8874933",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "2da10f3123ba3832d4fb8930cb4a3697335b69887c592046782ac7f73722b95d",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "street",
+        "noir_1940s",
+        "rain",
+        "misterio"
+      ],
+      "local_path": "worlds/48067106-47a7-447e-a4f0-00d1e8874933/model.glb",
+      "used_in_projects": [
+        "val-v10-suspenso"
+      ],
+      "registered_at": "2026-12-30T05:31:58.372Z"
+    },
+    {
+      "id": "universe:object:db985590-235f-4404-a5e9-2bd21571c493",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "554795ad999c0134f55f0bb0824cf04e8f4585058348a219e2129385045db259",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "tech_device",
+        "anodized_alloy",
+        "rotate"
+      ],
+      "local_path": "objects/db985590-235f-4404-a5e9-2bd21571c493/model.glb",
+      "used_in_projects": [
+        "val-v10-suspenso"
+      ],
+      "registered_at": "2026-12-30T05:31:58.383Z"
+    },
+    {
+      "id": "universe:character:9c3cb13a-5a08-41c2-aff7-e9b7082c208f",
+      "kind": "character_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "1819dfa05e34df90d524c21e01ceab8fcea1b0c142205e5f08b149685074e783",
+      "resolution": "1080x1920",
+      "categories": [
+        "character",
+        "robot",
+        "sci_fi_future",
+        "navegante sintético",
+        "scifi"
+      ],
+      "local_path": "characters/9c3cb13a-5a08-41c2-aff7-e9b7082c208f/model.glb",
+      "used_in_projects": [
+        "val-v10-scifi"
+      ],
+      "registered_at": "2026-12-30T05:36:37.635Z"
+    },
+    {
+      "id": "universe:character:d6a8c805-10b2-4414-a7f2-19a4362a157c",
+      "kind": "character_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "0681d4cff4f53f78bdfc9d976a7edff6f823115e6152a8a46be75efbe6abe445",
+      "resolution": "1080x1920",
+      "categories": [
+        "character",
+        "alien",
+        "sci_fi_future",
+        "custodio alienígena",
+        "scifi"
+      ],
+      "local_path": "characters/d6a8c805-10b2-4414-a7f2-19a4362a157c/model.glb",
+      "used_in_projects": [
+        "val-v10-scifi"
+      ],
+      "registered_at": "2026-12-30T05:36:37.650Z"
+    },
+    {
+      "id": "universe:world:6fbc8e39-e932-4ea6-a950-4af8c118b124",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "5b25252b40b4aa86eeaa687e8c34ffb775b7dd3a078130815cf9dcb378a953c3",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "space_station",
+        "sci_fi_future",
+        "zero_g_dust",
+        "scifi"
+      ],
+      "local_path": "worlds/6fbc8e39-e932-4ea6-a950-4af8c118b124/model.glb",
+      "used_in_projects": [
+        "val-v10-scifi"
+      ],
+      "registered_at": "2026-12-30T05:36:37.663Z"
+    },
+    {
+      "id": "universe:world:7f1ec692-8f4b-415f-a1a8-d27acc07de7e",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "d81f82b0f8b01df66933d3dcf12103a5f506bad0168f6f41950d1706dd38d3ee",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "planet",
+        "sci_fi_future",
+        "zero_g_dust",
+        "scifi"
+      ],
+      "local_path": "worlds/7f1ec692-8f4b-415f-a1a8-d27acc07de7e/model.glb",
+      "used_in_projects": [
+        "val-v10-scifi"
+      ],
+      "registered_at": "2026-12-30T05:36:37.674Z"
+    },
+    {
+      "id": "universe:world:256fcc0e-a651-44f7-a5a9-02d3af487798",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "f8244dab877ab4aacec5e6d3ea4c2ea89d1eeb7c742e61b05111e9284d2bc57e",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "laboratory",
+        "sci_fi_future",
+        "zero_g_dust",
+        "scifi"
+      ],
+      "local_path": "worlds/256fcc0e-a651-44f7-a5a9-02d3af487798/model.glb",
+      "used_in_projects": [
+        "val-v10-scifi"
+      ],
+      "registered_at": "2026-12-30T05:36:37.682Z"
+    },
+    {
+      "id": "universe:object:6c68c5ac-54d6-4ce2-a89d-69607ea23255",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "69568859281ac79adddb02f8135991fa24d22b6df496dfa6faa6159fac634f38",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "vehicle",
+        "alloy_composite",
+        "wheel_spin"
+      ],
+      "local_path": "objects/6c68c5ac-54d6-4ce2-a89d-69607ea23255/model.glb",
+      "used_in_projects": [
+        "val-v10-scifi"
+      ],
+      "registered_at": "2026-12-30T05:36:37.694Z"
+    },
+    {
+      "id": "universe:object:a959a58a-626a-4e6d-a425-c7c43ca7f4fb",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "7e54fcd3c557afe10fc3b87cd333c3676ae9df946ec508b943c3782a990eea8f",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "animal",
+        "organic_fur",
+        "breathe"
+      ],
+      "local_path": "objects/a959a58a-626a-4e6d-a425-c7c43ca7f4fb/model.glb",
+      "used_in_projects": [
+        "val-v10-scifi"
+      ],
+      "registered_at": "2026-12-30T05:36:37.701Z"
+    },
+    {
+      "id": "universe:object:78898cf8-91cb-4848-ad2a-09767329bacc",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "717760516b7ceb245497a9b7ba012d57a0e670bb473f3d0c450b4d2b14472198",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "monumental_door",
+        "carved_monolith",
+        "swing_open"
+      ],
+      "local_path": "objects/78898cf8-91cb-4848-ad2a-09767329bacc/model.glb",
+      "used_in_projects": [
+        "val-v10-scifi"
+      ],
+      "registered_at": "2026-12-30T05:36:37.711Z"
+    },
+    {
+      "id": "universe:character:923b3a38-80eb-42b7-ab4e-1119e0944b4f",
+      "kind": "character_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "914fd6c59d2dc5c540790bb109b07f6f48de4821080ae1b4be7b758a0808aee9",
+      "resolution": "1080x1920",
+      "categories": [
+        "character",
+        "human",
+        "comedy_suburban",
+        "inventor torpe",
+        "comedia"
+      ],
+      "local_path": "characters/923b3a38-80eb-42b7-ab4e-1119e0944b4f/model.glb",
+      "used_in_projects": [
+        "val-v10-comedia"
+      ],
+      "registered_at": "2026-12-30T05:41:48.987Z"
+    },
+    {
+      "id": "universe:character:63e05e4e-e78a-4dfd-adc6-0aa78646b7ce",
+      "kind": "character_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "eeb3988ed07950f4ff9c5b481c0afef6e104fe06fc919df9c4efb7d36b15b8eb",
+      "resolution": "1080x1920",
+      "categories": [
+        "character",
+        "animal",
+        "comedy_suburban",
+        "compañero animal",
+        "comedia"
+      ],
+      "local_path": "characters/63e05e4e-e78a-4dfd-adc6-0aa78646b7ce/model.glb",
+      "used_in_projects": [
+        "val-v10-comedia"
+      ],
+      "registered_at": "2026-12-30T05:41:48.999Z"
+    },
+    {
+      "id": "universe:world:0a29cd7b-b02e-4146-aca7-9c457ed33587",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "0eb7a90f2f8a661cc71b01fcde0f66360c28b9c2b75fd48636dca0d2d98a1ac1",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "house",
+        "comedy_suburban",
+        "clear",
+        "comedia"
+      ],
+      "local_path": "worlds/0a29cd7b-b02e-4146-aca7-9c457ed33587/model.glb",
+      "used_in_projects": [
+        "val-v10-comedia"
+      ],
+      "registered_at": "2026-12-30T05:41:49.013Z"
+    },
+    {
+      "id": "universe:world:40511bbc-d4ee-4162-a126-5591c49529d7",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "18bcb0c91035af4366c8be1466b96d60e88cf8cd2db9cee82b7dab7270acabae",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "room",
+        "comedy_suburban",
+        "clear",
+        "comedia"
+      ],
+      "local_path": "worlds/40511bbc-d4ee-4162-a126-5591c49529d7/model.glb",
+      "used_in_projects": [
+        "val-v10-comedia"
+      ],
+      "registered_at": "2026-12-30T05:41:49.023Z"
+    },
+    {
+      "id": "universe:world:b0f11498-3159-4ce3-a96b-961a5aed2b51",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "74b9a6571e38f38507933ba056fbe58d97e3a557b0c02a1735db12c441be16b6",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "city",
+        "comedy_suburban",
+        "clear",
+        "comedia"
+      ],
+      "local_path": "worlds/b0f11498-3159-4ce3-a96b-961a5aed2b51/model.glb",
+      "used_in_projects": [
+        "val-v10-comedia"
+      ],
+      "registered_at": "2026-12-30T05:41:49.032Z"
+    },
+    {
+      "id": "universe:object:079c65ae-a378-429c-a8a5-359d4b79f5f2",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "3d9dddd1636e0db2ff2c2ee0f9bad1d39c8ca6c63650da6d346debbcd7f7302b",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "machine",
+        "industrial_brass",
+        "pulse_energy"
+      ],
+      "local_path": "objects/079c65ae-a378-429c-a8a5-359d4b79f5f2/model.glb",
+      "used_in_projects": [
+        "val-v10-comedia"
+      ],
+      "registered_at": "2026-12-30T05:41:49.042Z"
+    },
+    {
+      "id": "universe:object:4e911c16-4872-425f-a864-6baacdff3b7d",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "f6e0dc51e6a29f501664969be91ef4a98dc50c2d2ec77df75a4ad464c23bad7b",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "animal",
+        "organic_fur",
+        "breathe"
+      ],
+      "local_path": "objects/4e911c16-4872-425f-a864-6baacdff3b7d/model.glb",
+      "used_in_projects": [
+        "val-v10-comedia"
+      ],
+      "registered_at": "2026-12-30T05:41:49.051Z"
+    },
+    {
+      "id": "universe:character:40a1294c-53c7-43be-ae8f-fabba8104e2b",
+      "kind": "character_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "604bc534e365a483bd5a88a10df67921521b1f92df4e15348ba6dbc55f55b880",
+      "resolution": "1080x1920",
+      "categories": [
+        "character",
+        "fantasy",
+        "modern_lab",
+        "explorador",
+        "educacion"
+      ],
+      "local_path": "characters/40a1294c-53c7-43be-ae8f-fabba8104e2b/model.glb",
+      "used_in_projects": [
+        "val-v10-educativo"
+      ],
+      "registered_at": "2026-12-30T05:46:06.520Z"
+    },
+    {
+      "id": "universe:character:45e0f8a1-f1c6-4e86-a4a5-07ffe390cba0",
+      "kind": "character_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "b8a159bb82dbb72026ed0947b368b917dc07e1ea6d92c3bcc88dc1e8c51da038",
+      "resolution": "1080x1920",
+      "categories": [
+        "character",
+        "creature",
+        "modern_lab",
+        "criatura guardiana",
+        "educacion"
+      ],
+      "local_path": "characters/45e0f8a1-f1c6-4e86-a4a5-07ffe390cba0/model.glb",
+      "used_in_projects": [
+        "val-v10-educativo"
+      ],
+      "registered_at": "2026-12-30T05:46:06.534Z"
+    },
+    {
+      "id": "universe:world:e116bc8d-f704-4a4b-af2a-75b404b3f98a",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "1c6982a88d0a33c59c97595d7c7f407831396828fde3aa4f4ffcc3b2228b3293",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "ancient_civilization",
+        "modern_lab",
+        "dust",
+        "educacion"
+      ],
+      "local_path": "worlds/e116bc8d-f704-4a4b-af2a-75b404b3f98a/model.glb",
+      "used_in_projects": [
+        "val-v10-educativo"
+      ],
+      "registered_at": "2026-12-30T05:46:06.547Z"
+    },
+    {
+      "id": "universe:world:905bdb01-f13c-407b-abfc-f5aa126cf723",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "b1c9735d238d60bf9273270d49cd7a963907ef7cfaab91c923bb5916c2dc118f",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "ruins",
+        "modern_lab",
+        "dust",
+        "educacion"
+      ],
+      "local_path": "worlds/905bdb01-f13c-407b-abfc-f5aa126cf723/model.glb",
+      "used_in_projects": [
+        "val-v10-educativo"
+      ],
+      "registered_at": "2026-12-30T05:46:06.558Z"
+    },
+    {
+      "id": "universe:world:6e59358a-92f9-4677-ab38-6fe4c91e46a5",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "83c728404402da68dd993ea14a610ac7935fa64105a426d2d23ec9a182bab5a2",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "temple",
+        "modern_lab",
+        "dust",
+        "educacion"
+      ],
+      "local_path": "worlds/6e59358a-92f9-4677-ab38-6fe4c91e46a5/model.glb",
+      "used_in_projects": [
+        "val-v10-educativo"
+      ],
+      "registered_at": "2026-12-30T05:46:06.567Z"
+    },
+    {
+      "id": "universe:object:fd2975ff-aee5-4ad1-ad51-4c4d606ecee0",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "15fff681c96773de90382af8fd92a358303e0eb2e054e1068195efce86a4e1ed",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "vehicle",
+        "alloy_composite",
+        "wheel_spin"
+      ],
+      "local_path": "objects/fd2975ff-aee5-4ad1-ad51-4c4d606ecee0/model.glb",
+      "used_in_projects": [
+        "val-v10-educativo"
+      ],
+      "registered_at": "2026-12-30T05:46:06.579Z"
+    },
+    {
+      "id": "universe:object:16d42622-5bd6-4d6d-ab38-a0588e604371",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "9b75d3db4d248e7af8bc579f5d2c574332cc8fd0594d58eae9cf2eb7585679b7",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "tech_device",
+        "anodized_alloy",
+        "rotate"
+      ],
+      "local_path": "objects/16d42622-5bd6-4d6d-ab38-a0588e604371/model.glb",
+      "used_in_projects": [
+        "val-v10-educativo"
+      ],
+      "registered_at": "2026-12-30T05:46:06.589Z"
+    },
+    {
+      "id": "universe:character:4a579628-2136-4d24-a5e6-cf74e41438a3",
+      "kind": "character_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "0746f3a72918a15aaf54fb96f244a6c3503a8357e162eef30e1ff60ab018c16d",
+      "resolution": "1080x1920",
+      "categories": [
+        "character",
+        "fantasy",
+        "explorador",
+        "fantasia"
+      ],
+      "local_path": "characters/4a579628-2136-4d24-a5e6-cf74e41438a3/model.glb",
+      "used_in_projects": [
+        "val-v10-fantasia",
+        "val-v10-reuso-continuacion"
+      ],
+      "registered_at": "2026-12-30T05:50:48.983Z"
+    },
+    {
+      "id": "universe:character:e90915a9-f30a-4198-ab67-7cb48e5b680f",
+      "kind": "character_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "57d1a8f50d7ad3421d234d44e9015fb7fb21f312faf257965a56af707044052e",
+      "resolution": "1080x1920",
+      "categories": [
+        "character",
+        "creature",
+        "fantasy",
+        "criatura guardiana",
+        "fantasia"
+      ],
+      "local_path": "characters/e90915a9-f30a-4198-ab67-7cb48e5b680f/model.glb",
+      "used_in_projects": [
+        "val-v10-fantasia",
+        "val-v10-reuso-continuacion"
+      ],
+      "registered_at": "2026-12-30T05:50:48.995Z"
+    },
+    {
+      "id": "universe:world:5fdabfa6-11fd-47a3-a693-e13006dc43ad",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "11b5850663f6d866621e27170df08e8b58f5bfe22681b5ff5f232df17a1dc326",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "ancient_civilization",
+        "fantasy",
+        "dust",
+        "fantasia"
+      ],
+      "local_path": "worlds/5fdabfa6-11fd-47a3-a693-e13006dc43ad/model.glb",
+      "used_in_projects": [
+        "val-v10-fantasia",
+        "val-v10-reuso-continuacion"
+      ],
+      "registered_at": "2026-12-30T05:50:49.011Z"
+    },
+    {
+      "id": "universe:world:749dae3f-17f9-47c7-a1d6-abd3f4f98c82",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "267e6d9fd31c809bb7f9aedc85bd5a2b41ab6afa01e6352f14112d0f40d65082",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "ruins",
+        "fantasy",
+        "dust",
+        "fantasia"
+      ],
+      "local_path": "worlds/749dae3f-17f9-47c7-a1d6-abd3f4f98c82/model.glb",
+      "used_in_projects": [
+        "val-v10-fantasia"
+      ],
+      "registered_at": "2026-12-30T05:50:49.021Z"
+    },
+    {
+      "id": "universe:world:20574d6b-006c-4abb-a7cc-25575f1d6773",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "085cc8686329d4331702c111dac4d5fff274442a0abdbc1de599bb43f993874e",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "temple",
+        "fantasy",
+        "dust",
+        "fantasia"
+      ],
+      "local_path": "worlds/20574d6b-006c-4abb-a7cc-25575f1d6773/model.glb",
+      "used_in_projects": [
+        "val-v10-fantasia"
+      ],
+      "registered_at": "2026-12-30T05:50:49.032Z"
+    },
+    {
+      "id": "universe:object:b9c939b0-dc2c-4d02-a364-be81f2a64224",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "7ec4e8c2f580e7951313c847563747df0407761a2351ffe37182c6ee511768b0",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "animal",
+        "organic_fur",
+        "breathe"
+      ],
+      "local_path": "objects/b9c939b0-dc2c-4d02-a364-be81f2a64224/model.glb",
+      "used_in_projects": [
+        "val-v10-fantasia"
+      ],
+      "registered_at": "2026-12-30T05:50:49.047Z"
+    },
+    {
+      "id": "universe:object:40db7159-06ce-4060-ab25-ca02db58e1a9",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "2a197f20dfe69756ddac3ebb0bc51543a4a6f115841d7c988718ab4e185c22c0",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "fantasy_creature",
+        "iridescent_scales",
+        "hover"
+      ],
+      "local_path": "objects/40db7159-06ce-4060-ab25-ca02db58e1a9/model.glb",
+      "used_in_projects": [
+        "val-v10-fantasia"
+      ],
+      "registered_at": "2026-12-30T05:50:49.057Z"
+    },
+    {
+      "id": "universe:object:9c1f4445-6fdc-44df-ab91-5fec5d4cd0a6",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "ca57e0bf66a67bfc95ed106e0e1eb9d5f3ff74e38c10212e8f2357a27782fb45",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "monumental_door",
+        "carved_monolith",
+        "swing_open"
+      ],
+      "local_path": "objects/9c1f4445-6fdc-44df-ab91-5fec5d4cd0a6/model.glb",
+      "used_in_projects": [
+        "val-v10-fantasia"
+      ],
+      "registered_at": "2026-12-30T05:50:49.066Z"
+    },
+    {
+      "id": "universe:character:197a1b5b-7ece-4bd7-aad1-e736e15d4bb2",
+      "kind": "character_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "44410c07e99ef58345e158a3e35adf35952ab2d2c4e9a328e9c71ee27c3374b2",
+      "resolution": "1080x1920",
+      "categories": [
+        "character",
+        "human",
+        "urban_modern",
+        "artesano mayor",
+        "emocional"
+      ],
+      "local_path": "characters/197a1b5b-7ece-4bd7-aad1-e736e15d4bb2/model.glb",
+      "used_in_projects": [
+        "val-v10-emocional"
+      ],
+      "registered_at": "2026-12-30T05:55:52.951Z"
+    },
+    {
+      "id": "universe:world:6feb1e18-c367-4d5f-ac59-ac0c9b3c5c83",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "14ee5517a39370774f66c27d27fd9eba44816a3858a97531526dd4fa55e406f6",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "ancient_civilization",
+        "urban_modern",
+        "dust",
+        "emocional"
+      ],
+      "local_path": "worlds/6feb1e18-c367-4d5f-ac59-ac0c9b3c5c83/model.glb",
+      "used_in_projects": [
+        "val-v10-emocional"
+      ],
+      "registered_at": "2026-12-30T05:55:52.965Z"
+    },
+    {
+      "id": "universe:world:50a8323b-8954-445a-a777-973e9fcf1fdb",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "ab9958bd585d5e20b1dcbd33f5bba886b81d611c79872ca9380d48609b5cad0e",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "ruins",
+        "urban_modern",
+        "dust",
+        "emocional"
+      ],
+      "local_path": "worlds/50a8323b-8954-445a-a777-973e9fcf1fdb/model.glb",
+      "used_in_projects": [
+        "val-v10-emocional"
+      ],
+      "registered_at": "2026-12-30T05:55:52.976Z"
+    },
+    {
+      "id": "universe:world:ff5812a4-1ee7-49f3-adb7-123c237061dd",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "3de6d17a3ad87e35757dc923f09bd641296347fbf6719c6ed5abebb26e84312a",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "temple",
+        "urban_modern",
+        "dust",
+        "emocional"
+      ],
+      "local_path": "worlds/ff5812a4-1ee7-49f3-adb7-123c237061dd/model.glb",
+      "used_in_projects": [
+        "val-v10-emocional"
+      ],
+      "registered_at": "2026-12-30T05:55:52.989Z"
+    },
+    {
+      "id": "universe:object:7c7bd6c5-f163-4f34-af03-067fd3dd49d0",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "efdea1531b875221d96ea7b479785d5e606c877eb037911c9d190aa6a25e1808",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "machine",
+        "industrial_brass",
+        "pulse_energy"
+      ],
+      "local_path": "objects/7c7bd6c5-f163-4f34-af03-067fd3dd49d0/model.glb",
+      "used_in_projects": [
+        "val-v10-emocional"
+      ],
+      "registered_at": "2026-12-30T05:55:53.006Z"
+    },
+    {
+      "id": "universe:object:a81a5b9d-83bf-48e9-ac89-b027c1372f88",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "aa3382433601bf73944ef846a61b9f94adde37f0e80c516780cd118f73fd8e6f",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "furniture",
+        "carved_oak",
+        "static"
+      ],
+      "local_path": "objects/a81a5b9d-83bf-48e9-ac89-b027c1372f88/model.glb",
+      "used_in_projects": [
+        "val-v10-emocional"
+      ],
+      "registered_at": "2026-12-30T05:55:53.017Z"
+    },
+    {
+      "id": "universe:object:674ad9d3-9f27-446e-a8c2-7470046ab0d2",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "1b43374b2986f0bacb81b445856e113f1c641870f54593d3d857ce19d88b00cf",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "historical_artifact",
+        "bronze_jade",
+        "hover"
+      ],
+      "local_path": "objects/674ad9d3-9f27-446e-a8c2-7470046ab0d2/model.glb",
+      "used_in_projects": [
+        "val-v10-emocional"
+      ],
+      "registered_at": "2026-12-30T05:55:53.031Z"
+    },
+    {
+      "id": "universe:world:0c2b0d66-0df7-4f97-ae58-79b7c050e2fb",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "555afc54deb4c51494febc8632fe3324facbf53eb47289b37963cfddb7e4bab6",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "ruins",
+        "fantasy",
+        "rain",
+        "fantasia"
+      ],
+      "local_path": "worlds/0c2b0d66-0df7-4f97-ae58-79b7c050e2fb/model.glb",
+      "used_in_projects": [
+        "val-v10-reuso-continuacion"
+      ],
+      "registered_at": "2026-12-30T06:00:38.323Z"
+    },
+    {
+      "id": "universe:world:aff68a2b-9a83-4862-ac25-5348078a5e5c",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "b2f946303880d3a2dc1ae3133fc72c570316afa03e2d78366268b296d4af6a87",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "temple",
+        "fantasy",
+        "rain",
+        "fantasia"
+      ],
+      "local_path": "worlds/aff68a2b-9a83-4862-ac25-5348078a5e5c/model.glb",
+      "used_in_projects": [
+        "val-v10-reuso-continuacion"
+      ],
+      "registered_at": "2026-12-30T06:00:38.335Z"
+    },
+    {
+      "id": "universe:object:1480d734-e00e-4bec-af8c-faed61513f0e",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "120d04dbb4d1826c4e1da0d3e4f6e88f8d086b6afe15601b4b7b49a32e91ba01",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "monumental_door",
+        "carved_monolith",
+        "swing_open"
+      ],
+      "local_path": "objects/1480d734-e00e-4bec-af8c-faed61513f0e/model.glb",
+      "used_in_projects": [
+        "val-v10-reuso-continuacion"
+      ],
+      "registered_at": "2026-12-30T06:00:38.352Z"
+    },
+    {
+      "id": "universe:object:e6be80c3-b7af-44cc-a3b7-71f42b0baf92",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "7e1fcb662f8285590f73cbd1f666cfbd9cb8e82701a238d7121c8f2b119c2393",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "futuristic_tech",
+        "quantum_lattice",
+        "pulse_energy"
+      ],
+      "local_path": "objects/e6be80c3-b7af-44cc-a3b7-71f42b0baf92/model.glb",
+      "used_in_projects": [
+        "val-v10-reuso-continuacion"
+      ],
+      "registered_at": "2026-12-30T06:00:38.365Z"
+    }
+  ]
+}

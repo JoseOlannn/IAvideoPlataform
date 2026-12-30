@@ -1,0 +1,116 @@
+{
+  "id": "historical_aldara_431",
+  "displayName": "Aldara la Alquimista",
+  "species": "historical",
+  "role": "capitana de guardia",
+  "era": "medieval_castle",
+  "genre": "historia",
+  "gender": "female",
+  "narrativeAge": 52,
+  "personality": "cauteloso y observador",
+  "backstory": "Aldara la Alquimista, capitana de guardia (historical) originario del universo 'La espada que cambió la fortaleza Historia medieval en una fortaleza con herrero y espada forjada'.",
+  "skinTone": "#B07C56",
+  "hairColor": "#1E293B",
+  "hairStyle": "bald_sides",
+  "headwear": "none",
+  "facialHair": "none",
+  "bodyType": "tall",
+  "facialStructure": {
+    "faceShape": "heart",
+    "jawWidth": 0.896,
+    "eyeSpacing": 1.077,
+    "eyeShape": "almond",
+    "eyeColor": "#78350F",
+    "noseBridge": 0.932,
+    "mouthCurve": 0.218,
+    "browArch": 1.027
+  },
+  "bodyProportions": {
+    "heightScale": 1.14,
+    "shoulderWidth": 1.037,
+    "torsoRatio": 0.964,
+    "limbRatio": 1.069,
+    "headScale": 0.985
+  },
+  "faceSignature": "historical:heart:almond:0.896:1.077",
+  "silhouetteTag": "historical_forged_brigandine_1.14_1.037",
+  "identityHash": "c43072c76d42aa13c34570a7",
+  "garmentTop": "forged_brigandine",
+  "garmentBottom": "wool_hose",
+  "footwear": "leather_greaves",
+  "fabricTexture": "iron_and_linen",
+  "palette": {
+    "primary": "#365314",
+    "secondary": "#78350F",
+    "accent": "#EAB308",
+    "trim": "#FEF3C7",
+    "leather": "#292524"
+  },
+  "accessories": [
+    "utility_belt"
+  ],
+  "voiceId": "es-US-PalomaNeural",
+  "expressions": [
+    "neutral",
+    "happy",
+    "angry",
+    "shocked",
+    "scared",
+    "sad",
+    "thinking",
+    "proud",
+    "curious"
+  ],
+  "rigSpec": {
+    "rigType": "biped_humanoid_rig",
+    "bones": [
+      "root",
+      "pelvis",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "shoulder_L",
+      "elbow_L",
+      "hand_L",
+      "shoulder_R",
+      "elbow_R",
+      "hand_R",
+      "hip_L",
+      "knee_L",
+      "foot_L",
+      "hip_R",
+      "knee_R",
+      "foot_R"
+    ],
+    "handSockets": [
+      "hand_L",
+      "hand_R"
+    ],
+    "ikChains": [
+      "arm_L",
+      "arm_R",
+      "leg_L",
+      "leg_R"
+    ]
+  },
+  "movementRepertoire": [
+    "idle",
+    "walk_slow",
+    "walk_fast",
+    "run",
+    "look_at_object",
+    "express_emotion",
+    "manipulate_object",
+    "open_door",
+    "climb_stairs",
+    "point_explain",
+    "converse",
+    "interact_character",
+    "sit",
+    "get_up"
+  ],
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1,
+  "createdFromIdea": "La espada que cambió la fortaleza Historia medieval en una fortaleza con herrero y espada forjada"
+}

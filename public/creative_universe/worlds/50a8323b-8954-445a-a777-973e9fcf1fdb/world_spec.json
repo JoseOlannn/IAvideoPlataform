@@ -1,0 +1,263 @@
+{
+  "version": "world-forge-10.0",
+  "archetype": "ruins",
+  "backgroundId": "stage3d_world_ruins",
+  "seed": 863336027,
+  "mood": "emocional",
+  "timeOfDay": "golden",
+  "sky": {
+    "top": "#0F172A",
+    "mid": "#334155",
+    "horizon": "#64748B",
+    "stars": true,
+    "clouds": true
+  },
+  "fog": {
+    "color": "#1E293B",
+    "near": 10,
+    "far": 28
+  },
+  "lighting": {
+    "hemiSky": "#94A3B8",
+    "hemiGround": "#1C1917",
+    "hemiIntensity": 0.6,
+    "keyColor": "#E2E8F0",
+    "keyIntensity": 1.5,
+    "keyPos": [
+      4,
+      9,
+      6
+    ],
+    "rimColor": "#38BDF8",
+    "rimIntensity": 0.85
+  },
+  "ground": {
+    "pattern": "ancient_moss",
+    "primary": "#44403C",
+    "secondary": "#365314",
+    "accent": "#78716C",
+    "roughness": 0.94
+  },
+  "palette": {
+    "primary": "#57534E",
+    "secondary": "#365314",
+    "accent": "#FACC15",
+    "trim": "#22D3EE"
+  },
+  "atmosphere": "rain",
+  "structures": [
+    {
+      "kind": "ruined_arch",
+      "pos": [
+        -3.2,
+        2.2,
+        -4.6
+      ],
+      "size": [
+        2.2,
+        4.4,
+        0.75
+      ],
+      "color": "#57534E",
+      "accent": "#365314"
+    },
+    {
+      "kind": "ruined_arch",
+      "pos": [
+        0,
+        2.2,
+        -5.3999999999999995
+      ],
+      "size": [
+        2.2,
+        4.4,
+        0.75
+      ],
+      "color": "#57534E",
+      "accent": "#365314"
+    },
+    {
+      "kind": "ruined_arch",
+      "pos": [
+        3.2,
+        2.2,
+        -4.6
+      ],
+      "size": [
+        2.2,
+        4.4,
+        0.75
+      ],
+      "color": "#57534E",
+      "accent": "#365314"
+    }
+  ],
+  "props": [],
+  "crowdCount": 0,
+  "childrenOffsetZ": 0.45,
+  "safeZones": [
+    {
+      "minX": -2.25,
+      "maxX": 2.25,
+      "minZ": -0.35,
+      "maxZ": 2
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "ruins_arches",
+      "minX": -8,
+      "maxX": 8,
+      "minY": 0,
+      "maxY": 7,
+      "minZ": -6.8,
+      "maxZ": -3.5,
+      "blocksSightline": true
+    }
+  ],
+  "worldName": "Ruinas del Eco",
+  "description": "Entorno 3D ruins generado proceduralmente para 'El último reloj de la cumbre Narrativa emocional con artesano mayor, montaña y reliquia antigua (ruins)' con clima 'dust'.",
+  "era": "urban_modern",
+  "weather": "dust",
+  "activeZone": "entry",
+  "zones": {
+    "entry": {
+      "id": "entry",
+      "label": "Acceso principal",
+      "center": [
+        0,
+        0,
+        1.4
+      ],
+      "cameraOffset": [
+        0,
+        2.3,
+        7.6
+      ],
+      "lightingBias": "establishing"
+    },
+    "central_plaza": {
+      "id": "central_plaza",
+      "label": "Plaza central",
+      "center": [
+        0,
+        0,
+        0.2
+      ],
+      "cameraOffset": [
+        0.6,
+        2.1,
+        6.4
+      ],
+      "lightingBias": "neutral"
+    },
+    "sanctum_vista": {
+      "id": "sanctum_vista",
+      "label": "Vista del monumento",
+      "center": [
+        0,
+        0,
+        -1.6
+      ],
+      "cameraOffset": [
+        -1.2,
+        1.65,
+        5.8
+      ],
+      "lightingBias": "dramatic"
+    },
+    "elevated_overlook": {
+      "id": "elevated_overlook",
+      "label": "Mirador elevado",
+      "center": [
+        1.4,
+        0,
+        0.6
+      ],
+      "cameraOffset": [
+        -1.6,
+        3.8,
+        7.2
+      ],
+      "lightingBias": "wide"
+    }
+  },
+  "navPoints": [
+    {
+      "id": "nav_entry",
+      "pos": [
+        0,
+        0,
+        1.5
+      ]
+    },
+    {
+      "id": "nav_left",
+      "pos": [
+        -1.35,
+        0,
+        0.35
+      ]
+    },
+    {
+      "id": "nav_center",
+      "pos": [
+        0,
+        0,
+        0.15
+      ]
+    },
+    {
+      "id": "nav_right",
+      "pos": [
+        1.35,
+        0,
+        0.35
+      ]
+    }
+  ],
+  "cameraAnchors": [
+    {
+      "id": "cam_hero",
+      "pos": [
+        0,
+        2.35,
+        7.6
+      ],
+      "lookAt": [
+        0,
+        1.65,
+        -0.8
+      ]
+    },
+    {
+      "id": "cam_low_monument",
+      "pos": [
+        -0.8,
+        1.35,
+        6.8
+      ],
+      "lookAt": [
+        0,
+        2.1,
+        -2.5
+      ]
+    },
+    {
+      "id": "cam_overlook",
+      "pos": [
+        1.6,
+        3.9,
+        7.8
+      ],
+      "lookAt": [
+        0,
+        1.3,
+        -1.2
+      ]
+    }
+  ],
+  "architectureHash": "87fdc59f26eef6532eb9f8f5",
+  "generationMethod": "procedural_3d_synthesis",
+  "versionNum": 1
+}

@@ -89,7 +89,7 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({
   if (pages.length === 0) return null;
 
   const activePage = pages.find(
-    (page) => currentMs >= page.startMs - 80 && currentMs <= page.endMs + 220
+    (page) => currentMs >= page.startMs - 50 && currentMs <= page.endMs + 50
   );
   if (!activePage) return null;
 
@@ -211,9 +211,11 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({
     };
   };
 
-  const pageEntryProgress = Math.min(1, Math.max(0, (currentMs - activePage.startMs) / 110));
-  const pageEntryY = (1 - pageEntryProgress) * 10;
-  const pageEntryOpacity = 0.72 + pageEntryProgress * 0.28;
+  const pageEntryProgress = Math.min(1, Math.max(0, (currentMs - activePage.startMs) / 75));
+  const pageEntryEase = 1 - Math.pow(1 - pageEntryProgress, 3);
+  const pageEntryY = (1 - pageEntryEase) * 12;
+  const pageEntryScale = 0.94 + pageEntryEase * 0.06;
+  const pageEntryOpacity = 0.8 + pageEntryEase * 0.2;
   const isVerticalMobile = !metrics.isLandscape && !metrics.isSquare;
 
   return (
@@ -226,9 +228,9 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({
         display: "flex",
         justifyContent: "center",
         paddingLeft: isVerticalMobile ? 52 : 44,
-        paddingRight: isVerticalMobile ? 108 : 44,
+        paddingRight: isVerticalMobile ? 114 : 44,
         pointerEvents: "none",
-        transform: `translateY(${pageEntryY}px)`,
+        transform: `translateY(${pageEntryY}px) scale(${pageEntryScale})`,
         opacity: pageEntryOpacity,
       }}
     >

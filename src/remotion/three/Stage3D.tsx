@@ -12,6 +12,7 @@ import type {
   SceneActionSpec,
   SceneCharacter,
   ShotType,
+  UniverseObjectSpec,
   VisualSubjectSpec,
   WordTimestamp,
   WorldSpec,
@@ -21,7 +22,14 @@ import { evaluateSpeechBeatAtTime, extractSpeechBeats } from "../../lib/animatio
 import { CartoonActor3D } from "./CartoonActor3D";
 import { DioramaSets3D } from "./DioramaSets3D";
 import { StudioLightingRig3D } from "./StudioLightingRig3D";
+import { UniverseActor3D } from "./UniverseActor3D";
+import { UniverseObjects3D } from "./UniverseObjects3D";
 import { VisualSubject3D, VisualSubjectStudioBackdrop3D } from "../VisualSubject3D";
+import {
+  UniversalBlueprint3D,
+  type UniversalPropBlueprint,
+  type UniversalWorldBlueprint,
+} from "../UniversalBlueprint3D";
 
 type Stage3DProps = {
   backgroundId: BackgroundId;
@@ -49,6 +57,9 @@ type Stage3DProps = {
   tensionLevel?: number;
   narrativeRole?: string;
   visualSubjectSpec?: VisualSubjectSpec | null;
+  universeObjects3d?: UniverseObjectSpec[];
+  universalWorldBlueprint?: UniversalWorldBlueprint | null;
+  universalPropBlueprints?: UniversalPropBlueprint[];
 };
 
 const ContactShadowDisc3D: React.FC<{ x: number; z: number; scale?: number }> = ({
@@ -467,6 +478,9 @@ export const Stage3D: React.FC<Stage3DProps> = ({
   tensionLevel = 0.5,
   narrativeRole = "",
   visualSubjectSpec = null,
+  universeObjects3d = [],
+  universalWorldBlueprint = null,
+  universalPropBlueprints = [],
 }) => {
   const { width, height, fps } = useVideoConfig();
   const hasExplicitSpeaker = characters.some((c) => c.speaking === true);
@@ -575,6 +589,72 @@ export const Stage3D: React.FC<Stage3DProps> = ({
             renderMode={renderMode}
           />
         </>
+      ) : universalWorldBlueprint ? (
+        <UniversalBlueprint3D
+          worldBlueprint={universalWorldBlueprint}
+          propBlueprints={universalPropBlueprints}
+          sceneFrame={sceneFrame}
+          sceneDurationFrames={sceneDurationFrames}
+        >
+          {universeObjects3d && universeObjects3d.length > 0 ? (
+            <UniverseObjects3D
+              objects={universeObjects3d}
+              sceneFrame={sceneFrame}
+              sceneDurationFrames={sceneDurationFrames}
+            />
+          ) : null}
+          {characters.map((ch, idx) => {
+            const isSpeaking =
+              isAnyWordActive &&
+              (ch.speaking === true || (!hasExplicitSpeaker && idx === 0));
+            const matchingAction = sceneActions?.find((a) => a.actorId === ch.id) ?? null;
+            const actorProgress = Math.min(1, Math.max(0, sceneFrame / Math.max(1, sceneDurationFrames)));
+            const sx = ((ch.x ?? 50) - 50) * 0.048;
+            const ex = ch.move_to_x !== undefined ? (ch.move_to_x - 50) * 0.048 : sx;
+            const maxX = characters.length === 1 ? 0.95 : 1.55;
+            const shadowX = Math.max(-maxX, Math.min(maxX, sx + (ex - sx) * actorProgress));
+            const shadowZ =
+              (ch.z_depth ?? 0) +
+              ((ch.move_to_z ?? ch.z_depth ?? 0) - (ch.z_depth ?? 0)) * actorProgress;
+            const isNonHumanSpecies =
+              ch.species === "robot" ||
+              ch.species === "alien" ||
+              ch.species === "animal" ||
+              ch.species === "creature" ||
+              ch.species === "fantasy";
+            return (
+              <React.Fragment key={`${ch.id}-${idx}`}>
+                <ContactShadowDisc3D x={shadowX} z={shadowZ} scale={ch.scale ?? 1} />
+                {isNonHumanSpecies ? (
+                  <UniverseActor3D
+                    character={ch}
+                    sceneFrame={sceneFrame}
+                    sceneDurationFrames={sceneDurationFrames}
+                    isSpeaking={isSpeaking}
+                    sceneAction={matchingAction}
+                    singleActor={characters.length === 1}
+                  />
+                ) : (
+                  <CartoonActor3D
+                    character={ch}
+                    sceneFrame={sceneFrame}
+                    sceneDurationFrames={sceneDurationFrames}
+                    isSpeaking={isSpeaking}
+                    activeWord={isSpeaking ? activeWord : null}
+                    wordProgress={wordProgress}
+                    sceneAction={matchingAction}
+                    singleActor={characters.length === 1}
+                    genre={genre}
+                    lookAtTarget={null}
+                    lod={shotType === "establishing" ? "medium" : "high"}
+                    renderMode={renderMode}
+                    speechBeat={isSpeaking ? speechBeat : null}
+                  />
+                )}
+              </React.Fragment>
+            );
+          })}
+        </UniversalBlueprint3D>
       ) : (
         <DioramaSets3D
           backgroundId={backgroundId}
@@ -584,6 +664,13 @@ export const Stage3D: React.FC<Stage3DProps> = ({
           crowdCount={crowdCount}
           worldSpec={worldSpec}
         >
+          {universeObjects3d && universeObjects3d.length > 0 ? (
+            <UniverseObjects3D
+              objects={universeObjects3d}
+              sceneFrame={sceneFrame}
+              sceneDurationFrames={sceneDurationFrames}
+            />
+          ) : null}
           {characters.map((ch, idx) => {
             const isSpeaking =
               isAnyWordActive &&
@@ -609,24 +696,41 @@ export const Stage3D: React.FC<Stage3DProps> = ({
                 lookTarget = [ox, 1.65, other.z_depth ?? 0];
               }
             }
+            const isNonHumanSpecies =
+              ch.species === "robot" ||
+              ch.species === "alien" ||
+              ch.species === "animal" ||
+              ch.species === "creature" ||
+              ch.species === "fantasy";
             return (
               <React.Fragment key={`${ch.id}-${idx}`}>
                 <ContactShadowDisc3D x={shadowX} z={shadowZ} scale={ch.scale ?? 1} />
-                <CartoonActor3D
-                  character={ch}
-                  sceneFrame={sceneFrame}
-                  sceneDurationFrames={sceneDurationFrames}
-                  isSpeaking={isSpeaking}
-                  activeWord={isSpeaking ? activeWord : null}
-                  wordProgress={wordProgress}
-                  sceneAction={matchingAction}
-                  singleActor={characters.length === 1}
-                  genre={genre}
-                  lookAtTarget={lookTarget}
-                  lod={shotType === "establishing" ? "medium" : "high"}
-                  renderMode={renderMode}
-                  speechBeat={isSpeaking ? speechBeat : null}
-                />
+                {isNonHumanSpecies ? (
+                  <UniverseActor3D
+                    character={ch}
+                    sceneFrame={sceneFrame}
+                    sceneDurationFrames={sceneDurationFrames}
+                    isSpeaking={isSpeaking}
+                    sceneAction={matchingAction}
+                    singleActor={characters.length === 1}
+                  />
+                ) : (
+                  <CartoonActor3D
+                    character={ch}
+                    sceneFrame={sceneFrame}
+                    sceneDurationFrames={sceneDurationFrames}
+                    isSpeaking={isSpeaking}
+                    activeWord={isSpeaking ? activeWord : null}
+                    wordProgress={wordProgress}
+                    sceneAction={matchingAction}
+                    singleActor={characters.length === 1}
+                    genre={genre}
+                    lookAtTarget={lookTarget}
+                    lod={shotType === "establishing" ? "medium" : "high"}
+                    renderMode={renderMode}
+                    speechBeat={isSpeaking ? speechBeat : null}
+                  />
+                )}
               </React.Fragment>
             );
           })}

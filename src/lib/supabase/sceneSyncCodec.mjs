@@ -139,6 +139,17 @@ export function serializeSceneRowForDb(scene, projectId, idx, opts = {}) {
     ...(scene.scene_mode ? { scene_mode: scene.scene_mode } : {}),
     ...(scene.visual_subject_spec ? { visual_subject_spec: scene.visual_subject_spec } : {}),
     ...(scene.act_label ? { act_label: scene.act_label } : {}),
+    ...(Array.isArray(scene.universe_objects_3d) && scene.universe_objects_3d.length > 0
+      ? { universe_objects_3d: scene.universe_objects_3d }
+      : {}),
+    ...(scene.art_style_direction ? { art_style_direction: scene.art_style_direction } : {}),
+    ...(scene.world_zone ? { world_zone: scene.world_zone } : {}),
+    ...(scene.world_weather ? { world_weather: scene.world_weather } : {}),
+    ...(scene.animation_state_machine ? { animation_state_machine: scene.animation_state_machine } : {}),
+    ...(scene.universal_world_blueprint ? { universal_world_blueprint: scene.universal_world_blueprint } : {}),
+    ...(Array.isArray(scene.universal_prop_blueprints) && scene.universal_prop_blueprints.length > 0
+      ? { universal_prop_blueprints: scene.universal_prop_blueprints }
+      : {}),
     ...(scene.era ? { era: scene.era } : {}),
     ...(scene.genre ? { genre: scene.genre } : {}),
     ...(scene.narration_excerpt ? { narration_excerpt: scene.narration_excerpt } : {}),
@@ -226,6 +237,17 @@ export function deserializeSceneRowFromDb(row) {
     ...(meta.scene_mode !== undefined ? { scene_mode: meta.scene_mode } : {}),
     ...(meta.visual_subject_spec !== undefined ? { visual_subject_spec: meta.visual_subject_spec } : {}),
     ...(meta.act_label !== undefined ? { act_label: meta.act_label } : {}),
+    ...(meta.universe_objects_3d !== undefined ? { universe_objects_3d: meta.universe_objects_3d } : {}),
+    ...(meta.art_style_direction !== undefined ? { art_style_direction: meta.art_style_direction } : {}),
+    ...(meta.world_zone !== undefined ? { world_zone: meta.world_zone } : {}),
+    ...(meta.world_weather !== undefined ? { world_weather: meta.world_weather } : {}),
+    ...(meta.animation_state_machine !== undefined ? { animation_state_machine: meta.animation_state_machine } : {}),
+    ...(meta.universal_world_blueprint !== undefined
+      ? { universal_world_blueprint: meta.universal_world_blueprint }
+      : {}),
+    ...(meta.universal_prop_blueprints !== undefined
+      ? { universal_prop_blueprints: meta.universal_prop_blueprints }
+      : {}),
     ...(meta.era !== undefined ? { era: meta.era } : {}),
     ...(meta.genre !== undefined ? { genre: meta.genre } : {}),
     ...(meta.narration_excerpt !== undefined ? { narration_excerpt: meta.narration_excerpt } : {}),

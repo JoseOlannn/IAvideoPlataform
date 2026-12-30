@@ -1,0 +1,279 @@
+{
+  "version": "world-forge-10.0",
+  "archetype": "laboratory",
+  "backgroundId": "stage3d_world_laboratory",
+  "seed": 2626555502,
+  "mood": "scifi",
+  "timeOfDay": "night",
+  "sky": {
+    "top": "#020617",
+    "mid": "#0F172A",
+    "horizon": "#1E3A8A",
+    "stars": true,
+    "clouds": false
+  },
+  "fog": {
+    "color": "#0F172A",
+    "near": 12,
+    "far": 28
+  },
+  "lighting": {
+    "hemiSky": "#BAE6FD",
+    "hemiGround": "#0F172A",
+    "hemiIntensity": 0.78,
+    "keyColor": "#E0F2FE",
+    "keyIntensity": 1.85,
+    "keyPos": [
+      5,
+      9,
+      6
+    ],
+    "rimColor": "#22D3EE",
+    "rimIntensity": 1.05
+  },
+  "ground": {
+    "pattern": "metal_grid",
+    "primary": "#0F172A",
+    "secondary": "#1E293B",
+    "accent": "#22D3EE",
+    "roughness": 0.36,
+    "metalness": 0.42
+  },
+  "palette": {
+    "primary": "#1E293B",
+    "secondary": "#0284C7",
+    "accent": "#22D3EE",
+    "trim": "#38BDF8"
+  },
+  "atmosphere": "holo_data",
+  "structures": [
+    {
+      "kind": "back_wall",
+      "pos": [
+        0,
+        2.9,
+        -4
+      ],
+      "size": [
+        13,
+        5.8,
+        0.4
+      ],
+      "color": "#1E293B",
+      "accent": "#0284C7"
+    },
+    {
+      "kind": "holo_screen",
+      "pos": [
+        0,
+        2.55,
+        -3.62
+      ],
+      "size": [
+        4.6,
+        2.1,
+        0.12
+      ],
+      "color": "#0B1120",
+      "accent": "#22D3EE"
+    },
+    {
+      "kind": "cryo_tube",
+      "pos": [
+        -3.4,
+        1.5,
+        -3.2
+      ],
+      "size": [
+        0.72,
+        3,
+        0.72
+      ],
+      "color": "#22D3EE",
+      "accent": "#38BDF8"
+    },
+    {
+      "kind": "cryo_tube",
+      "pos": [
+        3.4,
+        1.5,
+        -3.2
+      ],
+      "size": [
+        0.72,
+        3,
+        0.72
+      ],
+      "color": "#22D3EE",
+      "accent": "#38BDF8"
+    }
+  ],
+  "props": [],
+  "crowdCount": 0,
+  "childrenOffsetZ": 0.45,
+  "safeZones": [
+    {
+      "minX": -2.25,
+      "maxX": 2.25,
+      "minZ": -0.35,
+      "maxZ": 2
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "lab_consoles",
+      "minX": -7.5,
+      "maxX": 7.5,
+      "minY": 0,
+      "maxY": 5.5,
+      "minZ": -5.8,
+      "maxZ": -3.35,
+      "blocksSightline": true
+    }
+  ],
+  "worldName": "Laboratorio Omega",
+  "description": "Entorno 3D laboratory generado proceduralmente para 'Señal en la estación orbital Ciencia ficción con robot y alienígena en estación espacial y núcleo cuántico (laboratory)' con clima 'zero_g_dust'.",
+  "era": "sci_fi_future",
+  "weather": "zero_g_dust",
+  "activeZone": "entry",
+  "zones": {
+    "entry": {
+      "id": "entry",
+      "label": "Acceso principal",
+      "center": [
+        0,
+        0,
+        1.4
+      ],
+      "cameraOffset": [
+        0,
+        2.3,
+        7.6
+      ],
+      "lightingBias": "establishing"
+    },
+    "central_plaza": {
+      "id": "central_plaza",
+      "label": "Plaza central",
+      "center": [
+        0,
+        0,
+        0.2
+      ],
+      "cameraOffset": [
+        0.6,
+        2.1,
+        6.4
+      ],
+      "lightingBias": "neutral"
+    },
+    "sanctum_vista": {
+      "id": "sanctum_vista",
+      "label": "Vista del monumento",
+      "center": [
+        0,
+        0,
+        -1.6
+      ],
+      "cameraOffset": [
+        -1.2,
+        1.65,
+        5.8
+      ],
+      "lightingBias": "dramatic"
+    },
+    "elevated_overlook": {
+      "id": "elevated_overlook",
+      "label": "Mirador elevado",
+      "center": [
+        1.4,
+        0,
+        0.6
+      ],
+      "cameraOffset": [
+        -1.6,
+        3.8,
+        7.2
+      ],
+      "lightingBias": "wide"
+    }
+  },
+  "navPoints": [
+    {
+      "id": "nav_entry",
+      "pos": [
+        0,
+        0,
+        1.5
+      ]
+    },
+    {
+      "id": "nav_left",
+      "pos": [
+        -1.35,
+        0,
+        0.35
+      ]
+    },
+    {
+      "id": "nav_center",
+      "pos": [
+        0,
+        0,
+        0.15
+      ]
+    },
+    {
+      "id": "nav_right",
+      "pos": [
+        1.35,
+        0,
+        0.35
+      ]
+    }
+  ],
+  "cameraAnchors": [
+    {
+      "id": "cam_hero",
+      "pos": [
+        0,
+        2.35,
+        7.6
+      ],
+      "lookAt": [
+        0,
+        1.65,
+        -0.8
+      ]
+    },
+    {
+      "id": "cam_low_monument",
+      "pos": [
+        -0.8,
+        1.35,
+        6.8
+      ],
+      "lookAt": [
+        0,
+        2.1,
+        -2.5
+      ]
+    },
+    {
+      "id": "cam_overlook",
+      "pos": [
+        1.6,
+        3.9,
+        7.8
+      ],
+      "lookAt": [
+        0,
+        1.3,
+        -1.2
+      ]
+    }
+  ],
+  "architectureHash": "4e7193385c7168c300a40cdf",
+  "generationMethod": "procedural_3d_synthesis",
+  "versionNum": 1
+}

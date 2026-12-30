@@ -1,0 +1,31 @@
+{
+  "id": "obj_monumental_door_13c9df25",
+  "name": "MONUMENTAL DOOR · val-v10-medieval",
+  "category": "monumental_door",
+  "description": "MONUMENTAL DOOR · val-v10-medieval: La espada que cambió la fortaleza Historia medieval en una fortaleza con herrero y espada forjada",
+  "materialType": "carved_monolith",
+  "materials": {
+    "primary": "#57534E",
+    "accent": "#F59E0B",
+    "roughness": 0.65,
+    "metalness": 0.15
+  },
+  "scale": 1.25,
+  "position": [
+    0,
+    0,
+    -3.1
+  ],
+  "behavior": "swing_open",
+  "collisionAabb": {
+    "minX": -1.688,
+    "maxX": 1.688,
+    "minY": 0,
+    "maxY": 4.626,
+    "minZ": -3.625,
+    "maxZ": -2.575
+  },
+  "identityHash": "13c9df25f5e343a11bf28b73",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

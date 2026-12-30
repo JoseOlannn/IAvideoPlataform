@@ -1,0 +1,31 @@
+{
+  "id": "obj_tech_device_2d6a0b4b",
+  "name": "TECH DEVICE · val-v10-suspenso",
+  "category": "tech_device",
+  "description": "TECH DEVICE · val-v10-suspenso: El dispositivo en las ruinas Suspenso nocturno en ruinas bajo tormenta con dispositivo de rastreo",
+  "materialType": "anodized_alloy",
+  "materials": {
+    "primary": "#1E293B",
+    "accent": "#38BDF8",
+    "roughness": 0.28,
+    "metalness": 0.72
+  },
+  "scale": 0.95,
+  "position": [
+    1.65,
+    0,
+    -1.75
+  ],
+  "behavior": "rotate",
+  "collisionAabb": {
+    "minX": 1.318,
+    "maxX": 1.982,
+    "minY": 0,
+    "maxY": 0.854,
+    "minZ": -2.082,
+    "maxZ": -1.418
+  },
+  "identityHash": "2d6a0b4b26c3170f30822cf6",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

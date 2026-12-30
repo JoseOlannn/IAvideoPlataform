@@ -1,0 +1,323 @@
+{
+  "version": "world-forge-10.0",
+  "archetype": "city",
+  "backgroundId": "stage3d_world_city",
+  "seed": 1131494942,
+  "mood": "comedia",
+  "timeOfDay": "indoor",
+  "sky": {
+    "top": "#0F172A",
+    "mid": "#1E3A8A",
+    "horizon": "#F97316",
+    "stars": true,
+    "clouds": true
+  },
+  "fog": {
+    "color": "#1E293B",
+    "near": 14,
+    "far": 36
+  },
+  "lighting": {
+    "hemiSky": "#93C5FD",
+    "hemiGround": "#1E293B",
+    "hemiIntensity": 0.9,
+    "keyColor": "#FFFBEB",
+    "keyIntensity": 2.05,
+    "keyPos": [
+      6,
+      10,
+      6
+    ],
+    "rimColor": "#38BDF8",
+    "rimIntensity": 0.85
+  },
+  "ground": {
+    "pattern": "asphalt",
+    "primary": "#1E293B",
+    "secondary": "#334155",
+    "accent": "#FACC15",
+    "roughness": 0.82
+  },
+  "palette": {
+    "primary": "#334155",
+    "secondary": "#475569",
+    "accent": "#FACC15",
+    "trim": "#38BDF8"
+  },
+  "atmosphere": "dust",
+  "structures": [
+    {
+      "kind": "tower",
+      "pos": [
+        -5.61567558646202,
+        4.602520008431748,
+        -6.091588179348037
+      ],
+      "size": [
+        1.6131683747982606,
+        9.205040016863496,
+        1.5
+      ],
+      "color": "#475569",
+      "accent": "#FACC15"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        -3.707440360728651,
+        2.5610875705722718,
+        -5.126271201437339
+      ],
+      "size": [
+        1.7993184407474472,
+        5.1221751411445435,
+        1.5
+      ],
+      "color": "#334155",
+      "accent": "#38BDF8"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        -1.9123930456116796,
+        4.704409233154729,
+        -6.519441665662453
+      ],
+      "size": [
+        1.462339278194122,
+        9.408818466309459,
+        1.5
+      ],
+      "color": "#475569",
+      "accent": "#38BDF8"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        0.03299611257389188,
+        2.9174732564482837,
+        -6.450614695390686
+      ],
+      "size": [
+        1.53764924260322,
+        5.834946512896567,
+        1.5
+      ],
+      "color": "#334155",
+      "accent": "#FACC15"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        2.034492814168334,
+        3.054961656825617,
+        -6.433943628100678
+      ],
+      "size": [
+        1.7693724008044227,
+        6.109923313651234,
+        1.5
+      ],
+      "color": "#475569",
+      "accent": "#38BDF8"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        3.662016430776566,
+        4.837112023169174,
+        -5.521552534913644
+      ],
+      "size": [
+        1.7724082331405953,
+        9.674224046338349,
+        1.5
+      ],
+      "color": "#334155",
+      "accent": "#38BDF8"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        5.654272573627531,
+        4.234055895777419,
+        -6.458626552624628
+      ],
+      "size": [
+        1.4864446949912236,
+        8.468111791554838,
+        1.5
+      ],
+      "color": "#475569",
+      "accent": "#FACC15"
+    }
+  ],
+  "props": [],
+  "crowdCount": 0,
+  "childrenOffsetZ": 0.45,
+  "safeZones": [
+    {
+      "minX": -2.25,
+      "maxX": 2.25,
+      "minZ": -0.35,
+      "maxZ": 2
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "city_skyline",
+      "minX": -8.5,
+      "maxX": 8.5,
+      "minY": 0,
+      "maxY": 12,
+      "minZ": -7.5,
+      "maxZ": -3.5,
+      "blocksSightline": true
+    }
+  ],
+  "worldName": "Metrópolis del Horizonte",
+  "description": "Entorno 3D city generado proceduralmente para 'La máquina que desordenó la aldea Comedia con inventor y compañero animal probando una máquina loca en el pueblo (city)' con clima 'clear'.",
+  "era": "comedy_suburban",
+  "weather": "clear",
+  "activeZone": "entry",
+  "zones": {
+    "entry": {
+      "id": "entry",
+      "label": "Acceso principal",
+      "center": [
+        0,
+        0,
+        1.4
+      ],
+      "cameraOffset": [
+        0,
+        2.3,
+        7.6
+      ],
+      "lightingBias": "establishing"
+    },
+    "central_plaza": {
+      "id": "central_plaza",
+      "label": "Plaza central",
+      "center": [
+        0,
+        0,
+        0.2
+      ],
+      "cameraOffset": [
+        0.6,
+        2.1,
+        6.4
+      ],
+      "lightingBias": "neutral"
+    },
+    "sanctum_vista": {
+      "id": "sanctum_vista",
+      "label": "Vista del monumento",
+      "center": [
+        0,
+        0,
+        -1.6
+      ],
+      "cameraOffset": [
+        -1.2,
+        1.65,
+        5.8
+      ],
+      "lightingBias": "dramatic"
+    },
+    "elevated_overlook": {
+      "id": "elevated_overlook",
+      "label": "Mirador elevado",
+      "center": [
+        1.4,
+        0,
+        0.6
+      ],
+      "cameraOffset": [
+        -1.6,
+        3.8,
+        7.2
+      ],
+      "lightingBias": "wide"
+    }
+  },
+  "navPoints": [
+    {
+      "id": "nav_entry",
+      "pos": [
+        0,
+        0,
+        1.5
+      ]
+    },
+    {
+      "id": "nav_left",
+      "pos": [
+        -1.35,
+        0,
+        0.35
+      ]
+    },
+    {
+      "id": "nav_center",
+      "pos": [
+        0,
+        0,
+        0.15
+      ]
+    },
+    {
+      "id": "nav_right",
+      "pos": [
+        1.35,
+        0,
+        0.35
+      ]
+    }
+  ],
+  "cameraAnchors": [
+    {
+      "id": "cam_hero",
+      "pos": [
+        0,
+        2.35,
+        7.6
+      ],
+      "lookAt": [
+        0,
+        1.65,
+        -0.8
+      ]
+    },
+    {
+      "id": "cam_low_monument",
+      "pos": [
+        -0.8,
+        1.35,
+        6.8
+      ],
+      "lookAt": [
+        0,
+        2.1,
+        -2.5
+      ]
+    },
+    {
+      "id": "cam_overlook",
+      "pos": [
+        1.6,
+        3.9,
+        7.8
+      ],
+      "lookAt": [
+        0,
+        1.3,
+        -1.2
+      ]
+    }
+  ],
+  "architectureHash": "7268c97b4403b896770d4f79",
+  "generationMethod": "procedural_3d_synthesis",
+  "versionNum": 1
+}

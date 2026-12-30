@@ -468,106 +468,172 @@ async def synthesize(
     return words
 
 
+def detect_pcm_speech_bounds_samples(
+    pcm_bytes: bytes,
+    sample_rate: int = SAMPLE_RATE,
+    rms_thresh: float = 0.014,
+) -> tuple[int, int]:
+    """Detecta los límites exactos (sample_inicio, sample_fin) de voz real en PCM int16 estéreo."""
+    import numpy as np
+
+    n_samples = len(pcm_bytes) // 4
+    if n_samples < sample_rate // 50:
+        return 0, n_samples
+    arr = np.frombuffer(pcm_bytes[: n_samples * 4], dtype=np.int16).reshape(-1, 2)
+    block_n = max(1, sample_rate // 100)  # 10 ms por bloque
+    n_blocks = n_samples // block_n
+    if n_blocks < 2:
+        return 0, n_samples
+    mono = arr[: n_blocks * block_n].mean(axis=1).astype(np.float32) / 32768.0
+    rms = np.sqrt(np.mean(mono.reshape(n_blocks, block_n) ** 2, axis=1))
+    active = np.where(rms > rms_thresh)[0]
+    if len(active) == 0:
+        return 0, n_samples
+    return int(active[0] * block_n), int(min(n_samples, (active[-1] + 1) * block_n))
+
+
+def measure_mp3_vad_bounds_ms(ffmpeg_bin: str, mp3_path: Path, rms_thresh: float = 0.016) -> tuple[int, int, int]:
+    """Decodifica MP3 final a WAV PCM lineal y mide (first_speech_ms, last_speech_ms, total_ms)."""
+    import io
+    import numpy as np
+
+    proc = subprocess.run(
+        [ffmpeg_bin, "-v", "error", "-i", str(mp3_path), "-f", "wav", "-ac", "1", "-ar", str(SAMPLE_RATE), "pipe:1"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+        timeout=120,
+    )
+    if proc.returncode != 0 or not proc.stdout:
+        return 0, 0, 0
+    with wave.open(io.BytesIO(proc.stdout), "rb") as wf:
+        sr = wf.getframerate()
+        raw = wf.readframes(wf.getnframes())
+    x = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+    total_ms = round((len(x) / float(sr)) * 1000.0)
+    win = max(1, int(sr * 0.01))
+    n_blocks = len(x) // win
+    if n_blocks < 2:
+        return 0, total_ms, total_ms
+    rms = np.sqrt(np.mean(x[: n_blocks * win].reshape(-1, win) ** 2, axis=1))
+    idx = np.where(rms > rms_thresh)[0]
+    if len(idx) == 0:
+        return 0, total_ms, total_ms
+    return int(idx[0] * 10), int((idx[-1] + 1) * 10), total_ms
+
+
 def trim_pcm_and_shift_words(
     pcm_chunks: list[bytes],
     words: list[dict[str, Any]],
     max_silence_ms: int = 120,
     trim_leading: bool = True,
-) -> tuple[list[bytes], list[dict[str, Any]], int]:
-    """v9.0 — Recorta silencio inicial a ~0 ms y comprime silencios internos reales > max_silence_ms
-    manteniendo los timestamps palabra por palabra alineados al milisegundo."""
-    if not pcm_chunks or not words or max_silence_ms <= 0:
-        return pcm_chunks, words, 0
+    trim_trailing_ms: int = 280,
+) -> tuple[list[bytes], list[dict[str, Any]], int, list[tuple[int, int, int]]]:
+    """v10.0 — Recorte y remapeo EXACTO por sample en PCM lineal (cero deriva acumulada).
+    Devuelve (pcm_chunks_trimmed, words_remapped, trimmed_ms, kept_intervals).
+    Cada tupla en kept_intervals es (orig_start_sample, orig_end_sample, new_start_sample).
+    """
+    if not pcm_chunks or not words:
+        return pcm_chunks, words, 0, []
     try:
         import numpy as np
     except ImportError:
-        return pcm_chunks, words, 0
+        return pcm_chunks, words, 0, []
 
     raw = b"".join(pcm_chunks)
     n_samples = len(raw) // 4
     if n_samples < SAMPLE_RATE // 10:
-        return pcm_chunks, words, 0
+        return pcm_chunks, words, 0, []
 
     arr = np.frombuffer(raw[: n_samples * 4], dtype=np.int16).reshape(-1, 2)
-    # Operar por bloques de 10 ms para detectar energía vocal real
     block_n = SAMPLE_RATE // 100  # 441 muestras = 10 ms
     n_blocks = n_samples // block_n
     if n_blocks < 5:
-        return pcm_chunks, words, 0
+        return pcm_chunks, words, 0, []
 
-    trimmed_words = [dict(w) for w in words]
-    keep_ranges: list[tuple[int, int]] = []  # (start_ms, end_ms) conservados
-    removed_ms_total = 0
-
-    # 1. Calcular silencio inicial real a partir del primer word.startMs y RMS
     mono = arr[: n_blocks * block_n].mean(axis=1).astype(np.float32) / 32768.0
     rms = np.sqrt(np.mean(mono.reshape(n_blocks, block_n) ** 2, axis=1))
     active_blocks = np.where(rms > 0.012)[0]
-    first_word_ms = int(trimmed_words[0].get("startMs", 0))
-    lead_cut_ms = 0
+
+    # 1. Límites acústicos exactos por sample
+    lead_cut_s = 0
     if trim_leading and len(active_blocks) > 0:
-        rms_lead_ms = int(active_blocks[0]) * 10
-        lead_cut_ms = max(0, min(rms_lead_ms, max(0, first_word_ms)) - 10)
-    if lead_cut_ms > 20:
-        removed_ms_total += lead_cut_ms
+        pad_s = int(0.012 * SAMPLE_RATE)  # 12 ms rampa de ataque segura
+        lead_cut_s = max(0, int(active_blocks[0] * block_n) - pad_s)
+    end_limit_s = n_samples
+    if trim_trailing_ms > 0 and len(active_blocks) > 0:
+        end_limit_s = min(n_samples, int((active_blocks[-1] + 1) * block_n) + int((trim_trailing_ms / 1000.0) * SAMPLE_RATE))
 
-    # 2. Detectar brechas > max_silence_ms entre palabras consecutivas y recortarlas a ~100 ms
-    target_gap_ms = min(100, max(60, max_silence_ms - 20))
-    cursor_ms = lead_cut_ms
-    total_ms = int((n_samples / SAMPLE_RATE) * 1000)
+    # 2. Detectar silencios internos > max_silence_ms que sean REALMENTE silenciosos en RMS
+    cut_intervals_s: list[tuple[int, int]] = []
+    if max_silence_ms > 0:
+        target_gap_s = int((min(100, max(60, max_silence_ms - 20)) / 1000.0) * SAMPLE_RATE)
+        for i in range(1, len(words)):
+            prev_end_s = int((int(words[i - 1].get("endMs", 0)) / 1000.0) * SAMPLE_RATE)
+            cur_start_s = int((int(words[i].get("startMs", 0)) / 1000.0) * SAMPLE_RATE)
+            gap_s = cur_start_s - prev_end_s
+            limit_ms = min(max_silence_ms, 110) if (prev_end_s / SAMPLE_RATE) < 5.0 else max_silence_ms
+            if gap_s <= int((limit_ms / 1000.0) * SAMPLE_RATE):
+                continue
+            keep_pad_s = target_gap_s // 2
+            cs = max(lead_cut_s, prev_end_s + keep_pad_s)
+            ce = min(end_limit_s, cur_start_s - keep_pad_s)
+            if ce - cs < int(0.03 * SAMPLE_RATE):
+                continue
+            # Jamás recortar energía vocal real (evita comerse consonantes o desfasar palabras)
+            b0 = max(0, cs // block_n)
+            b1 = min(n_blocks, ce // block_n)
+            if b1 > b0 and float(np.max(rms[b0:b1])) > 0.015:
+                continue
+            cut_intervals_s.append((cs, ce))
 
-    def map_time(orig_ms: int) -> int:
-        acc_removed = lead_cut_ms
-        for rs, re_end in cut_intervals:
-            if orig_ms >= re_end:
-                acc_removed += (re_end - rs)
-            elif orig_ms > rs:
-                acc_removed += (orig_ms - rs)
-        return max(0, int(orig_ms - acc_removed))
+    # 3. Construir tabla exacta de intervalos conservados en samples
+    kept_intervals: list[tuple[int, int, int]] = []
+    cursor_s = lead_cut_s
+    new_cursor_s = 0
+    for cs, ce in cut_intervals_s:
+        if cs > cursor_s:
+            kept_intervals.append((cursor_s, cs, new_cursor_s))
+            new_cursor_s += (cs - cursor_s)
+        cursor_s = ce
+    if end_limit_s > cursor_s:
+        kept_intervals.append((cursor_s, end_limit_s, new_cursor_s))
+        new_cursor_s += (end_limit_s - cursor_s)
 
-    cut_intervals: list[tuple[int, int]] = []
-    for i in range(1, len(trimmed_words)):
-        prev_end = int(trimmed_words[i - 1].get("endMs", 0))
-        cur_start = int(trimmed_words[i].get("startMs", 0))
-        gap = cur_start - prev_end
-        # Ser más estricto en los primeros 5 s (<= 110 ms)
-        limit_gap = min(max_silence_ms, 110) if prev_end < 5000 else max_silence_ms
-        if gap > limit_gap:
-            keep_pad = target_gap_ms // 2
-            cut_s = max(lead_cut_ms, prev_end + keep_pad)
-            cut_e = min(total_ms, cur_start - keep_pad)
-            if cut_e - cut_s >= 30:
-                cut_intervals.append((cut_s, cut_e))
-                removed_ms_total += (cut_e - cut_s)
+    if not kept_intervals:
+        return pcm_chunks, words, 0, [(0, n_samples, 0)]
 
-    if lead_cut_ms <= 20 and not cut_intervals:
-        return pcm_chunks, words, 0
-
-    for cs, ce in cut_intervals:
-        if cs > cursor_ms:
-            keep_ranges.append((cursor_ms, cs))
-        cursor_ms = ce
-    if total_ms > cursor_ms:
-        keep_ranges.append((cursor_ms, total_ms))
+    def map_sample(orig_s: int) -> int:
+        if orig_s <= kept_intervals[0][0]:
+            return 0
+        for ks, ke, ns in kept_intervals:
+            if orig_s <= ke:
+                return ns + max(0, orig_s - ks)
+        last_ks, last_ke, last_ns = kept_intervals[-1]
+        return last_ns + (last_ke - last_ks)
 
     out_parts: list[bytes] = []
-    for ks, ke in keep_ranges:
-        s_idx = max(0, min(n_samples, int((ks / 1000.0) * SAMPLE_RATE)))
-        e_idx = max(s_idx, min(n_samples, int((ke / 1000.0) * SAMPLE_RATE)))
-        if e_idx > s_idx:
-            seg = arr[s_idx:e_idx].copy()
-            # Micro-rampa anti-click de 6 ms en bordes
-            fade = min(seg.shape[0] // 2, int(0.006 * SAMPLE_RATE))
-            if fade > 2:
-                seg[:fade] = (seg[:fade] * np.linspace(0.0, 1.0, fade)[:, None]).astype(np.int16)
-                seg[-fade:] = (seg[-fade:] * np.linspace(1.0, 0.0, fade)[:, None]).astype(np.int16)
-            out_parts.append(seg.tobytes())
+    for ks, ke, _ in kept_intervals:
+        seg = arr[ks:ke].copy()
+        fade = min(seg.shape[0] // 2, int(0.005 * SAMPLE_RATE))
+        if fade > 2:
+            seg[:fade] = (seg[:fade] * np.linspace(0.0, 1.0, fade)[:, None]).astype(np.int16)
+            seg[-fade:] = (seg[-fade:] * np.linspace(1.0, 0.0, fade)[:, None]).astype(np.int16)
+        out_parts.append(seg.tobytes())
 
-    for w in trimmed_words:
-        w["startMs"] = map_time(int(w["startMs"]))
-        w["endMs"] = max(w["startMs"] + 20, map_time(int(w["endMs"])))
+    remapped_words: list[dict[str, Any]] = []
+    for w in words:
+        nw = dict(w)
+        os_idx = int(round((float(w.get("startMs", 0)) / 1000.0) * SAMPLE_RATE))
+        oe_idx = int(round((float(w.get("endMs", 0)) / 1000.0) * SAMPLE_RATE))
+        ns_ms = round((map_sample(os_idx) / float(SAMPLE_RATE)) * 1000.0)
+        ne_ms = max(ns_ms + 25, round((map_sample(oe_idx) / float(SAMPLE_RATE)) * 1000.0))
+        nw["startMs"] = int(ns_ms)
+        nw["endMs"] = int(ne_ms)
+        remapped_words.append(nw)
 
-    return out_parts if out_parts else pcm_chunks, trimmed_words, removed_ms_total
+    trimmed_ms = max(0, round(((n_samples - new_cursor_s) / float(SAMPLE_RATE)) * 1000.0))
+    return out_parts, remapped_words, trimmed_ms, kept_intervals
 
 
 def synthesize_with_directives(
@@ -694,6 +760,17 @@ def synthesize_with_directives(
                     continue
                 seg_words = asyncio.run(synthesize(tok["text"], current_voice, emph_rate, emph_pitch, seg_mp3))
                 pcm, seg_dur_ms = decode_mp3_to_pcm_bytes(ffmpeg_bin, seg_mp3, tmp_dir, seg_idx)
+                seg_s0, seg_s1 = detect_pcm_speech_bounds_samples(pcm)
+                if max_silence_ms > 0 and seg_s1 > seg_s0 and seg_words:
+                    pad_s = int(0.012 * SAMPLE_RATE)
+                    cs0 = max(0, seg_s0 - pad_s)
+                    cs1 = min(len(pcm) // 4, seg_s1 + pad_s)
+                    pcm = pcm[cs0 * 4 : cs1 * 4]
+                    seg_dur_ms = round(((cs1 - cs0) / float(SAMPLE_RATE)) * 1000.0)
+                    lead_shift_ms = round((cs0 / float(SAMPLE_RATE)) * 1000.0)
+                    for w in seg_words:
+                        w["startMs"] = max(0, int(w["startMs"]) - lead_shift_ms)
+                        w["endMs"] = max(w["startMs"] + 25, min(seg_dur_ms, int(w["endMs"]) - lead_shift_ms))
                 for w in seg_words:
                     all_words.append(
                         {
@@ -724,6 +801,19 @@ def synthesize_with_directives(
                     )
                 )
                 pcm, seg_dur_ms = decode_mp3_to_pcm_bytes(ffmpeg_bin, seg_mp3, tmp_dir, seg_idx)
+                # v10.0 — Alinear cada segmento en PCM lineal antes de concatenar (evita deriva acumulada)
+                if max_silence_ms > 0 and seg_words:
+                    seg_s0, seg_s1 = detect_pcm_speech_bounds_samples(pcm)
+                    if seg_s1 > seg_s0:
+                        pad_s = int(0.012 * SAMPLE_RATE)
+                        cs0 = max(0, seg_s0 - pad_s)
+                        cs1 = min(len(pcm) // 4, seg_s1 + pad_s)
+                        pcm = pcm[cs0 * 4 : cs1 * 4]
+                        seg_dur_ms = round(((cs1 - cs0) / float(SAMPLE_RATE)) * 1000.0)
+                        lead_shift_ms = round((cs0 / float(SAMPLE_RATE)) * 1000.0)
+                        for w in seg_words:
+                            w["startMs"] = max(0, int(w["startMs"]) - lead_shift_ms)
+                            w["endMs"] = max(w["startMs"] + 25, min(seg_dur_ms, int(w["endMs"]) - lead_shift_ms))
                 for w in seg_words:
                     all_words.append(
                         {
@@ -744,11 +834,33 @@ def synthesize_with_directives(
                     default_music_mood = tok["value"]
                 cues.append({"type": kind, "value": tok["value"], "atMs": offset_ms})
 
+        kept_intervals: list[tuple[int, int, int]] = []
+        trimmed_ms = 0
         if max_silence_ms > 0:
-            pcm_chunks, all_words, _trimmed_ms = trim_pcm_and_shift_words(
-                pcm_chunks, all_words, max_silence_ms=max_silence_ms, trim_leading=True
+            pcm_chunks, all_words, trimmed_ms, kept_intervals = trim_pcm_and_shift_words(
+                pcm_chunks, all_words, max_silence_ms=max_silence_ms, trim_leading=True, trim_trailing_ms=280
             )
         applied_norm = write_pcm_to_mp3(ffmpeg_bin, pcm_chunks, audio_path, tmp_dir, normalize)
+        vad_first_ms, vad_last_ms, mp3_total_ms = measure_mp3_vad_bounds_ms(ffmpeg_bin, audio_path)
+        encoder_delay_ms = 0
+        if all_words and vad_last_ms > vad_first_ms:
+            encoder_delay_ms = vad_first_ms - int(all_words[0]["startMs"])
+            if abs(encoder_delay_ms) <= 180 and abs(encoder_delay_ms) > 12:
+                for w in all_words:
+                    w["startMs"] = max(0, int(w["startMs"]) + encoder_delay_ms)
+                    w["endMs"] = max(w["startMs"] + 25, int(w["endMs"]) + encoder_delay_ms)
+            # Re-estirar linealmente solo si existe deriva residual acumulada > 45 ms en el final
+            cur_span = int(all_words[-1]["endMs"]) - int(all_words[0]["startMs"])
+            vad_span = vad_last_ms - vad_first_ms
+            if cur_span > 500 and vad_span > 500 and abs(int(all_words[-1]["endMs"]) - vad_last_ms) > 45:
+                scale = vad_span / float(cur_span)
+                if 0.88 <= scale <= 1.12:
+                    t0 = int(all_words[0]["startMs"])
+                    for w in all_words:
+                        w["startMs"] = max(0, round(vad_first_ms + (int(w["startMs"]) - t0) * scale))
+                        w["endMs"] = max(w["startMs"] + 25, round(vad_first_ms + (int(w["endMs"]) - t0) * scale))
+        start_drift = abs(int(all_words[0]["startMs"]) - vad_first_ms) if all_words else 0
+        end_drift = abs(int(all_words[-1]["endMs"]) - vad_last_ms) if all_words else 0
         perf = {
             "primaryVoice": resolved_primary_voice,
             "voiceLocked": not allow_multi_voice,
@@ -758,6 +870,17 @@ def synthesize_with_directives(
             "emphasisCount": emphasis_count,
             "lockedVoiceAttempts": locked_voice_attempts,
             "honestEdgeTtsNote": HONEST_EDGE_TTS_LIMITATION,
+            "syncAudit": {
+                "sampleExact": True,
+                "trimmedMs": trimmed_ms,
+                "keptIntervalsCount": len(kept_intervals),
+                "encoderDelayMs": encoder_delay_ms,
+                "vadFirstSpeechMs": vad_first_ms,
+                "vadLastSpeechMs": vad_last_ms,
+                "mp3TotalMs": mp3_total_ms,
+                "startDriftMs": start_drift,
+                "endDriftMs": end_drift,
+            },
         }
         return all_words, cues, total_pause_ms, default_music_mood, applied_norm, perf
     finally:

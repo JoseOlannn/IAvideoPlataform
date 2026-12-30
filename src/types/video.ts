@@ -265,7 +265,13 @@ export type WorldArchetype =
   | "desert"
   | "street"
   | "laboratory"
-  | "futuristic_world";
+  | "futuristic_world"
+  | "planet"
+  | "space_station"
+  | "ocean"
+  | "ruins"
+  | "ancient_civilization"
+  | "fantasy_realm";
 
 export type WorldSpec = {
   version?: string;
@@ -273,7 +279,7 @@ export type WorldSpec = {
   backgroundId: string;
   seed: number;
   mood: string;
-  timeOfDay: "day" | "golden" | "dusk" | "night" | "indoor";
+  timeOfDay: "day" | "golden" | "dusk" | "night" | "indoor" | "aurora";
   sky: { top: string; mid: string; horizon: string; stars: boolean; clouds: boolean };
   fog: { color: string; near: number; far: number };
   lighting: {
@@ -288,7 +294,7 @@ export type WorldSpec = {
   };
   ground: { pattern: string; primary: string; secondary: string; accent: string; roughness: number; metalness?: number };
   palette: { primary: string; secondary: string; accent: string; trim: string };
-  atmosphere: "none" | "rain" | "snow" | "dust" | "sparks" | "fireflies" | "holo_data";
+  atmosphere: "none" | "rain" | "snow" | "dust" | "sparks" | "fireflies" | "holo_data" | "zero_g_dust";
   structures: Array<{
     kind: string;
     pos: [number, number, number];
@@ -774,6 +780,17 @@ export type SceneCharacter = {
   custom_model_url?: string | null;
   custom_model_license?: string | null;
   render_style?: "pixar_aces" | "comic_3d";
+  facing?: "left" | "right" | "front";
+  species?: "human" | "animal" | "creature" | "robot" | "alien" | "historical" | "fantasy";
+  character_uuid?: string;
+  facial_structure?: Record<string, unknown>;
+  body_proportions?: {
+    heightScale?: number;
+    shoulderWidth?: number;
+    torsoRatio?: number;
+    limbRatio?: number;
+    headScale?: number;
+  };
   motion_profile?: {
     irregularity?: number;
     pause_at?: number;
@@ -901,6 +918,33 @@ export type VisualSubjectSpec = {
   annotationLabel?: string;
 };
 
+export type ArtStyleDirection =
+  | "cinematic"
+  | "realistic"
+  | "stylized"
+  | "anime"
+  | "stop_motion"
+  | "documentary"
+  | "comic_3d";
+
+export type UniverseObjectSpec = {
+  id: string;
+  uuid?: string;
+  name: string;
+  category: string;
+  position: [number, number, number];
+  scale?: number;
+  behavior?: string;
+  materials?: {
+    primary?: string;
+    accent?: string;
+    roughness?: number;
+    metalness?: number;
+  };
+  collisionAabb?: Record<string, number>;
+  identityHash?: string;
+};
+
 export type RetentionMetaSpec = {
   hookStrategy?: string;
   isHookWindow?: boolean;
@@ -980,6 +1024,14 @@ export type SceneRecord = {
   scene_mode?: SceneMode;
   visual_subject_spec?: VisualSubjectSpec | null;
   music_breath_before_ms?: number;
+  universe_objects_3d?: UniverseObjectSpec[];
+  art_style_direction?: ArtStyleDirection;
+  world_zone?: string;
+  world_weather?: string;
+  animation_state_machine?: Record<string, unknown>;
+  universal_world_blueprint?: Record<string, unknown> | null;
+  universal_prop_blueprints?: Array<Record<string, unknown>>;
+  character_blueprint?: Record<string, unknown> | null;
 };
 
 export type ProjectMetadata = {

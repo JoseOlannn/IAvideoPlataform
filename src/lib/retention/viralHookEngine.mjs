@@ -384,13 +384,13 @@ export function buildComplementaryHookBanner(firstSentence, topic = "", strategy
   // Heurísticas semánticas universales (cero hardcoding por slug)
   const numUnit = cleanFirst.match(/\b(\d[\d,.]*\s*(?:%|años|anos|meses|días|dias|horas|segundos|metros|km|grados|millones|mil|toneladas))\b/i);
   if (strategyId === "contradiction_hook") {
-    if (/\b(?:oscur|luz|brill|ojos)\b/.test(norm)) return "LO QUE NO VES";
+    if (/\b(?:oscur|luz|brill|ojos)\b/.test(norm)) return "LUZ INVISIBLE";
     if (/\b(?:no es|no era|mito|falso|crees|creemos)\b/.test(norm)) return "NO ES COMO CREES";
     return "DATO IMPOSIBLE";
   }
   if (strategyId === "emotional_hook") {
     if (/\b(?:reloj|tiempo|esper|anos|años|noche)\b/.test(norm)) return "20 AÑOS ESPERANDO";
-    if (/\b(?:carta|recuerdo|familia|hija|padre|madre)\b/.test(norm)) return "EL GIRO FINAL";
+    if (/\b(?:carta|recuerdo|familia|hija|padre|madre)\b/.test(norm)) return "GIRO INESPERADO";
     return "HISTORIA INESPERADA";
   }
   if (strategyId === "action_hook") {
@@ -407,9 +407,9 @@ export function buildComplementaryHookBanner(firstSentence, topic = "", strategy
     return "¡GIRO INESPERADO!";
   }
   if (strategyId === "outcome_hook") {
-    if (/\b(?:agua|sed|sin agua)\b/.test(norm)) return "EL SECRETO OCULTO";
+    if (/\b(?:agua|sed|sin agua)\b/.test(norm)) return "SECRETO OCULTO";
     if (numUnit) return `TRAS ${numUnit[1].toUpperCase()}`;
-    return "CÓMO LO LOGRARON";
+    return "GIRO HISTÓRICO";
   }
   // curiosity_hook — titulares naturales completos (v9.0, cero recortes rotos)
   if (/(gato|felin).*(pie|caen|caer)/.test(norm)) return "¿CAEN SIEMPRE DE PIE?";

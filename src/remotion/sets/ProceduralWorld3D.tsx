@@ -80,6 +80,40 @@ function paintGroundPattern(
       ctx.fillRect((i * 53) % w, (i * 97) % h, 4, 4);
     }
     ctx.globalAlpha = 1;
+  } else if (g.pattern === "water_waves") {
+    ctx.fillStyle = g.primary;
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 18) {
+      ctx.strokeStyle = y % 36 === 0 ? g.accent : g.secondary;
+      ctx.globalAlpha = 0.52;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 16) {
+        const wy = y + Math.sin(x * 0.08 + y * 0.12) * 5;
+        if (x === 0) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  } else if (g.pattern === "hull_plating" || g.pattern === "crystal_stone" || g.pattern === "ancient_moss" || g.pattern === "alien_regolith") {
+    for (let y = 0; y < h; y += 32) {
+      for (let x = 0; x < w; x += 32) {
+        ctx.fillStyle = (x * 3 + y * 5) % 64 === 0 ? g.secondary : g.primary;
+        ctx.fillRect(x + 1, y + 1, 30, 30);
+        if (g.pattern === "hull_plating") {
+          ctx.strokeStyle = g.accent;
+          ctx.globalAlpha = 0.35;
+          ctx.strokeRect(x + 2, y + 2, 28, 28);
+          ctx.globalAlpha = 1;
+        } else if (g.pattern === "crystal_stone" && (x + y) % 64 === 0) {
+          ctx.fillStyle = g.accent;
+          ctx.globalAlpha = 0.32;
+          ctx.fillRect(x + 10, y + 10, 12, 12);
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
   } else {
     // grass
     for (let i = 0; i < 180; i += 1) {
@@ -106,7 +140,7 @@ const AtmosphereFX3D: React.FC<{ kind: WorldSpec["atmosphere"]; t: number }> = (
           ? "#FDE047"
           : kind === "fireflies"
             ? "#BEF264"
-            : kind === "holo_data"
+            : kind === "holo_data" || kind === "zero_g_dust"
               ? "#22D3EE"
               : "#FDE68A";
 
@@ -462,11 +496,124 @@ const WorldStructureMesh: React.FC<{
         </group>
       );
     case "energy_ring":
+    case "space_ring_dock":
       return (
         <mesh position={[x, y, z]} rotation={[0, t * 0.35, t * 0.2]}>
-          <torusGeometry args={[sx * 0.5, 0.14, 10, 32]} />
-          <meshBasicMaterial color={st.accent || "#22D3EE"} />
+          <torusGeometry args={[sx * 0.5, st.kind === "space_ring_dock" ? 0.2 : 0.14, 10, 32]} />
+          <meshStandardMaterial color={st.color || st.accent || "#22D3EE"} emissive={st.accent || "#38BDF8"} emissiveIntensity={0.55} metalness={0.6} roughness={0.28} />
         </mesh>
+      );
+    case "monumental_gate":
+    case "ruined_arch":
+      return (
+        <group position={[x, y, z]}>
+          <mesh position={[-sx * 0.38, 0, 0]} castShadow receiveShadow>
+            <boxGeometry args={[sx * 0.24, sy, sz]} />
+            <meshStandardMaterial color={st.color} map={stoneWallTex ?? undefined} roughness={0.86} />
+          </mesh>
+          <mesh position={[sx * 0.38, 0, 0]} castShadow receiveShadow>
+            <boxGeometry args={[sx * 0.24, sy, sz]} />
+            <meshStandardMaterial color={st.color} map={stoneWallTex ?? undefined} roughness={0.86} />
+          </mesh>
+          <mesh position={[0, sy * 0.42, 0]} castShadow>
+            <boxGeometry args={[sx * 1.08, sy * 0.2, sz * 1.1]} />
+            <meshStandardMaterial color={st.color} map={stoneWallTex ?? undefined} roughness={0.86} />
+          </mesh>
+          {st.kind === "monumental_gate" ? (
+            <mesh position={[0, 0.1, sz * 0.15]}>
+              <torusGeometry args={[sx * 0.26, 0.08, 8, 22]} />
+              <meshStandardMaterial color={st.accent || "#FACC15"} emissive={st.accent || "#FACC15"} emissiveIntensity={0.45} />
+            </mesh>
+          ) : null}
+        </group>
+      );
+    case "ancient_step_pyramid":
+      return (
+        <group position={[x, y - sy * 0.5, z]}>
+          {[0, 1, 2, 3].map((step) => {
+            const frac = 1 - step * 0.22;
+            const sh = sy * 0.24;
+            return (
+              <mesh key={step} position={[0, step * sh + sh * 0.5, 0]} castShadow receiveShadow>
+                <boxGeometry args={[sx * frac, sh, sz * frac]} />
+                <meshStandardMaterial color={step % 2 === 0 ? st.color : st.accent} map={stoneWallTex ?? undefined} roughness={0.88} />
+              </mesh>
+            );
+          })}
+        </group>
+      );
+    case "observation_viewport":
+      return (
+        <group position={[x, y, z]}>
+          <mesh>
+            <boxGeometry args={[sx, sy, sz]} />
+            <meshStandardMaterial color={st.color} metalness={0.72} roughness={0.32} />
+          </mesh>
+          <mesh position={[0, 0.15, sz * 0.55]}>
+            <boxGeometry args={[sx * 0.72, sy * 0.56, 0.08]} />
+            <meshBasicMaterial color="#020617" />
+          </mesh>
+          <mesh position={[0, -sy * 0.18, sz * 0.58]}>
+            <sphereGeometry args={[1.35, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
+            <meshStandardMaterial color="#0284C7" emissive="#0369A1" emissiveIntensity={0.45} roughness={0.4} />
+          </mesh>
+        </group>
+      );
+    case "alien_crater_spire":
+      return (
+        <group position={[x, y, z]}>
+          <mesh castShadow receiveShadow>
+            <coneGeometry args={[sx * 0.52, sy, 7]} />
+            <meshStandardMaterial color={st.color} roughness={0.75} metalness={0.18} />
+          </mesh>
+          <mesh position={[0, sy * 0.28, 0]}>
+            <octahedronGeometry args={[sx * 0.24]} />
+            <meshStandardMaterial color={st.accent || "#22D3EE"} emissive={st.accent || "#22D3EE"} emissiveIntensity={0.65} />
+          </mesh>
+        </group>
+      );
+    case "ocean_lighthouse_pier":
+      return (
+        <group position={[x, y, z]}>
+          <mesh castShadow>
+            <cylinderGeometry args={[sx * 0.34, sx * 0.52, sy, 14]} />
+            <meshStandardMaterial color={st.color} roughness={0.65} />
+          </mesh>
+          <mesh position={[0, sy * 0.15, 0]}>
+            <cylinderGeometry args={[sx * 0.38, sx * 0.42, sy * 0.24, 14]} />
+            <meshStandardMaterial color={st.accent || "#991B1B"} roughness={0.65} />
+          </mesh>
+          <mesh position={[0, sy * 0.54, 0]}>
+            <sphereGeometry args={[sx * 0.28, 12, 10]} />
+            <meshBasicMaterial color="#FEF08A" />
+          </mesh>
+        </group>
+      );
+    case "floating_crystal_island":
+      return (
+        <group position={[x, y + Math.sin(t * 1.4 + idx) * 0.22, z]}>
+          <mesh castShadow>
+            <coneGeometry args={[sx * 0.58, sy * 0.75, 7]} />
+            <meshStandardMaterial color={st.color} roughness={0.7} />
+          </mesh>
+          <mesh position={[0, sy * 0.45, 0]} rotation={[0, t * 0.6, 0]}>
+            <octahedronGeometry args={[sx * 0.3]} />
+            <meshStandardMaterial color={st.accent || "#67E8F9"} emissive={st.accent || "#67E8F9"} emissiveIntensity={0.6} roughness={0.2} />
+          </mesh>
+        </group>
+      );
+    case "bioluminescent_tree":
+      return (
+        <group position={[x, y, z]}>
+          <mesh position={[0, sy * 0.42, 0]} castShadow>
+            <cylinderGeometry args={[0.16, 0.28, sy * 0.84, 8]} />
+            <meshStandardMaterial color="#312E81" roughness={0.85} />
+          </mesh>
+          <mesh position={[0, sy * 0.88, 0]}>
+            <sphereGeometry args={[sx * 0.65, 14, 12]} />
+            <meshStandardMaterial color={st.color} emissive={st.accent || "#67E8F9"} emissiveIntensity={0.45} roughness={0.45} />
+          </mesh>
+        </group>
       );
     case "door_double":
     case "shelf":

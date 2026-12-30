@@ -20,6 +20,12 @@ export const WORLD_ARCHETYPES = [
   "street",
   "laboratory",
   "futuristic_world",
+  "planet",
+  "space_station",
+  "ocean",
+  "ruins",
+  "ancient_civilization",
+  "fantasy_realm",
 ];
 
 function seededRng(seed) {
@@ -237,6 +243,84 @@ const ARCHETYPE_PRESETS = {
       { id: "futuristic_spires", minX: -8.5, maxX: 8.5, minY: 0, maxY: 10.5, minZ: -7.5, maxZ: -3.5, blocksSightline: true },
     ],
   },
+  planet: {
+    timeOfDay: "dusk",
+    sky: { top: "#020617", mid: "#311B92", horizon: "#EC4899", stars: true, clouds: true },
+    fog: { color: "#1E1B4B", near: 14, far: 40 },
+    lighting: { hemiSky: "#FBCFE8", hemiGround: "#1E1B4B", hemiIntensity: 0.72, keyColor: "#FDE68A", keyIntensity: 1.85, keyPos: [7, 10, 5], rimColor: "#22D3EE", rimIntensity: 1.0 },
+    ground: { pattern: "alien_regolith", primary: "#312E81", secondary: "#4C1D95", accent: "#38BDF8", roughness: 0.92 },
+    palette: { primary: "#4338CA", secondary: "#6D28D9", accent: "#22D3EE", trim: "#F472B6" },
+    atmosphere: "zero_g_dust",
+    childrenOffsetZ: 0.45,
+    obstacles: [
+      { id: "planet_crater_ridge", minX: -9.0, maxX: 9.0, minY: 0, maxY: 8.5, minZ: -8.0, maxZ: -3.6, blocksSightline: true },
+    ],
+  },
+  space_station: {
+    timeOfDay: "night",
+    sky: { top: "#000814", mid: "#020617", horizon: "#0C4A6E", stars: true, clouds: false },
+    fog: { color: "#020617", near: 15, far: 42 },
+    lighting: { hemiSky: "#BAE6FD", hemiGround: "#0F172A", hemiIntensity: 0.72, keyColor: "#F8FAFC", keyIntensity: 1.9, keyPos: [5, 9, 6], rimColor: "#38BDF8", rimIntensity: 1.1 },
+    ground: { pattern: "hull_plating", primary: "#1E293B", secondary: "#334155", accent: "#38BDF8", roughness: 0.34, metalness: 0.65 },
+    palette: { primary: "#334155", secondary: "#0F172A", accent: "#38BDF8", trim: "#FACC15" },
+    atmosphere: "zero_g_dust",
+    childrenOffsetZ: 0.45,
+    obstacles: [
+      { id: "station_bulkhead", minX: -8.5, maxX: 8.5, minY: 0, maxY: 7.5, minZ: -7.0, maxZ: -3.5, blocksSightline: true },
+    ],
+  },
+  ocean: {
+    timeOfDay: "day",
+    sky: { top: "#0369A1", mid: "#38BDF8", horizon: "#E0F2FE", stars: false, clouds: true },
+    fog: { color: "#7DD3FC", near: 14, far: 40 },
+    lighting: { hemiSky: "#E0F2FE", hemiGround: "#0C4A6E", hemiIntensity: 0.85, keyColor: "#FFFBEB", keyIntensity: 2.0, keyPos: [7, 11, 5], rimColor: "#22D3EE", rimIntensity: 0.65 },
+    ground: { pattern: "water_waves", primary: "#0369A1", secondary: "#0284C7", accent: "#BAE6FD", roughness: 0.22, metalness: 0.2 },
+    palette: { primary: "#E2E8F0", secondary: "#991B1B", accent: "#38BDF8", trim: "#FACC15" },
+    atmosphere: "dust",
+    childrenOffsetZ: 0.45,
+    obstacles: [
+      { id: "ocean_pier_rail", minX: -8.5, maxX: 8.5, minY: 0, maxY: 6.5, minZ: -7.2, maxZ: -3.6, blocksSightline: true },
+    ],
+  },
+  ruins: {
+    timeOfDay: "dusk",
+    sky: { top: "#0F172A", mid: "#334155", horizon: "#64748B", stars: true, clouds: true },
+    fog: { color: "#1E293B", near: 10, far: 28 },
+    lighting: { hemiSky: "#94A3B8", hemiGround: "#1C1917", hemiIntensity: 0.6, keyColor: "#E2E8F0", keyIntensity: 1.5, keyPos: [4, 9, 6], rimColor: "#38BDF8", rimIntensity: 0.85 },
+    ground: { pattern: "ancient_moss", primary: "#44403C", secondary: "#365314", accent: "#78716C", roughness: 0.94 },
+    palette: { primary: "#57534E", secondary: "#365314", accent: "#FACC15", trim: "#22D3EE" },
+    atmosphere: "rain",
+    childrenOffsetZ: 0.45,
+    obstacles: [
+      { id: "ruins_arches", minX: -8.0, maxX: 8.0, minY: 0, maxY: 7.0, minZ: -6.8, maxZ: -3.5, blocksSightline: true },
+    ],
+  },
+  ancient_civilization: {
+    timeOfDay: "golden",
+    sky: { top: "#0E7490", mid: "#38BDF8", horizon: "#FDE68A", stars: false, clouds: true },
+    fog: { color: "#FDE68A", near: 14, far: 40 },
+    lighting: { hemiSky: "#FEF3C7", hemiGround: "#78350F", hemiIntensity: 0.84, keyColor: "#FFFBEB", keyIntensity: 2.05, keyPos: [7, 11, 6], rimColor: "#F59E0B", rimIntensity: 0.72 },
+    ground: { pattern: "ancient_moss", primary: "#A89370", secondary: "#5B6B38", accent: "#D97706", roughness: 0.86 },
+    palette: { primary: "#D6C6A8", secondary: "#92400E", accent: "#2DD4BF", trim: "#FACC15" },
+    atmosphere: "dust",
+    childrenOffsetZ: 0.45,
+    obstacles: [
+      { id: "ancient_temple_gate", minX: -8.5, maxX: 8.5, minY: 0, maxY: 9.0, minZ: -8.0, maxZ: -3.6, blocksSightline: true },
+    ],
+  },
+  fantasy_realm: {
+    timeOfDay: "aurora",
+    sky: { top: "#0F172A", mid: "#0E7490", horizon: "#6D28D9", stars: true, clouds: true },
+    fog: { color: "#1E1B4B", near: 13, far: 38 },
+    lighting: { hemiSky: "#67E8F9", hemiGround: "#1E1B4B", hemiIntensity: 0.78, keyColor: "#FEF08A", keyIntensity: 1.85, keyPos: [6, 10, 6], rimColor: "#A855F7", rimIntensity: 1.05 },
+    ground: { pattern: "crystal_stone", primary: "#1E293B", secondary: "#0F766E", accent: "#67E8F9", roughness: 0.45, metalness: 0.28 },
+    palette: { primary: "#0E7490", secondary: "#4C1D95", accent: "#FACC15", trim: "#67E8F9" },
+    atmosphere: "fireflies",
+    childrenOffsetZ: 0.45,
+    obstacles: [
+      { id: "fantasy_citadel", minX: -8.5, maxX: 8.5, minY: 0, maxY: 10.0, minZ: -8.0, maxZ: -3.6, blocksSightline: true },
+    ],
+  },
 };
 
 function buildStructures(archetype, rng, pal) {
@@ -322,6 +406,36 @@ function buildStructures(archetype, rng, pal) {
       out.push({ kind: "spire", pos: [i * 2.1, h * 0.5, -5.6 - (Math.abs(i) % 2) * 1.1], size: [1.1, h, 1.1], color: i % 2 === 0 ? pal.primary : pal.secondary, accent: i % 2 === 0 ? pal.accent : pal.trim });
     }
     out.push({ kind: "energy_ring", pos: [0, 3.4, -4.8], size: [3.6, 3.6, 0.28], color: pal.accent, accent: pal.trim });
+  } else if (archetype === "planet") {
+    for (const [px, h, z] of [[-4.0, 5.2, -5.8], [-1.4, 3.6, -4.8], [2.4, 6.2, -6.2], [4.5, 4.1, -5.2]]) {
+      out.push({ kind: "alien_crater_spire", pos: [px, h * 0.5, z], size: [1.6, h, 1.6], color: pal.primary, accent: pal.accent });
+    }
+    out.push({ kind: "energy_ring", pos: [0, 4.4, -7.8], size: [5.2, 5.2, 0.24], color: pal.trim, accent: pal.accent });
+  } else if (archetype === "space_station") {
+    out.push({ kind: "observation_viewport", pos: [0, 3.0, -5.0], size: [11.5, 5.4, 0.45], color: pal.primary, accent: pal.accent });
+    out.push({ kind: "space_ring_dock", pos: [0, 2.8, -6.4], size: [5.4, 5.4, 0.35], color: pal.accent, accent: pal.trim });
+    for (const px of [-3.6, 3.6]) {
+      out.push({ kind: "machine_bay", pos: [px, 1.6, -3.9], size: [1.4, 3.2, 0.9], color: pal.secondary, accent: pal.accent });
+    }
+  } else if (archetype === "ocean") {
+    out.push({ kind: "ocean_lighthouse_pier", pos: [3.2, 3.2, -6.0], size: [1.4, 6.4, 1.4], color: pal.primary, accent: pal.secondary });
+    out.push({ kind: "peak", pos: [-3.8, 2.8, -7.2], size: [4.2, 5.6, 4.0], color: "#334155", accent: "#0C4A6E" });
+  } else if (archetype === "ruins") {
+    for (const px of [-3.2, 0, 3.2]) {
+      out.push({ kind: "ruined_arch", pos: [px, 2.2, -4.6 - (px === 0 ? 0.8 : 0)], size: [2.2, 4.4, 0.75], color: pal.primary, accent: pal.secondary });
+    }
+  } else if (archetype === "ancient_civilization") {
+    out.push({ kind: "ancient_step_pyramid", pos: [-2.6, 2.8, -6.8], size: [6.4, 5.6, 5.4], color: pal.primary, accent: pal.secondary });
+    out.push({ kind: "monumental_gate", pos: [1.6, 2.1, -4.5], size: [3.2, 4.2, 0.9], color: pal.primary, accent: pal.trim });
+    for (const px of [-4.2, 4.2]) {
+      out.push({ kind: "column", pos: [px, 2.2, -4.0], size: [0.55, 4.4, 0.55], color: pal.primary, accent: pal.accent });
+    }
+  } else if (archetype === "fantasy_realm") {
+    out.push({ kind: "floating_crystal_island", pos: [0, 3.8, -6.2], size: [3.6, 2.6, 3.2], color: pal.secondary, accent: pal.trim });
+    for (const px of [-3.6, 3.6]) {
+      out.push({ kind: "bioluminescent_tree", pos: [px, 0, -4.3], size: [1.3, 4.0, 1.3], color: pal.primary, accent: pal.trim });
+    }
+    out.push({ kind: "monumental_gate", pos: [0, 2.0, -4.6], size: [2.8, 4.0, 0.8], color: pal.secondary, accent: pal.accent });
   }
   return out;
 }
@@ -398,10 +512,28 @@ export function inferWorldPoolForTopic(genre = "ciencia", topic = "", era = "") 
   const e = String(era || "").toLowerCase();
 
   if (e === "medieval_castle" || /(castillo|medieval|asedio|fortaleza)/.test(t)) {
-    return ["castle", "village", "mountain"];
+    return ["castle", "village", "ruins"];
   }
-  if (e === "sci_fi_future" || g === "scifi" || g === "ciencia_ficcion" || /(europa|futur|nave|estacion|alien)/.test(t)) {
-    return ["futuristic_world", "laboratory", "mountain"];
+  if (/(ciudad perdida|civilizaci[oó]n antigua|explorador|reliquia|templo oculto)/.test(t)) {
+    return ["ancient_civilization", "ruins", "temple"];
+  }
+  if (/(fantas[ií]a|drag[oó]n|m[aá]gic|cristal|reino|elfo)/.test(t) || g === "fantasia" || g === "fantasy") {
+    return ["fantasy_realm", "ancient_civilization", "mountain"];
+  }
+  if (/(estaci[oó]n espacial|orbita|nave espacial)/.test(t)) {
+    return ["space_station", "planet", "laboratory"];
+  }
+  if (/(planeta|alien|extraterrestre|marte|europa)/.test(t)) {
+    return ["planet", "space_station", "futuristic_world"];
+  }
+  if (/(ruinas|abandonad|escalofri)/.test(t)) {
+    return ["ruins", "hospital", "street"];
+  }
+  if (/(oc[eé]ano|\bmar\b|submarino|abismo|faro|\bisla\b)/.test(t)) {
+    return ["ocean", "laboratory", "mountain"];
+  }
+  if (e === "sci_fi_future" || g === "scifi" || g === "ciencia_ficcion" || /(futur|nave|estacion|alien)/.test(t)) {
+    return ["space_station", "planet", "futuristic_world"];
   }
   if (e === "comedy_suburban" || g === "comedia" || g === "comedy" || /(chef|cocina|levadura|restaurante|pastel)/.test(t)) {
     return ["house", "room", "city"];

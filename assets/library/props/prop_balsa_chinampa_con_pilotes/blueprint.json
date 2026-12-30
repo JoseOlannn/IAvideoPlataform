@@ -1,0 +1,121 @@
+{
+  "id": "prop_balsa_chinampa_con_pilotes",
+  "type": "prop_subject",
+  "name": "Balsa Chinampa con pilotes",
+  "tags": [
+    "tenochtitlan",
+    "lago",
+    "chinampa",
+    "mesoamerica"
+  ],
+  "era": "mesoamerica_1400s",
+  "style": "cinematic",
+  "palette": {
+    "bg60": "#1B4965",
+    "mid30": "#C8A97E",
+    "accent10": "#F4A261",
+    "skyTop": "#0D3B66",
+    "skyHorizon": "#F4D35E",
+    "fog": "#84A9AC"
+  },
+  "behavior": "float_bob",
+  "createdFromTopic": "Cómo construyeron Tenochtitlán sobre un lago sin que se hundiera",
+  "position": [
+    1.45,
+    0,
+    -1.6
+  ],
+  "primitives": [
+    {
+      "id": "soil_bed",
+      "kind": "box",
+      "pos": [
+        0,
+        0.28,
+        0
+      ],
+      "size": [
+        1.85,
+        0.36,
+        1.15
+      ],
+      "color": "#713F12",
+      "roughness": 0.94
+    },
+    {
+      "id": "crop_layer",
+      "kind": "box",
+      "pos": [
+        0,
+        0.49,
+        0
+      ],
+      "size": [
+        1.72,
+        0.1,
+        1.02
+      ],
+      "color": "#4D7C0F",
+      "roughness": 0.88
+    },
+    {
+      "id": "piling_-0.72",
+      "kind": "cylinder",
+      "pos": [
+        -0.72,
+        0.02,
+        0.45
+      ],
+      "size": [
+        0.14,
+        0.85,
+        0.14
+      ],
+      "color": "#78350F",
+      "roughness": 0.92
+    },
+    {
+      "id": "piling_0",
+      "kind": "cylinder",
+      "pos": [
+        0,
+        0.02,
+        0.45
+      ],
+      "size": [
+        0.14,
+        0.85,
+        0.14
+      ],
+      "color": "#78350F",
+      "roughness": 0.92
+    },
+    {
+      "id": "piling_0.72",
+      "kind": "cylinder",
+      "pos": [
+        0.72,
+        0.02,
+        0.45
+      ],
+      "size": [
+        0.14,
+        0.85,
+        0.14
+      ],
+      "color": "#78350F",
+      "roughness": 0.92
+    }
+  ],
+  "colliders": [
+    {
+      "id": "prop_balsa_chinampa_con_pilotes",
+      "minX": -1.1,
+      "maxX": 1.1,
+      "minY": 0,
+      "maxY": 1.9,
+      "minZ": -0.6,
+      "maxZ": 0.6
+    }
+  ]
+}

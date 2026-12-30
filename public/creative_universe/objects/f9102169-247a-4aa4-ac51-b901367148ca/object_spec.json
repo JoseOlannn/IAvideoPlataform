@@ -1,0 +1,31 @@
+{
+  "id": "obj_sword_417f27e1",
+  "name": "SWORD · val-v10-medieval",
+  "category": "sword",
+  "description": "SWORD · val-v10-medieval: La espada que cambió la fortaleza Historia medieval en una fortaleza con herrero y espada forjada",
+  "materialType": "forged_steel",
+  "materials": {
+    "primary": "#CBD5E1",
+    "accent": "#F59E0B",
+    "roughness": 0.28,
+    "metalness": 0.72
+  },
+  "scale": 1,
+  "position": [
+    1.65,
+    0,
+    -1.75
+  ],
+  "behavior": "hover",
+  "collisionAabb": {
+    "minX": 1.37,
+    "maxX": 1.93,
+    "minY": 0,
+    "maxY": 1.44,
+    "minZ": -1.89,
+    "maxZ": -1.61
+  },
+  "identityHash": "417f27e12f811c26164e0e0d",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

@@ -33,6 +33,12 @@ export const WORLD_STAGE3D_BACKGROUNDS = [
   "stage3d_world_street",
   "stage3d_world_laboratory",
   "stage3d_world_futuristic_world",
+  "stage3d_world_planet",
+  "stage3d_world_space_station",
+  "stage3d_world_ocean",
+  "stage3d_world_ruins",
+  "stage3d_world_ancient_civilization",
+  "stage3d_world_fantasy_realm",
 ];
 
 export const NARRATIVE_STAGE3D_BACKGROUNDS = new Set<string>([

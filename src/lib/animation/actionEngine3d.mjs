@@ -31,6 +31,14 @@ export const ACTION_CATALOG_3D = [
   "discover_eureka",
   "duck_explosion",
   "heartfelt_gesture",
+  "walk_slow",
+  "walk_fast",
+  "get_up",
+  "climb_stairs",
+  "manipulate_object",
+  "look_at_object",
+  "express_emotion",
+  "interact_character",
 ];
 
 /**
@@ -63,6 +71,14 @@ export const ACTION_SFX_MAP = {
   discover_eureka: ["crystal_chime", "reveal_hit"],
   duck_explosion: ["shockwave_blast", "debris_scatter"],
   heartfelt_gesture: ["soft_breath_pad"],
+  walk_slow: ["footsteps"],
+  walk_fast: ["footsteps"],
+  get_up: ["cloth_rush"],
+  climb_stairs: ["footsteps", "stone_click"],
+  manipulate_object: ["ui_pop", "relay_click"],
+  look_at_object: ["cloth_rush"],
+  express_emotion: ["ui_pop"],
+  interact_character: ["cloth_rush"],
 };
 
 /**
@@ -854,6 +870,119 @@ export function evaluateAction3D({
       leftShoulderZ = 0.48;
       leftElbowX = -0.48;
       effectPulse = 0.4 + Math.abs(breath) * 0.25;
+      break;
+    }
+
+    case "walk_slow":
+    case "walk_fast": {
+      const spd = name === "walk_fast" ? 7.8 : 3.6;
+      const amp = name === "walk_fast" ? 0.56 : 0.34;
+      const cyc = tt * spd;
+      hipY = Math.abs(Math.sin(cyc)) * (name === "walk_fast" ? 0.085 : 0.045);
+      torsoLeanX = name === "walk_fast" ? 0.14 : 0.05;
+      torsoTwistY = Math.sin(cyc) * (name === "walk_fast" ? 0.16 : 0.09);
+      leftShoulderX = Math.sin(cyc) * amp;
+      rightShoulderX = -Math.sin(cyc) * amp;
+      leftElbowX = -0.35 - Math.max(0, -Math.sin(cyc)) * 0.28;
+      rightElbowX = -0.35 - Math.max(0, Math.sin(cyc)) * 0.28;
+      leftHipX = -Math.sin(cyc) * amp * 1.1;
+      rightHipX = Math.sin(cyc) * amp * 1.1;
+      leftKneeX = Math.max(0, Math.sin(cyc)) * 0.52;
+      rightKneeX = Math.max(0, -Math.sin(cyc)) * 0.52;
+      walkStrideOffset = (tt * (name === "walk_fast" ? 0.45 : 0.2)) % 1;
+      break;
+    }
+
+    case "get_up": {
+      const rise = clamp(progress * 1.35, 0, 1);
+      const smooth = rise * rise * (3 - 2 * rise);
+      hipY = -0.32 * (1 - smooth);
+      torsoLeanX = 0.36 * (1 - smooth);
+      leftHipX = -0.85 * (1 - smooth);
+      rightHipX = -0.85 * (1 - smooth);
+      leftKneeX = 1.15 * (1 - smooth);
+      rightKneeX = 1.15 * (1 - smooth);
+      leftShoulderX = -0.65 * (1 - smooth);
+      rightShoulderX = -0.65 * (1 - smooth);
+      leftElbowX = -0.6;
+      rightElbowX = -0.6;
+      break;
+    }
+
+    case "climb_stairs": {
+      const cyc = tt * 5.2;
+      hipY = (progress * 0.38) + Math.abs(Math.sin(cyc)) * 0.09;
+      torsoLeanX = 0.22;
+      leftHipX = -0.58 - Math.sin(cyc) * 0.42;
+      rightHipX = -0.58 + Math.sin(cyc) * 0.42;
+      leftKneeX = 0.72 + Math.max(0, Math.sin(cyc)) * 0.48;
+      rightKneeX = 0.72 + Math.max(0, -Math.sin(cyc)) * 0.48;
+      leftShoulderX = Math.sin(cyc) * 0.4;
+      rightShoulderX = -Math.sin(cyc) * 0.4;
+      leftElbowX = -0.55;
+      rightElbowX = -0.55;
+      break;
+    }
+
+    case "manipulate_object": {
+      const reach = Math.sin(tt * 3.8);
+      hipY = Math.sin(tt * 2.1) * 0.02;
+      torsoLeanX = 0.16;
+      torsoTwistY = reach * 0.12;
+      headPitchX = 0.14;
+      leftShoulderX = -0.88 + reach * 0.14;
+      leftShoulderZ = 0.28;
+      leftElbowX = -0.92 + reach * 0.18;
+      rightShoulderX = -0.94 - reach * 0.14;
+      rightShoulderZ = -0.28;
+      rightElbowX = -0.88 - reach * 0.18;
+      propSwing = reach * 0.24;
+      effectPulse = 0.45 + Math.abs(reach) * 0.35;
+      break;
+    }
+
+    case "look_at_object": {
+      const scan = Math.sin(tt * 1.8);
+      hipY = Math.sin(tt * 2.0) * 0.015;
+      torsoLeanX = 0.1;
+      torsoTwistY = scan * 0.14;
+      headYawY = scan * 0.32;
+      headPitchX = -0.06 + Math.cos(tt * 1.4) * 0.06;
+      rightShoulderX = -0.78;
+      rightShoulderZ = -0.28;
+      rightElbowX = -0.52;
+      leftShoulderZ = 0.3;
+      leftElbowX = -0.32;
+      break;
+    }
+
+    case "express_emotion": {
+      const pulse = Math.sin(tt * 3.4);
+      hipY = Math.abs(pulse) * 0.04;
+      torsoLeanX = -0.06 + pulse * 0.05;
+      headPitchX = -0.08 + pulse * 0.06;
+      headRollZ = Math.sin(tt * 2.2) * 0.1;
+      leftShoulderX = -0.95 - pulse * 0.18;
+      leftShoulderZ = 0.56;
+      leftElbowX = -0.58;
+      rightShoulderX = -0.95 + pulse * 0.18;
+      rightShoulderZ = -0.56;
+      rightElbowX = -0.58;
+      effectPulse = 0.5 + Math.abs(pulse) * 0.35;
+      break;
+    }
+
+    case "interact_character": {
+      const wave = Math.sin(tt * 3.2);
+      hipY = Math.sin(tt * 2.2) * 0.02;
+      torsoTwistY = 0.18 + wave * 0.08;
+      headYawY = 0.24;
+      rightShoulderX = -0.82 + wave * 0.22;
+      rightShoulderZ = -0.34;
+      rightElbowX = -0.66;
+      leftShoulderX = -0.36 - wave * 0.12;
+      leftShoulderZ = 0.32;
+      leftElbowX = -0.45;
       break;
     }
 

@@ -1,0 +1,194 @@
+{
+  "version": "asset-library-10.0",
+  "updatedAt": "2026-12-30T06:35:03.896Z",
+  "assets": [
+    {
+      "id": "world_lago_de_texcoco_y_tenochtitlan",
+      "type": "world",
+      "name": "Lago de Texcoco y Tenochtitlán",
+      "tags": [
+        "tenochtitlan",
+        "lago",
+        "chinampa",
+        "mesoamerica"
+      ],
+      "era": "mesoamerica_1400s",
+      "style": "cinematic",
+      "palette": {
+        "bg60": "#1B4965",
+        "mid30": "#C8A97E",
+        "accent10": "#F4A261",
+        "skyTop": "#0D3B66",
+        "skyHorizon": "#F4D35E",
+        "fog": "#84A9AC"
+      },
+      "usageCount": 2,
+      "createdFromTopic": "Cómo construyeron Tenochtitlán sobre un lago sin que se hundiera",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/worlds/world_lago_de_texcoco_y_tenochtitlan/preview.png",
+      "blueprintPath": "assets/library/worlds/world_lago_de_texcoco_y_tenochtitlan/blueprint.json",
+      "colliders": [
+        {
+          "id": "templo_mayor",
+          "minX": -3.1,
+          "maxX": 3.1,
+          "minY": 0,
+          "maxY": 4.4,
+          "minZ": -8.2,
+          "maxZ": -3.4
+        },
+        {
+          "id": "pyramid_side_l",
+          "minX": -6.2,
+          "maxX": -3,
+          "minY": 0,
+          "maxY": 2.8,
+          "minZ": -6.9,
+          "maxZ": -3.9
+        },
+        {
+          "id": "volcano_popocatepetl",
+          "minX": 0.9,
+          "maxX": 8.7,
+          "minY": 0,
+          "maxY": 7.2,
+          "minZ": -14.4,
+          "maxZ": -6.6
+        },
+        {
+          "id": "volcano_izta",
+          "minX": -9.4,
+          "maxX": -1,
+          "minY": 0,
+          "maxY": 5.8,
+          "minZ": -14.8,
+          "maxZ": -7.6
+        }
+      ],
+      "updatedAt": "2026-12-30T06:35:03.571Z",
+      "usedInProjects": [
+        "val-v10-tenochtitlan-acueducto"
+      ]
+    },
+    {
+      "id": "char_ingeniero_mexica_itzcoatl",
+      "type": "character",
+      "name": "Ingeniero Mexica Itzcoatl",
+      "tags": [
+        "mexica",
+        "tenochtitlan",
+        "mesoamerica",
+        "ingeniero",
+        "historia"
+      ],
+      "era": "historical_egypt",
+      "style": "cinematic",
+      "palette": {
+        "primary": "#E7D3B3",
+        "secondary": "#0E7490",
+        "accent": "#F4A261",
+        "trim": "#FACC15",
+        "leather": "#78350F",
+        "bg60": "#1B4965",
+        "mid30": "#C8A97E",
+        "accent10": "#F4A261"
+      },
+      "usageCount": 2,
+      "createdFromTopic": "Cómo construyeron Tenochtitlán sobre un lago sin que se hundiera",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/characters/char_ingeniero_mexica_itzcoatl/preview.png",
+      "blueprintPath": "assets/library/characters/char_ingeniero_mexica_itzcoatl/blueprint.json",
+      "colliders": [
+        {
+          "id": "char_ingeniero_mexica_itzcoatl_body",
+          "minX": -0.35,
+          "maxX": 0.35,
+          "minY": 0,
+          "maxY": 1.85,
+          "minZ": -0.35,
+          "maxZ": 0.35
+        }
+      ],
+      "updatedAt": "2026-12-30T06:35:03.574Z",
+      "usedInProjects": [
+        "val-v10-tenochtitlan-acueducto"
+      ]
+    },
+    {
+      "id": "prop_balsa_chinampa_con_pilotes",
+      "type": "prop_subject",
+      "name": "Balsa Chinampa con pilotes",
+      "tags": [
+        "tenochtitlan",
+        "lago",
+        "chinampa",
+        "mesoamerica"
+      ],
+      "era": "mesoamerica_1400s",
+      "style": "cinematic",
+      "palette": {
+        "bg60": "#1B4965",
+        "mid30": "#C8A97E",
+        "accent10": "#F4A261",
+        "skyTop": "#0D3B66",
+        "skyHorizon": "#F4D35E",
+        "fog": "#84A9AC"
+      },
+      "usageCount": 1,
+      "createdFromTopic": "Cómo construyeron Tenochtitlán sobre un lago sin que se hundiera",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/props/prop_balsa_chinampa_con_pilotes/preview.png",
+      "blueprintPath": "assets/library/props/prop_balsa_chinampa_con_pilotes/blueprint.json",
+      "colliders": [
+        {
+          "id": "prop_balsa_chinampa_con_pilotes",
+          "minX": -1.1,
+          "maxX": 1.1,
+          "minY": 0,
+          "maxY": 1.9,
+          "minZ": -0.6,
+          "maxZ": 0.6
+        }
+      ],
+      "updatedAt": "2026-12-30T06:28:43.719Z"
+    },
+    {
+      "id": "prop_acueducto_doble_de_arcilla_mexica",
+      "type": "prop_subject",
+      "name": "Acueducto doble de arcilla mexica",
+      "tags": [
+        "acueducto",
+        "tenochtitlan",
+        "mesoamerica",
+        "doble_canal"
+      ],
+      "era": "mesoamerica_1400s",
+      "style": "cinematic",
+      "palette": {
+        "bg60": "#1B4965",
+        "mid30": "#C8A97E",
+        "accent10": "#F4A261",
+        "skyTop": "#0D3B66",
+        "skyHorizon": "#F4D35E",
+        "fog": "#84A9AC"
+      },
+      "usageCount": 1,
+      "createdFromTopic": "Por qué el agua dulce de Tenochtitlán nunca se mezclaba con el lago salado",
+      "parentAssetId": "prop_balsa_chinampa_con_pilotes",
+      "thumbnailPath": "assets/library/props/prop_acueducto_doble_de_arcilla_mexica/preview.png",
+      "blueprintPath": "assets/library/props/prop_acueducto_doble_de_arcilla_mexica/blueprint.json",
+      "colliders": [
+        {
+          "id": "prop_acueducto_doble_de_arcilla_mexica",
+          "minX": -1.1,
+          "maxX": 1.1,
+          "minY": 0,
+          "maxY": 1.9,
+          "minZ": -0.6,
+          "maxZ": 0.6
+        }
+      ],
+      "updatedAt": "2026-12-30T06:35:03.896Z"
+    }
+  ]
+}

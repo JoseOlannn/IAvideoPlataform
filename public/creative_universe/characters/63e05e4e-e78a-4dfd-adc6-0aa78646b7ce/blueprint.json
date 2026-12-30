@@ -1,0 +1,107 @@
+{
+  "id": "animal_tizn_664",
+  "displayName": "Tizón el Curioso",
+  "species": "animal",
+  "role": "compañero animal",
+  "era": "comedy_suburban",
+  "genre": "comedia",
+  "gender": "male",
+  "narrativeAge": 48,
+  "personality": "valiente y empático",
+  "backstory": "Tizón el Curioso, compañero animal (animal) originario del universo 'La máquina que desordenó la aldea Comedia con inventor y compañero animal probando una máquina loca en el pueblo'.",
+  "skinTone": "#94A3B8",
+  "hairColor": "#78350F",
+  "hairStyle": "nemes",
+  "headwear": "none",
+  "facialHair": "none",
+  "bodyType": "muscular",
+  "facialStructure": {
+    "faceShape": "oval",
+    "jawWidth": 0.963,
+    "eyeSpacing": 0.928,
+    "eyeShape": "slanted",
+    "eyeColor": "#16A34A",
+    "noseBridge": 0.793,
+    "mouthCurve": 0.078,
+    "browArch": 1.064
+  },
+  "bodyProportions": {
+    "heightScale": 0.65,
+    "shoulderWidth": 1.16,
+    "torsoRatio": 1.132,
+    "limbRatio": 1.02,
+    "headScale": 0.92
+  },
+  "faceSignature": "animal:oval:slanted:0.963:0.928",
+  "silhouetteTag": "animal_natural_coat_0.65_1.16",
+  "identityHash": "97f2f02064b9c5da5e45a3f5",
+  "garmentTop": "natural_coat",
+  "garmentBottom": "natural_legs",
+  "footwear": "padded_paws",
+  "fabricTexture": "organic_hide",
+  "palette": {
+    "primary": "#64748B",
+    "secondary": "#334155",
+    "accent": "#38BDF8",
+    "trim": "#F8FAFC",
+    "leather": "#1E293B"
+  },
+  "accessories": [
+    "utility_belt"
+  ],
+  "voiceId": "es-US-AlonsoNeural",
+  "expressions": [
+    "neutral",
+    "happy",
+    "angry",
+    "shocked",
+    "scared",
+    "sad",
+    "thinking",
+    "proud",
+    "curious"
+  ],
+  "rigSpec": {
+    "rigType": "quadruped_winged_rig",
+    "bones": [
+      "root",
+      "pelvis",
+      "spine_rear",
+      "spine_front",
+      "neck",
+      "head",
+      "jaw",
+      "tail_01",
+      "tail_02",
+      "wing_L",
+      "wing_R",
+      "front_leg_L",
+      "front_leg_R",
+      "back_leg_L",
+      "back_leg_R"
+    ],
+    "handSockets": [
+      "jaw",
+      "wing_L",
+      "wing_R"
+    ],
+    "ikChains": [
+      "front_legs",
+      "back_legs",
+      "tail"
+    ]
+  },
+  "movementRepertoire": [
+    "idle",
+    "walk_slow",
+    "walk_fast",
+    "run",
+    "look_at_object",
+    "express_emotion",
+    "jump",
+    "react_shock"
+  ],
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1,
+  "createdFromIdea": "La máquina que desordenó la aldea Comedia con inventor y compañero animal probando una máquina loca en el pueblo"
+}

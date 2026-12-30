@@ -37,6 +37,17 @@ import { optimizeRetentionPacing } from "../src/lib/retention/pacingEngine.mjs";
 import { evaluateRetentionQc } from "../src/lib/retention/retentionQc.mjs";
 import { analyzeScriptNarrative } from "../src/lib/retention/scriptAnalyzer.mjs";
 import { buildStorytellingArc } from "../src/lib/retention/storytellingEngine.mjs";
+import { writeOrRewriteViralShortScript } from "../src/lib/retention/viralScriptWriter.mjs";
+import { architectAssetsForProject } from "../src/lib/assets/assetArchitect.mjs";
+import {
+  BANNED_PLACEHOLDER_BANNERS,
+  generateSpanishNaturalHeadline,
+} from "../src/lib/creative/creativeDirector7.mjs";
+import {
+  enrichScenesWithUniverse,
+  runAutonomousVisualDirector,
+} from "../src/lib/universe/autonomousVisualDirector.mjs";
+import { evaluateUniverseQc } from "../src/lib/universe/universeQc.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -181,6 +192,8 @@ export function runFactoryPipeline(flags) {
   }
 
   const scriptPath = path.join(dir, "script.txt");
+  const viralScriptPath = path.join(dir, "script_viral.txt");
+  const viralReportPath = path.join(dir, "viral_script_report.json");
   const scenesPath = path.join(dir, "scenes.json");
   const compactPath = path.join(dir, "storyboard.compact.json");
   const cfgPath = path.join(dir, "video_config.json");
@@ -206,12 +219,40 @@ export function runFactoryPipeline(flags) {
 
   const scriptText = fs.readFileSync(scriptPath, "utf8");
   const cfg = readJsonIfExists(cfgPath, {}) || {};
+  const cleanMode = Boolean(flags.clean);
+  if (cleanMode) {
+    for (const stale of [
+      scenesPath,
+      tsPath,
+      path.join(dir, "audio.mp3"),
+      path.join(dir, "audio_mix.mp3"),
+      directedScriptPath,
+      viralScriptPath,
+      path.join(dir, "asset_usage_report.json"),
+      path.join(dir, "pipeline_state.json"),
+    ]) {
+      if (fs.existsSync(stale)) {
+        fs.unlinkSync(stale);
+      }
+    }
+    console.log(`🧹 --clean activo: caché obsoleta eliminada en ${slug}`);
+  }
   const compact = readJsonIfExists(compactPath, {}) || {};
   const scenesInputRaw = fs.existsSync(scenesPath) ? fs.readFileSync(scenesPath, "utf8") : "";
+  const scriptHash = sha256Text(scriptText);
   const inputHash = sha256Text(`${scriptText}|${JSON.stringify(cfg)}|${scenesInputRaw.slice(0, 2000)}`);
 
+  const prevState = readJsonIfExists(path.join(dir, "pipeline_state.json"), null);
+  if (!cleanMode && prevState && prevState.scriptHash && prevState.scriptHash !== scriptHash) {
+    for (const stale of [tsPath, path.join(dir, "audio.mp3"), path.join(dir, "audio_mix.mp3"), directedScriptPath, viralScriptPath]) {
+      if (fs.existsSync(stale)) fs.unlinkSync(stale);
+    }
+    console.log(`♻ script.txt cambió en ${slug}: audio y timestamps regenerándose desde cero.`);
+  }
+
   const { state, statePath } = loadOrCreateState(dir, slug, inputHash);
-  const force = Boolean(flags.force);
+  state.scriptHash = scriptHash;
+  const force = Boolean(flags.force) || cleanMode;
   const skipRender = Boolean(flags["skip-render"]);
   const syncCloud = Boolean(flags["sync-cloud"]);
   const simulateFail = typeof flags["simulate-fail"] === "string" ? flags["simulate-fail"] : "";
@@ -293,10 +334,25 @@ export function runFactoryPipeline(flags) {
     appendCostEntry(costsPath, slug, "brief", "local-heuristic", 1, 0, false);
   });
 
-  // 2. Creative Plan (AI Script Analyzer 9.0 + Storytelling Arc + Director v6 + Opening/Voice/Ending)
+  // 2. Creative Plan (AI Script Analyzer 9.0 + Viral Script Writer 10.0 + Storytelling Arc + Director v6)
   execStage("creative_plan", () => {
+    const rawWords = scriptText.trim().split(/\s+/).filter(Boolean).length;
+    let workingScript = scriptText;
+    if (cfg.autoWriteViralScript === true || rawWords < 25) {
+      const viralRes = writeOrRewriteViralShortScript({
+        topic: cfg.topic || title || scriptText.trim(),
+        rawScript: rawWords >= 25 ? scriptText : "",
+        genre: cfg.genre || cfg.musicMood || genre,
+        hookType: cfg.hookStrategy || "auto",
+      });
+      workingScript = viralRes.script;
+      fs.writeFileSync(viralScriptPath, workingScript, "utf8");
+      fs.writeFileSync(viralReportPath, JSON.stringify(viralRes, null, 2), "utf8");
+      console.log(`✍️ Viral Script Writer 10.0 (${viralRes.rewritten ? "reescrito" : "validado"}): "${viralRes.audit?.firstSentence || ""}"`);
+    }
+
     const scriptAnalysis = analyzeScriptNarrative({
-      scriptText,
+      scriptText: workingScript,
       topic,
       genre: cfg.genre || cfg.musicMood,
       audience: cfg.audience || "general-curious",
@@ -312,6 +368,27 @@ export function runFactoryPipeline(flags) {
     fs.writeFileSync(storytellingArcPath, JSON.stringify(storytellingArc, null, 2), "utf8");
     if (scriptAnalysis.directedScriptWithVoiceCues) {
       fs.writeFileSync(directedScriptPath, scriptAnalysis.directedScriptWithVoiceCues, "utf8");
+    }
+
+    if (cfg.universeMode === true) {
+      const universeManifest = runAutonomousVisualDirector({
+        slug,
+        title,
+        topic,
+        scriptText,
+        genre: cfg.genre || cfg.musicMood || scriptAnalysis.genre,
+        artStyle: cfg.artStyle || cfg.visualStyle || "",
+        scriptAnalysis,
+        storytellingArc,
+        projectDir: dir,
+        reuseConfig: cfg.reuseConfig || null,
+        persist: true,
+      });
+      console.log(
+        `🌌 Creative Universe 10.0: ${universeManifest.characters.length} personaje(s), ` +
+          `${universeManifest.worlds.length} mundo(s) (${universeManifest.worlds[0]?.archetype}), ` +
+          `${universeManifest.objects.length} objeto(s), estilo='${universeManifest.artStyleDirection}'.`
+      );
     }
 
     const audioMemory = new AudioMemory(audioMemoryPath);
@@ -383,7 +460,11 @@ export function runFactoryPipeline(flags) {
     const plan = readJsonIfExists(planPath, {});
     const voiceId = cfg.voiceId || plan?.voicePlan?.voiceId || "es-MX-JorgeNeural";
     const rate = cfg.voiceRate || (format === "short" ? "+12%" : "+3%");
-    const voiceTextFile = fs.existsSync(directedScriptPath) ? directedScriptPath : scriptPath;
+    const voiceTextFile = fs.existsSync(directedScriptPath)
+      ? directedScriptPath
+      : fs.existsSync(viralScriptPath)
+        ? viralScriptPath
+        : scriptPath;
     const args = ["scripts/generar_voz.py", "--slug", slug, "--text-file", voiceTextFile, "--voice", voiceId, `--rate=${rate}`];
     if (format === "short") {
       args.push("--max-silence-ms", String(cfg.maxSilenceMs || 120));
@@ -403,7 +484,9 @@ export function runFactoryPipeline(flags) {
     const ts = readJsonIfExists(tsPath, { durationMs: 30000, words: [] });
     const scriptAnalysis = readJsonIfExists(scriptAnalysisPath, null);
     const storytellingArc = readJsonIfExists(storytellingArcPath, null);
-    const effectiveScript = scriptAnalysis?.recommendedScriptForProduction || scriptText;
+    const effectiveScript =
+      scriptAnalysis?.recommendedScriptForProduction ||
+      (fs.existsSync(viralScriptPath) ? fs.readFileSync(viralScriptPath, "utf8") : scriptText);
     const editProfile = cfg.editProfile || (format === "long" ? "story" : "short");
     if (!fs.existsSync(scenesPath)) {
       console.log("✨ Generando escenas automáticamente con Viral Hook & Storytelling Engine 9.0...");
@@ -436,24 +519,139 @@ export function runFactoryPipeline(flags) {
     });
     fs.writeFileSync(pacingReportPath, JSON.stringify(pacedAudit.report, null, 2), "utf8");
     const crowdScenes = applyUniversalCrowdScaleRule(pacedAudit.scenes);
-    const { scenes: solvedScenes, totalAdjustments } = solveScenePlacements(crowdScenes);
+    const universeManifestForScenes = readJsonIfExists(path.join(dir, "universe_manifest.json"), null);
+    const withUniverse = universeManifestForScenes
+      ? enrichScenesWithUniverse(crowdScenes, universeManifestForScenes)
+      : crowdScenes;
+    const { scenes: solvedScenes, totalAdjustments } = solveScenePlacements(withUniverse);
     if (totalAdjustments > 0) {
       console.log(`🛡 Auto-Placement Solver reubicó ${totalAdjustments} posición(es) de actor fuera de obstáculos.`);
     }
-    fs.writeFileSync(scenesPath, JSON.stringify(solvedScenes, null, 2), "utf8");
+
+    // 10.0 — AI Reusable Asset Factory (Reuse-First → Variant → Forge-on-Miss)
+    let finalScenes = solvedScenes;
+    if (cfg.assetLibraryMode === true || (cfg.reuseAssets && typeof cfg.reuseAssets === "object")) {
+      const assetReport = architectAssetsForProject({
+        slug,
+        topic: cfg.topic || title,
+        scriptText: effectiveScript,
+        genre,
+        style: cfg.artStyle || visualStyle,
+        reuseAssets: cfg.reuseAssets || {},
+        projectDir: dir,
+      });
+      console.log(
+        `🏭 Asset Factory 10.0: ${assetReport.reusedCount} reutilizado(s), ${assetReport.createdCount} creado(s) ` +
+          `[${assetReport.assets.map((a) => `${a.role}:${a.assetId}(${a.action},u=${a.usageCount})`).join(", ")}]`
+      );
+      const isHumanWorld = assetReport.worldBlueprint && !assetReport.worldBlueprint.tags?.includes("avion");
+      const charBp = assetReport.characterBlueprint;
+      finalScenes = solvedScenes.map((sc, idx) => {
+        const next = { ...sc };
+        if (!next.visual_subject_spec && isHumanWorld) {
+          next.universal_world_blueprint = assetReport.worldBlueprint;
+          next.universal_prop_blueprints = assetReport.propBlueprint ? [assetReport.propBlueprint] : [];
+          // Usar un personaje catalogado persistente en escenas de mundo real
+          if (!Array.isArray(next.characters_json) || next.characters_json.length === 0) {
+            next.characters_json = [
+              {
+                id: charBp.id,
+                x: idx % 2 === 0 ? 44 : 56,
+                y: 78,
+                z_depth: 0.25,
+                scale: 1.0,
+                speaking: true,
+                expression: idx === 0 ? "surprised" : idx % 3 === 0 ? "determined" : "focused",
+                action_name: idx === 0 ? "point_explain" : idx % 2 === 0 ? "walk" : "discover_eureka",
+                rig_type: "modular_forge_3d",
+                hand_socket_offset: 0,
+                held_prop: "none",
+                character_blueprint: charBp,
+              },
+            ];
+          } else {
+            next.characters_json = next.characters_json.map((ch, cIdx) => ({
+              ...ch,
+              rig_type: "modular_forge_3d",
+              hand_socket_offset: 0,
+              ...(cIdx === 0 && charBp ? { id: charBp.id, character_blueprint: charBp } : {}),
+            }));
+          }
+        }
+        return next;
+      });
+    }
+
+    // 10.0 — Deduplicar banners repetidos y prohibir placeholders ("DATO CLAVE", "INFO", "HECHO", etc.)
+    const usedBanners = new Set();
+    finalScenes = finalScenes.map((sc, idx) => {
+      const next = { ...sc };
+      const rawBanner = String(next.banner_text || "").trim();
+      const normBanner = rawBanner.toUpperCase().replace(/[¿?¡!.,]/g, "").trim();
+      const isBanned = !normBanner || BANNED_PLACEHOLDER_BANNERS?.has(normBanner);
+      const isRepeated = usedBanners.has(normBanner) && !next.continue_from_prev;
+      if (isBanned || isRepeated) {
+        let candidate = generateSpanishNaturalHeadline(next.narration_excerpt || topic, {
+          genre,
+          sceneIndex: idx,
+          usedHeadlines: usedBanners,
+        });
+        const candNorm = String(candidate || "").toUpperCase().replace(/[¿?¡!.,]/g, "").trim();
+        if (usedBanners.has(candNorm) || BANNED_PLACEHOLDER_BANNERS?.has(candNorm)) {
+          const fallbackPool = [
+            "GIRO INESPERADO",
+            "SECRETO OCULTO",
+            "DETALLE CRUCIAL",
+            "CAMBIO RADICAL",
+            "VERDAD OCULTA",
+            "INGENIO PURO",
+            "FÍSICA EXACTA",
+            "PRUEBA VISUAL",
+            "MOMENTO DECISIVO",
+            "DISEÑO GENIAL",
+            "CLAVE HISTÓRICA",
+            "SOLUCIÓN REAL",
+          ];
+          candidate = fallbackPool.find((b) => !usedBanners.has(b)) || `BLOQUE ${idx + 1}`;
+        }
+        next.banner_text = candidate;
+      }
+      if (next.banner_text) {
+        usedBanners.add(String(next.banner_text).toUpperCase().replace(/[¿?¡!.,]/g, "").trim());
+      }
+      return next;
+    });
+
+    // 10.0 — Re-anclar `anchor_phrase` al primer término realmente hablado en `[start_ms, end_ms]`
+    const tsWords = Array.isArray(ts.words) ? ts.words : [];
+    if (tsWords.length > 0) {
+      finalScenes = finalScenes.map((sc) => {
+        const sMs = Number(sc.start_ms || 0);
+        const startIdx = tsWords.findIndex((w) => Number(w.startMs || 0) >= sMs - 60);
+        if (startIdx >= 0) {
+          const near = tsWords.slice(startIdx, startIdx + 3).map((w) => w.word).join(" ");
+          if (near) {
+            return { ...sc, anchor_phrase: near };
+          }
+        }
+        return sc;
+      });
+    }
+
+    fs.writeFileSync(scenesPath, JSON.stringify(finalScenes, null, 2), "utf8");
 
     // Asegurar character_blueprints.json consistente (soporta modo subject_demo_3d / diagram_3d sin humanos)
     const bible = readJsonIfExists(biblePath, {});
     const isSubjectOnly =
-      solvedScenes.length > 0 &&
-      solvedScenes.every((s) => Boolean(s.visual_subject_spec) && (!Array.isArray(s.characters_json) || s.characters_json.length === 0));
+      finalScenes.length > 0 &&
+      finalScenes.every((s) => Boolean(s.visual_subject_spec) && (!Array.isArray(s.characters_json) || s.characters_json.length === 0));
     const blueprints = isSubjectOnly
       ? {
           version: "character-blueprints-9.0-subject-only",
           slug,
           genre,
           subjectOnlyMode: true,
-          primarySubject: solvedScenes[0]?.visual_subject_spec?.primarySubject || "subject_3d",
+          primarySubject: finalScenes[0]?.visual_subject_spec?.primarySubject || "subject_3d",
           characters: {},
         }
       : forgeCharacterBlueprints({
@@ -461,7 +659,7 @@ export function runFactoryPipeline(flags) {
           genre,
           topic,
           cast: bible.cast || [],
-          scenes: solvedScenes,
+          scenes: finalScenes,
         });
     fs.writeFileSync(path.join(dir, "character_blueprints.json"), JSON.stringify(blueprints, null, 2), "utf8");
 
@@ -632,6 +830,16 @@ export function runFactoryPipeline(flags) {
     const qcAnim = readJsonIfExists(path.join(dir, "animation_qc_report.json"));
     const qcNv = readJsonIfExists(path.join(dir, "narrative_visual_qc.json"));
     const audioReport = readJsonIfExists(path.join(dir, "audio_report.json"));
+    const universeManifestCheck = readJsonIfExists(path.join(dir, "universe_manifest.json"), null);
+    let universeQc = null;
+    if (universeManifestCheck) {
+      const srcSlug = universeManifestCheck.reuseSummary?.sourceProjectSlug || null;
+      const srcManifest = srcSlug
+        ? readJsonIfExists(path.join(PROJECTS_ROOT, srcSlug, "universe_manifest.json"), null)
+        : null;
+      universeQc = evaluateUniverseQc({ slug, projectDir: dir, sourceManifest: srcManifest });
+      console.log(`🌌 Universe QC 10.0: ${universeQc.checksPassed} ${universeQc.passed ? "PASS" : "FAIL"}`);
+    }
     const retentionReport =
       readJsonIfExists(retentionQcPath) ||
       evaluateRetentionQc({
@@ -660,6 +868,8 @@ export function runFactoryPipeline(flags) {
       retentionPassed: retentionReport?.passed ?? false,
       retentionEstimatedScore: retentionReport?.estimatedMetrics?.estimatedOverallRetentionScore ?? null,
       retentionMetricsIsEstimate: true,
+      universePassed: universeQc ? universeQc.passed : null,
+      universeChecksPassed: universeQc ? universeQc.checksPassed : null,
       realPlatformMetrics: retentionReport?.realPlatformMetrics ?? null,
       hookStrategy: retentionReport?.hookStrategy ?? null,
       zoomOnlySuspected: qcVideo?.visual?.zoomOnlySuspected ?? null,

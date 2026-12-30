@@ -1,0 +1,31 @@
+{
+  "id": "obj_animal_daa73360",
+  "name": "ANIMAL · val-v10-fantasia",
+  "category": "animal",
+  "description": "ANIMAL · val-v10-fantasia: La puerta de Ciudad Perdida Aventura fantástica con explorador, criatura guardiana, puerta monumental y reliquia",
+  "materialType": "organic_fur",
+  "materials": {
+    "primary": "#D97706",
+    "accent": "#FEF08A",
+    "roughness": 0.65,
+    "metalness": 0.15
+  },
+  "scale": 0.95,
+  "position": [
+    1.65,
+    0,
+    -1.75
+  ],
+  "behavior": "breathe",
+  "collisionAabb": {
+    "minX": 1.223,
+    "maxX": 2.077,
+    "minY": 0,
+    "maxY": 0.798,
+    "minZ": -2.035,
+    "maxZ": -1.465
+  },
+  "identityHash": "daa7336038179d9634570537",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

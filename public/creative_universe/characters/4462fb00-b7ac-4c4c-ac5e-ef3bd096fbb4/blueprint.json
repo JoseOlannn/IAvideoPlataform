@@ -1,0 +1,116 @@
+{
+  "id": "historical_livia_678",
+  "displayName": "Livia de la Guardia",
+  "species": "historical",
+  "role": "maestro herrero",
+  "era": "medieval_castle",
+  "genre": "historia",
+  "gender": "male",
+  "narrativeAge": 55,
+  "personality": "curioso e impulsivo",
+  "backstory": "Livia de la Guardia, maestro herrero (historical) originario del universo 'La espada que cambió la fortaleza Historia medieval en una fortaleza con herrero y espada forjada'.",
+  "skinTone": "#C68642",
+  "hairColor": "#1E293B",
+  "hairStyle": "long",
+  "headwear": "none",
+  "facialHair": "none",
+  "bodyType": "muscular",
+  "facialStructure": {
+    "faceShape": "round",
+    "jawWidth": 1.173,
+    "eyeSpacing": 1.051,
+    "eyeShape": "round",
+    "eyeColor": "#78350F",
+    "noseBridge": 0.838,
+    "mouthCurve": -0.147,
+    "browArch": 0.913
+  },
+  "bodyProportions": {
+    "heightScale": 0.946,
+    "shoulderWidth": 1.108,
+    "torsoRatio": 1.126,
+    "limbRatio": 1.115,
+    "headScale": 0.974
+  },
+  "faceSignature": "historical:round:round:1.173:1.051",
+  "silhouetteTag": "historical_forged_brigandine_0.946_1.108",
+  "identityHash": "d87939679fed95550e0c25d3",
+  "garmentTop": "forged_brigandine",
+  "garmentBottom": "wool_hose",
+  "footwear": "leather_greaves",
+  "fabricTexture": "iron_and_linen",
+  "palette": {
+    "primary": "#1E293B",
+    "secondary": "#3F3F46",
+    "accent": "#F59E0B",
+    "trim": "#E2E8F0",
+    "leather": "#57534E"
+  },
+  "accessories": [
+    "utility_belt"
+  ],
+  "voiceId": "es-US-AlonsoNeural",
+  "expressions": [
+    "neutral",
+    "happy",
+    "angry",
+    "shocked",
+    "scared",
+    "sad",
+    "thinking",
+    "proud",
+    "curious"
+  ],
+  "rigSpec": {
+    "rigType": "biped_humanoid_rig",
+    "bones": [
+      "root",
+      "pelvis",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "shoulder_L",
+      "elbow_L",
+      "hand_L",
+      "shoulder_R",
+      "elbow_R",
+      "hand_R",
+      "hip_L",
+      "knee_L",
+      "foot_L",
+      "hip_R",
+      "knee_R",
+      "foot_R"
+    ],
+    "handSockets": [
+      "hand_L",
+      "hand_R"
+    ],
+    "ikChains": [
+      "arm_L",
+      "arm_R",
+      "leg_L",
+      "leg_R"
+    ]
+  },
+  "movementRepertoire": [
+    "idle",
+    "walk_slow",
+    "walk_fast",
+    "run",
+    "look_at_object",
+    "express_emotion",
+    "manipulate_object",
+    "open_door",
+    "climb_stairs",
+    "point_explain",
+    "converse",
+    "interact_character",
+    "sit",
+    "get_up"
+  ],
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1,
+  "createdFromIdea": "La espada que cambió la fortaleza Historia medieval en una fortaleza con herrero y espada forjada"
+}

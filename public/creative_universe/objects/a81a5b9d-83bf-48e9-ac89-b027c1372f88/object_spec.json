@@ -1,0 +1,31 @@
+{
+  "id": "obj_furniture_0a0ed180",
+  "name": "FURNITURE · val-v10-emocional",
+  "category": "furniture",
+  "description": "FURNITURE · val-v10-emocional: El último reloj de la cumbre Narrativa emocional con artesano mayor, montaña y reliquia antigua",
+  "materialType": "carved_oak",
+  "materials": {
+    "primary": "#78350F",
+    "accent": "#D97706",
+    "roughness": 0.65,
+    "metalness": 0.15
+  },
+  "scale": 1,
+  "position": [
+    -1.7,
+    0,
+    -1.55
+  ],
+  "behavior": "static",
+  "collisionAabb": {
+    "minX": -2.4,
+    "maxX": -1,
+    "minY": 0,
+    "maxY": 1,
+    "minZ": -2,
+    "maxZ": -1.1
+  },
+  "identityHash": "0a0ed180b9b9f419eea9fdbd",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

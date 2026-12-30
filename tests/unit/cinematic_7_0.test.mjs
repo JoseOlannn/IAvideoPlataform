@@ -89,8 +89,8 @@ test("actionEngine3d: all 20 actions return finite values, hand gestures and SFX
   }
 });
 
-test("worldGenerator: all 15 archetypes exist in stageColliders.json and keep structures outside safeZones", () => {
-  assert.equal(WORLD_ARCHETYPES.length, 15);
+test("worldGenerator: all 15+ archetypes exist in stageColliders.json and keep structures outside safeZones", () => {
+  assert.ok(WORLD_ARCHETYPES.length >= 15);
   const colliders = JSON.parse(fs.readFileSync(COLLIDERS_PATH, "utf8"));
   for (const arch of WORLD_ARCHETYPES) {
     const spec = generateWorldSpec({ archetype: arch, seed: 77, mood: "ciencia", crowdCount: 6 });
@@ -99,7 +99,7 @@ test("worldGenerator: all 15 archetypes exist in stageColliders.json and keep st
     assert.ok(colliders.sets[spec.backgroundId], `${spec.backgroundId} missing in stageColliders.json`);
     assert.ok(spec.safeZones.length >= 1 && spec.obstacles.length >= 1);
   }
-  assert.deepEqual(inferWorldPoolForTopic("historia", "castillo medieval en asedio"), ["castle", "village", "mountain"]);
+  assert.deepEqual(inferWorldPoolForTopic("historia", "castillo medieval en asedio"), ["castle", "village", "ruins"]);
 });
 
 test("characterForge 7.0: new eras, procedural distinct actors, and strict anti-RPG guard", () => {

@@ -1,0 +1,288 @@
+{
+  "version": "world-forge-10.0",
+  "archetype": "house",
+  "backgroundId": "stage3d_world_house",
+  "seed": 3438635414,
+  "mood": "comedia",
+  "timeOfDay": "indoor",
+  "sky": {
+    "top": "#38BDF8",
+    "mid": "#7DD3FC",
+    "horizon": "#FEF3C7",
+    "stars": false,
+    "clouds": true
+  },
+  "fog": {
+    "color": "#3B2F2F",
+    "near": 12,
+    "far": 28
+  },
+  "lighting": {
+    "hemiSky": "#FEF3C7",
+    "hemiGround": "#78350F",
+    "hemiIntensity": 0.9,
+    "keyColor": "#FFFBEB",
+    "keyIntensity": 2.05,
+    "keyPos": [
+      4,
+      7,
+      6
+    ],
+    "rimColor": "#FDBA74",
+    "rimIntensity": 0.55
+  },
+  "ground": {
+    "pattern": "wood",
+    "primary": "#8B5A2B",
+    "secondary": "#6F4518",
+    "accent": "#D4A373",
+    "roughness": 0.68
+  },
+  "palette": {
+    "primary": "#F5EBE0",
+    "secondary": "#D5BDAF",
+    "accent": "#EF4444",
+    "trim": "#78350F"
+  },
+  "atmosphere": "none",
+  "structures": [
+    {
+      "kind": "back_wall",
+      "pos": [
+        0,
+        2.8,
+        -3.8
+      ],
+      "size": [
+        12.5,
+        5.6,
+        0.4
+      ],
+      "color": "#F5EBE0",
+      "accent": "#D5BDAF"
+    },
+    {
+      "kind": "window_frame",
+      "pos": [
+        -2.4,
+        2.6,
+        -3.56
+      ],
+      "size": [
+        2.2,
+        1.8,
+        0.14
+      ],
+      "color": "#78350F",
+      "accent": "#38BDF8"
+    },
+    {
+      "kind": "shelf",
+      "pos": [
+        2.4,
+        2.1,
+        -3.52
+      ],
+      "size": [
+        2.2,
+        2.4,
+        0.42
+      ],
+      "color": "#78350F",
+      "accent": "#EF4444"
+    },
+    {
+      "kind": "counter",
+      "pos": [
+        0,
+        0.55,
+        -2.95
+      ],
+      "size": [
+        5.6,
+        1.1,
+        0.8
+      ],
+      "color": "#D5BDAF",
+      "accent": "#EF4444"
+    }
+  ],
+  "props": [],
+  "crowdCount": 0,
+  "childrenOffsetZ": 0.45,
+  "safeZones": [
+    {
+      "minX": -2.25,
+      "maxX": 2.25,
+      "minZ": -0.35,
+      "maxZ": 2
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "house_back_wall",
+      "minX": -7,
+      "maxX": 7,
+      "minY": 0,
+      "maxY": 6,
+      "minZ": -4.4,
+      "maxZ": -3.4,
+      "blocksSightline": true
+    },
+    {
+      "id": "kitchen_counter",
+      "minX": -3.2,
+      "maxX": 3.2,
+      "minY": 0,
+      "maxY": 1.15,
+      "minZ": -3.35,
+      "maxZ": -2.55,
+      "blocksSightline": false
+    }
+  ],
+  "worldName": "Residencia del Artesano",
+  "description": "Entorno 3D house generado proceduralmente para 'La máquina que desordenó la aldea Comedia con inventor y compañero animal probando una máquina loca en el pueblo ¿Por qué nadie dejó al inventor probar su máquina en la plaza? Con una sonrisa, activó el engranaje para preparar cien panes en diez segundos. Su compañero animal miró el botón rojo y lo presionó antes de tiempo. La máquina vibró, saltó y lanzó burbujas doradas por todo el pueblo. Al final, hasta los vecinos aplaudieron el desayuno más caótico del año.' con clima 'clear'.",
+  "era": "comedy_suburban",
+  "weather": "clear",
+  "activeZone": "entry",
+  "zones": {
+    "entry": {
+      "id": "entry",
+      "label": "Acceso principal",
+      "center": [
+        0,
+        0,
+        1.4
+      ],
+      "cameraOffset": [
+        0,
+        2.3,
+        7.6
+      ],
+      "lightingBias": "establishing"
+    },
+    "central_plaza": {
+      "id": "central_plaza",
+      "label": "Plaza central",
+      "center": [
+        0,
+        0,
+        0.2
+      ],
+      "cameraOffset": [
+        0.6,
+        2.1,
+        6.4
+      ],
+      "lightingBias": "neutral"
+    },
+    "sanctum_vista": {
+      "id": "sanctum_vista",
+      "label": "Vista del monumento",
+      "center": [
+        0,
+        0,
+        -1.6
+      ],
+      "cameraOffset": [
+        -1.2,
+        1.65,
+        5.8
+      ],
+      "lightingBias": "dramatic"
+    },
+    "elevated_overlook": {
+      "id": "elevated_overlook",
+      "label": "Mirador elevado",
+      "center": [
+        1.4,
+        0,
+        0.6
+      ],
+      "cameraOffset": [
+        -1.6,
+        3.8,
+        7.2
+      ],
+      "lightingBias": "wide"
+    }
+  },
+  "navPoints": [
+    {
+      "id": "nav_entry",
+      "pos": [
+        0,
+        0,
+        1.5
+      ]
+    },
+    {
+      "id": "nav_left",
+      "pos": [
+        -1.35,
+        0,
+        0.35
+      ]
+    },
+    {
+      "id": "nav_center",
+      "pos": [
+        0,
+        0,
+        0.15
+      ]
+    },
+    {
+      "id": "nav_right",
+      "pos": [
+        1.35,
+        0,
+        0.35
+      ]
+    }
+  ],
+  "cameraAnchors": [
+    {
+      "id": "cam_hero",
+      "pos": [
+        0,
+        2.35,
+        7.6
+      ],
+      "lookAt": [
+        0,
+        1.65,
+        -0.8
+      ]
+    },
+    {
+      "id": "cam_low_monument",
+      "pos": [
+        -0.8,
+        1.35,
+        6.8
+      ],
+      "lookAt": [
+        0,
+        2.1,
+        -2.5
+      ]
+    },
+    {
+      "id": "cam_overlook",
+      "pos": [
+        1.6,
+        3.9,
+        7.8
+      ],
+      "lookAt": [
+        0,
+        1.3,
+        -1.2
+      ]
+    }
+  ],
+  "architectureHash": "37402c8a3765503b586eb8f7",
+  "generationMethod": "procedural_3d_synthesis",
+  "versionNum": 1
+}

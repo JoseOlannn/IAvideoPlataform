@@ -1,0 +1,31 @@
+{
+  "id": "obj_monumental_door_3377808b",
+  "name": "MONUMENTAL DOOR · val-v10-fantasia",
+  "category": "monumental_door",
+  "description": "MONUMENTAL DOOR · val-v10-fantasia: La puerta de Ciudad Perdida Aventura fantástica con explorador, criatura guardiana, puerta monumental y reliquia",
+  "materialType": "carved_monolith",
+  "materials": {
+    "primary": "#57534E",
+    "accent": "#F59E0B",
+    "roughness": 0.65,
+    "metalness": 0.15
+  },
+  "scale": 1.25,
+  "position": [
+    0,
+    0,
+    -3.1
+  ],
+  "behavior": "swing_open",
+  "collisionAabb": {
+    "minX": -1.688,
+    "maxX": 1.688,
+    "minY": 0,
+    "maxY": 4.626,
+    "minZ": -3.625,
+    "maxZ": -2.575
+  },
+  "identityHash": "3377808b82c2e31dbeb9a0a5",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

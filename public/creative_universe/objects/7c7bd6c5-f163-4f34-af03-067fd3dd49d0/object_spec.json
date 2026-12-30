@@ -1,0 +1,31 @@
+{
+  "id": "obj_machine_7bdb0ebf",
+  "name": "MACHINE · val-v10-emocional",
+  "category": "machine",
+  "description": "MACHINE · val-v10-emocional: El último reloj de la cumbre Narrativa emocional con artesano mayor, montaña y reliquia antigua",
+  "materialType": "industrial_brass",
+  "materials": {
+    "primary": "#475569",
+    "accent": "#F97316",
+    "roughness": 0.65,
+    "metalness": 0.72
+  },
+  "scale": 1.1,
+  "position": [
+    1.65,
+    0,
+    -1.75
+  ],
+  "behavior": "pulse_energy",
+  "collisionAabb": {
+    "minX": 1.045,
+    "maxX": 2.255,
+    "minY": 0,
+    "maxY": 1.43,
+    "minZ": -2.355,
+    "maxZ": -1.145
+  },
+  "identityHash": "7bdb0ebf8c97f7c92472befa",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

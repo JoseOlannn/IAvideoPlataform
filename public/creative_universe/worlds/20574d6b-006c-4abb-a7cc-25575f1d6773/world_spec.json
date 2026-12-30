@@ -1,0 +1,323 @@
+{
+  "version": "world-forge-10.0",
+  "archetype": "temple",
+  "backgroundId": "stage3d_world_temple",
+  "seed": 2705776953,
+  "mood": "fantasia",
+  "timeOfDay": "golden",
+  "sky": {
+    "top": "#0284C7",
+    "mid": "#7DD3FC",
+    "horizon": "#FEF08A",
+    "stars": false,
+    "clouds": true
+  },
+  "fog": {
+    "color": "#FEF3C7",
+    "near": 15,
+    "far": 38
+  },
+  "lighting": {
+    "hemiSky": "#FEF3C7",
+    "hemiGround": "#92400E",
+    "hemiIntensity": 0.82,
+    "keyColor": "#FFFBEB",
+    "keyIntensity": 2.05,
+    "keyPos": [
+      6,
+      10,
+      5
+    ],
+    "rimColor": "#FACC15",
+    "rimIntensity": 0.6
+  },
+  "ground": {
+    "pattern": "marble",
+    "primary": "#E5DEC9",
+    "secondary": "#C8BBA0",
+    "accent": "#D97706",
+    "roughness": 0.45
+  },
+  "palette": {
+    "primary": "#F5F0E1",
+    "secondary": "#D6C6A8",
+    "accent": "#D97706",
+    "trim": "#1D4ED8"
+  },
+  "atmosphere": "dust",
+  "structures": [
+    {
+      "kind": "temple_base",
+      "pos": [
+        0,
+        0.5,
+        -5
+      ],
+      "size": [
+        9.2,
+        1,
+        3.2
+      ],
+      "color": "#D6C6A8",
+      "accent": "#D97706"
+    },
+    {
+      "kind": "column",
+      "pos": [
+        -3.6,
+        2.8,
+        -4.2
+      ],
+      "size": [
+        0.55,
+        4.4,
+        0.55
+      ],
+      "color": "#F5F0E1",
+      "accent": "#D97706"
+    },
+    {
+      "kind": "column",
+      "pos": [
+        -1.8,
+        2.8,
+        -4.2
+      ],
+      "size": [
+        0.55,
+        4.4,
+        0.55
+      ],
+      "color": "#F5F0E1",
+      "accent": "#D97706"
+    },
+    {
+      "kind": "column",
+      "pos": [
+        0,
+        2.8,
+        -4.2
+      ],
+      "size": [
+        0.55,
+        4.4,
+        0.55
+      ],
+      "color": "#F5F0E1",
+      "accent": "#D97706"
+    },
+    {
+      "kind": "column",
+      "pos": [
+        1.8,
+        2.8,
+        -4.2
+      ],
+      "size": [
+        0.55,
+        4.4,
+        0.55
+      ],
+      "color": "#F5F0E1",
+      "accent": "#D97706"
+    },
+    {
+      "kind": "column",
+      "pos": [
+        3.6,
+        2.8,
+        -4.2
+      ],
+      "size": [
+        0.55,
+        4.4,
+        0.55
+      ],
+      "color": "#F5F0E1",
+      "accent": "#D97706"
+    },
+    {
+      "kind": "pediment",
+      "pos": [
+        0,
+        5.4,
+        -4.4
+      ],
+      "size": [
+        8.8,
+        1.4,
+        2.2
+      ],
+      "color": "#D6C6A8",
+      "accent": "#D97706"
+    }
+  ],
+  "props": [],
+  "crowdCount": 0,
+  "childrenOffsetZ": 0.45,
+  "safeZones": [
+    {
+      "minX": -2.25,
+      "maxX": 2.25,
+      "minZ": -0.35,
+      "maxZ": 2
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "temple_sanctuary",
+      "minX": -7.8,
+      "maxX": 7.8,
+      "minY": 0,
+      "maxY": 7.2,
+      "minZ": -7,
+      "maxZ": -3.4,
+      "blocksSightline": true
+    }
+  ],
+  "worldName": "Santuario Solar",
+  "description": "Entorno 3D temple generado proceduralmente para 'La puerta de Ciudad Perdida Aventura fantástica con explorador, criatura guardiana, puerta monumental y reliquia (temple)' con clima 'dust'.",
+  "era": "fantasy",
+  "weather": "dust",
+  "activeZone": "entry",
+  "zones": {
+    "entry": {
+      "id": "entry",
+      "label": "Acceso principal",
+      "center": [
+        0,
+        0,
+        1.4
+      ],
+      "cameraOffset": [
+        0,
+        2.3,
+        7.6
+      ],
+      "lightingBias": "establishing"
+    },
+    "central_plaza": {
+      "id": "central_plaza",
+      "label": "Plaza central",
+      "center": [
+        0,
+        0,
+        0.2
+      ],
+      "cameraOffset": [
+        0.6,
+        2.1,
+        6.4
+      ],
+      "lightingBias": "neutral"
+    },
+    "sanctum_vista": {
+      "id": "sanctum_vista",
+      "label": "Vista del monumento",
+      "center": [
+        0,
+        0,
+        -1.6
+      ],
+      "cameraOffset": [
+        -1.2,
+        1.65,
+        5.8
+      ],
+      "lightingBias": "dramatic"
+    },
+    "elevated_overlook": {
+      "id": "elevated_overlook",
+      "label": "Mirador elevado",
+      "center": [
+        1.4,
+        0,
+        0.6
+      ],
+      "cameraOffset": [
+        -1.6,
+        3.8,
+        7.2
+      ],
+      "lightingBias": "wide"
+    }
+  },
+  "navPoints": [
+    {
+      "id": "nav_entry",
+      "pos": [
+        0,
+        0,
+        1.5
+      ]
+    },
+    {
+      "id": "nav_left",
+      "pos": [
+        -1.35,
+        0,
+        0.35
+      ]
+    },
+    {
+      "id": "nav_center",
+      "pos": [
+        0,
+        0,
+        0.15
+      ]
+    },
+    {
+      "id": "nav_right",
+      "pos": [
+        1.35,
+        0,
+        0.35
+      ]
+    }
+  ],
+  "cameraAnchors": [
+    {
+      "id": "cam_hero",
+      "pos": [
+        0,
+        2.35,
+        7.6
+      ],
+      "lookAt": [
+        0,
+        1.65,
+        -0.8
+      ]
+    },
+    {
+      "id": "cam_low_monument",
+      "pos": [
+        -0.8,
+        1.35,
+        6.8
+      ],
+      "lookAt": [
+        0,
+        2.1,
+        -2.5
+      ]
+    },
+    {
+      "id": "cam_overlook",
+      "pos": [
+        1.6,
+        3.9,
+        7.8
+      ],
+      "lookAt": [
+        0,
+        1.3,
+        -1.2
+      ]
+    }
+  ],
+  "architectureHash": "62e2f71f6c929b9e7d56c8eb",
+  "generationMethod": "procedural_3d_synthesis",
+  "versionNum": 1
+}

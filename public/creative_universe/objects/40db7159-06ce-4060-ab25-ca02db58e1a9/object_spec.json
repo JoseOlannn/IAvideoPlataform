@@ -1,0 +1,31 @@
+{
+  "id": "obj_fantasy_creature_3e5c3408",
+  "name": "FANTASY CREATURE · val-v10-fantasia",
+  "category": "fantasy_creature",
+  "description": "FANTASY CREATURE · val-v10-fantasia: La puerta de Ciudad Perdida Aventura fantástica con explorador, criatura guardiana, puerta monumental y reliquia",
+  "materialType": "iridescent_scales",
+  "materials": {
+    "primary": "#0F766E",
+    "accent": "#FACC15",
+    "roughness": 0.65,
+    "metalness": 0.15
+  },
+  "scale": 1.1,
+  "position": [
+    -1.7,
+    0,
+    -1.55
+  ],
+  "behavior": "hover",
+  "collisionAabb": {
+    "minX": -2.305,
+    "maxX": -1.095,
+    "minY": 0,
+    "maxY": 1.21,
+    "minZ": -2.155,
+    "maxZ": -0.945
+  },
+  "identityHash": "3e5c340871bfb92d199ff4f3",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

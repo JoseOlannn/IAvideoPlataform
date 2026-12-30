@@ -1,0 +1,55 @@
+{
+  "id": "char_ingeniero_mexica_itzcoatl",
+  "displayName": "Ingeniero Mexica Itzcoatl",
+  "role": "ingeniero hidráulico mexica",
+  "type": "character",
+  "name": "Ingeniero Mexica Itzcoatl",
+  "tags": [
+    "mexica",
+    "tenochtitlan",
+    "mesoamerica",
+    "ingeniero",
+    "historia"
+  ],
+  "era": "historical_egypt",
+  "style": "cinematic",
+  "gender": "male",
+  "ageStage": "adult",
+  "bodyType": "muscular",
+  "skinTone": "#B87A4B",
+  "hairColor": "#1A120D",
+  "hairStyle": "headband",
+  "headwear": "linen_headband",
+  "facialHair": "none",
+  "garmentTop": "pleated_tunic",
+  "garmentBottom": "shendyt",
+  "collarType": "usekh_collar",
+  "footwear": "sandals",
+  "fabricTexture": "linen",
+  "accessories": [
+    "usekh_collar"
+  ],
+  "defaultProp": "none",
+  "palette": {
+    "primary": "#E7D3B3",
+    "secondary": "#0E7490",
+    "accent": "#F4A261",
+    "trim": "#FACC15",
+    "leather": "#78350F",
+    "bg60": "#1B4965",
+    "mid30": "#C8A97E",
+    "accent10": "#F4A261"
+  },
+  "createdFromTopic": "Cómo construyeron Tenochtitlán sobre un lago sin que se hundiera",
+  "colliders": [
+    {
+      "id": "char_ingeniero_mexica_itzcoatl_body",
+      "minX": -0.35,
+      "maxX": 0.35,
+      "minY": 0,
+      "maxY": 1.85,
+      "minZ": -0.35,
+      "maxZ": 0.35
+    }
+  ]
+}

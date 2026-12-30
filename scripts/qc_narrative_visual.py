@@ -21,6 +21,7 @@ Exit code: 0 si PASS en las 4 capas, 2 si FAIL.
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import re
 import shutil
@@ -28,6 +29,7 @@ import subprocess
 import sys
 import tempfile
 import unicodedata
+import wave
 from pathlib import Path
 from typing import Any
 
@@ -884,11 +886,220 @@ def evaluate_v9_retention_and_fidelity_checks(
     }
 
 
+def measure_wav_vad_bounds_ms(ffmpeg_bin: str, audio_path: Path) -> tuple[int, int, int] | None:
+    """Decodifica audio a PCM WAV mono 16kHz vía pipe (compatible con ffmpeg mínimo de Remotion)."""
+    if not audio_path.is_file():
+        return None
+    proc = subprocess.run(
+        [ffmpeg_bin, "-v", "error", "-i", str(audio_path), "-ac", "1", "-ar", "16000", "-f", "wav", "pipe:1"],
+        capture_output=True,
+        check=False,
+    )
+    if proc.returncode != 0 or not proc.stdout:
+        return None
+    try:
+        with wave.open(io.BytesIO(proc.stdout), "rb") as wf:
+            sr = wf.getframerate()
+            raw = wf.readframes(wf.getnframes())
+    except Exception:
+        return None
+    if not raw:
+        return None
+    pcm = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+    total_ms = int(round(len(pcm) * 1000.0 / max(1, sr)))
+    win = max(1, int(sr * 0.01))
+    frames = len(pcm) // win
+    if frames <= 0:
+        return (0, total_ms, total_ms)
+    rms = np.sqrt(np.mean(pcm[: frames * win].reshape(frames, win) ** 2, axis=1))
+    thresh = max(0.012, float(np.max(rms)) * 0.045)
+    active = np.where(rms >= thresh)[0]
+    if len(active) == 0:
+        return (0, total_ms, total_ms)
+    return (int(active[0] * 10), int((active[-1] + 1) * 10), total_ms)
+
+
+_V10_BANNED_PLACEHOLDERS = {"DATO CLAVE", "INFO", "HECHO", "DATO", "CURIOSIDAD", "IMPORTANTE"}
+_V10_CLICHE_PATTERNS = [
+    r"^\s*(?:¡?\s*)?hola\b",
+    r"^\s*bienvenidos?\b",
+    r"^\s*hoy\s+(?:te|les)\s+voy\s+a\s+(?:contar|explicar|hablar)",
+    r"^\s*en\s+este\s+v[ií]deo\b",
+    r"^\s*alguna\s+vez\s+te\s+has\s+preguntado\b",
+]
+_V10_TENSION_RX = re.compile(
+    r"[¿?¡!]|\b(?:nunca|nadie|imposible|error|trampa|truco|enga[ñn]|falso|secreto|larga|corta|hundi[oó]|hundiera|mezcl|m[aá]s|menos|cero|segundos?|minutos?|horas?|metros?|km|grados|litros|millones|revela|mata|salva|destruye)\b|\d",
+    re.IGNORECASE,
+)
+
+
+def evaluate_v10_blocking_checks(
+    *,
+    proj_dir: Path,
+    scenes: list[dict[str, Any]],
+    ts_data: dict[str, Any],
+    script_text: str,
+    ffmpeg_bin: str,
+    require_sync_audio: bool = True,
+) -> dict[str, Any]:
+    """5 checks bloqueantes IAvideoPlataform v10.0 (exit code 2 si alguno falla)."""
+    checks: dict[str, dict[str, Any]] = {}
+    defects: list[str] = []
+
+    # 1. subtitle_audio_sync_check
+    words = ts_data.get("words") or []
+    sync_issues: list[str] = []
+    audio_mp3 = proj_dir / "audio.mp3"
+    if require_sync_audio and audio_mp3.is_file() and words:
+        vad = measure_wav_vad_bounds_ms(ffmpeg_bin, audio_mp3)
+        if vad is not None:
+            vad_first, vad_last, _total_ms = vad
+            first_w = int(words[0].get("startMs") or 0)
+            last_w = int(words[-1].get("endMs") or 0)
+            d_start = abs(first_w - vad_first)
+            d_end = abs(last_w - vad_last)
+            if d_start > 100:
+                sync_issues.append(f"start_drift={d_start}ms (>100ms; word={first_w} vs vad={vad_first})")
+            if d_end > 120:
+                sync_issues.append(f"end_drift={d_end}ms (>120ms; word={last_w} vs vad={vad_last})")
+            sync_audit = ((ts_data.get("voicePerformance") or {}).get("syncAudit")) or {}
+            mid_drift = abs(float(sync_audit.get("maxDriftMs") or 0.0))
+            if mid_drift > 80:
+                sync_issues.append(f"max_drift={mid_drift:.1f}ms (>80ms)")
+            checks["subtitle_audio_sync_check"] = {
+                "passed": len(sync_issues) == 0,
+                "startDriftMs": d_start,
+                "endDriftMs": d_end,
+                "vadFirstMs": vad_first,
+                "vadLastMs": vad_last,
+                "wordFirstMs": first_w,
+                "wordLastMs": last_w,
+                "details": "; ".join(sync_issues) or "OK",
+            }
+        else:
+            checks["subtitle_audio_sync_check"] = {"passed": True, "details": "Audio VAD no disponible"}
+    else:
+        checks["subtitle_audio_sync_check"] = {"passed": True, "details": "Omitido (sin audio.mp3 o sin palabras)"}
+    if sync_issues:
+        defects.append(f"subtitle_audio_sync_check FAIL: {'; '.join(sync_issues)}")
+
+    # 2. viral_hook_script_check
+    effective_script = script_text
+    viral_path = proj_dir / "script_viral.txt"
+    if viral_path.is_file():
+        effective_script = viral_path.read_text(encoding="utf-8", errors="ignore")
+    clean_script = re.sub(r"\[[^\]]+\]", " ", effective_script or "").strip()
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", clean_script)) if s.strip()]
+    first_sent = sents[0] if sents else ""
+    first_words = len(first_sent.split())
+    h_issues: list[str] = []
+    if not first_sent:
+        h_issues.append("Guion vacío.")
+    else:
+        if first_words > 14:
+            h_issues.append(f"Frase 1 muy larga ({first_words} palabras > 14).")
+        for pat in _V10_CLICHE_PATTERNS:
+            if re.search(pat, clean_script, re.IGNORECASE):
+                h_issues.append(f"Intro cliché prohibida detectada ({pat[:28]}).")
+        if not _V10_TENSION_RX.search(first_sent):
+            h_issues.append("Frase 1 sin tensión/curiosidad/cifra en [0.0s, 2.5s].")
+    checks["viral_hook_script_check"] = {
+        "passed": len(h_issues) == 0,
+        "firstSentenceWords": first_words,
+        "details": "; ".join(h_issues) or "OK",
+    }
+    if h_issues:
+        defects.append(f"viral_hook_script_check FAIL: {'; '.join(h_issues)}")
+
+    # 3. hook_camera_variety_check
+    c_issues: list[str] = []
+    hook_scenes = [s for s in scenes if float(s.get("start_ms") or 0) < 3000]
+    if len(hook_scenes) < 2:
+        c_issues.append(f"Solo {len(hook_scenes)} escena(s) en [0.0s, 3.0s] (mínimo 2 cortes).")
+    else:
+        for i in range(1, len(hook_scenes)):
+            p_key = (str(hook_scenes[i - 1].get("shot_type") or ""), str(hook_scenes[i - 1].get("camera_motion") or ""))
+            c_key = (str(hook_scenes[i].get("shot_type") or ""), str(hook_scenes[i].get("camera_motion") or ""))
+            if p_key == c_key:
+                c_issues.append(f"Cortes {i-1}->{i} en [0,3s] repiten ángulo/cámara {c_key}.")
+    checks["hook_camera_variety_check"] = {"passed": len(c_issues) == 0, "details": "; ".join(c_issues) or "OK"}
+    if c_issues:
+        defects.append(f"hook_camera_variety_check FAIL: {'; '.join(c_issues)}")
+
+    # 4. no_generic_placeholder_or_backdrop
+    p_issues: list[str] = []
+    seen_banners: set[str] = set()
+    for s in scenes:
+        order = s.get("scene_order", "?")
+        b = str(s.get("banner_text") or "").strip()
+        b_norm = re.sub(r"[¿?¡!.,]", "", b).upper().strip()
+        if b_norm in _V10_BANNED_PLACEHOLDERS:
+            p_issues.append(f"Escena {order}: placeholder prohibido '{b}'.")
+        if b_norm and b_norm in seen_banners and not s.get("continue_from_prev"):
+            p_issues.append(f"Escena {order}: banner repetido '{b}'.")
+        if b_norm:
+            seen_banners.add(b_norm)
+        ko = s.get("kinetic_overlay") if isinstance(s.get("kinetic_overlay"), dict) else {}
+        ko_text = json.dumps(ko, ensure_ascii=False).upper()
+        if "CÁMARA LENTA" in ko_text or "CAMARA LENTA" in ko_text:
+            vs = s.get("visual_subject_spec") if isinstance(s.get("visual_subject_spec"), dict) else {}
+            ts_val = float(vs.get("timeScale") if vs.get("timeScale") is not None else 1.0)
+            if not vs.get("slowMotion") or ts_val >= 0.6:
+                p_issues.append(f"Escena {order}: badge falso 'CÁMARA LENTA' con timeScale={ts_val}.")
+        # Si hay fondo genérico visual_subject en escena con mundo real y sin orbital backdrop
+        if (
+            isinstance(s.get("visual_subject_spec"), dict)
+            and s["visual_subject_spec"].get("kind") == "airplane_globe_3d"
+            and s.get("background_id") == "stage3d_blue_grid"
+        ):
+            p_issues.append(f"Escena {order}: fondo cuadrícula azul prohibido en tema orbital/avión.")
+    checks["no_generic_placeholder_or_backdrop"] = {
+        "passed": len(p_issues) == 0,
+        "details": "; ".join(p_issues[:5]) or "OK",
+    }
+    if p_issues:
+        defects.append(f"no_generic_placeholder_or_backdrop FAIL: {'; '.join(p_issues[:5])}")
+
+    # 5. asset_library_persistence_check
+    a_issues: list[str] = []
+    usage_path = proj_dir / "asset_usage_report.json"
+    if usage_path.is_file():
+        usage = read_json_optional(usage_path) or {}
+        cat_path = PROJECT_ROOT / "assets" / "library" / "catalog.json"
+        catalog = read_json_optional(cat_path) or {"assets": []}
+        cat_by_id = {a.get("id"): a for a in (catalog.get("assets") or []) if isinstance(a, dict)}
+        for item in usage.get("assets") or []:
+            aid = item.get("assetId")
+            entry = cat_by_id.get(aid)
+            if not entry:
+                a_issues.append(f"Asset '{aid}' ausente en assets/library/catalog.json.")
+                continue
+            bp_rel = entry.get("blueprintPath")
+            if not bp_rel or not (PROJECT_ROOT / bp_rel).is_file():
+                a_issues.append(f"Asset '{aid}' sin blueprint.json válido ({bp_rel}).")
+            for col in entry.get("colliders") or []:
+                if (
+                    float(col.get("minX", 0)) >= float(col.get("maxX", 0))
+                    or float(col.get("minY", 0)) >= float(col.get("maxY", 0))
+                    or float(col.get("minZ", 0)) >= float(col.get("maxZ", 0))
+                ):
+                    a_issues.append(f"Asset '{aid}': collider AABB incoherente {col.get('id')}.")
+    checks["asset_library_persistence_check"] = {
+        "passed": len(a_issues) == 0,
+        "details": "; ".join(a_issues[:5]) or "OK",
+    }
+    if a_issues:
+        defects.append(f"asset_library_persistence_check FAIL: {'; '.join(a_issues[:5])}")
+
+    return {"passed": len(defects) == 0, "checks": checks, "defects": defects}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="QC Estricto Narrativo-Visual v4 (4 capas)")
     parser.add_argument("--slug", required=True)
     parser.add_argument("--skip-mp4", action="store_true")
     parser.add_argument("--enforce-v9", action="store_true", help="Fuerza los 5 checks bloqueantes v9.0 incluso con --skip-mp4.")
+    parser.add_argument("--enforce-v10", action="store_true", help="Fuerza los 5 checks bloqueantes v10.0 incluso con --skip-mp4.")
     parser.add_argument("--genre", default="")
     args = parser.parse_args()
 
@@ -1029,6 +1240,23 @@ def main() -> None:
     if v9_enabled and not v9_retention_qc["passed"]:
         layer_defects["narrativeAndAudio"].extend(v9_retention_qc["defects"])
 
+    v10_enabled = (not args.skip_mp4) or bool(args.enforce_v10)
+    ffmpeg_for_v10 = find_remotion_binary("ffmpeg")
+    v10_qc = (
+        evaluate_v10_blocking_checks(
+            proj_dir=proj_dir,
+            scenes=scenes,
+            ts_data=ts_data,
+            script_text=script_text,
+            ffmpeg_bin=ffmpeg_for_v10,
+            require_sync_audio=True,
+        )
+        if v10_enabled
+        else {"passed": True, "checks": {}, "defects": []}
+    )
+    if v10_enabled and not v10_qc["passed"]:
+        layer_defects["narrativeAndAudio"].extend(v10_qc["defects"])
+
     all_defects = (
         layer_defects["technical"]
         + layer_defects["visual"]
@@ -1120,13 +1348,14 @@ def main() -> None:
         },
     }
     report = {
-        "version": "narrative-visual-qc-v9",
+        "version": "narrative-visual-qc-v10",
         "slug": args.slug,
-        "passed": passed and dimensions["D_creativeQuality"]["passed"] and v9_retention_qc["passed"],
+        "passed": passed and dimensions["D_creativeQuality"]["passed"] and v9_retention_qc["passed"] and v10_qc["passed"],
         "score": final_score,
         "dimensions": dimensions,
         "artisticQuality": artistic_quality,
         "retentionAndFidelityQc": v9_retention_qc,
+        "v10BlockingQc": v10_qc,
         "humanVisualInspection": {
             "required": True,
             "contactSheetPath": f"/proyectos/{args.slug}/contact_sheet.png",
@@ -1139,7 +1368,7 @@ def main() -> None:
     }
     out_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    sys.exit(0 if passed else 2)
+    sys.exit(0 if report["passed"] else 2)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,31 @@
+{
+  "id": "obj_historical_artifact_9d9fcb38",
+  "name": "HISTORICAL ARTIFACT · val-v10-emocional",
+  "category": "historical_artifact",
+  "description": "HISTORICAL ARTIFACT · val-v10-emocional: El último reloj de la cumbre Narrativa emocional con artesano mayor, montaña y reliquia antigua",
+  "materialType": "bronze_jade",
+  "materials": {
+    "primary": "#92400E",
+    "accent": "#2DD4BF",
+    "roughness": 0.65,
+    "metalness": 0.15
+  },
+  "scale": 1,
+  "position": [
+    0,
+    0,
+    -2.95
+  ],
+  "behavior": "hover",
+  "collisionAabb": {
+    "minX": -0.38,
+    "maxX": 0.38,
+    "minY": 0,
+    "maxY": 0.96,
+    "minZ": -3.33,
+    "maxZ": -2.57
+  },
+  "identityHash": "9d9fcb38db5b040a1efcd616",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}
