@@ -1,0 +1,339 @@
+{
+  "version": "world-forge-10.0",
+  "archetype": "futuristic_world",
+  "backgroundId": "stage3d_world_futuristic_world",
+  "seed": 2268825613,
+  "mood": "educacion",
+  "timeOfDay": "dusk",
+  "sky": {
+    "top": "#020617",
+    "mid": "#1E1B4B",
+    "horizon": "#0284C7",
+    "stars": true,
+    "clouds": false
+  },
+  "fog": {
+    "color": "#0B1120",
+    "near": 13,
+    "far": 36
+  },
+  "lighting": {
+    "hemiSky": "#7DD3FC",
+    "hemiGround": "#1E1B4B",
+    "hemiIntensity": 0.75,
+    "keyColor": "#E0F2FE",
+    "keyIntensity": 1.85,
+    "keyPos": [
+      5,
+      10,
+      6
+    ],
+    "rimColor": "#A855F7",
+    "rimIntensity": 1
+  },
+  "ground": {
+    "pattern": "metal_grid",
+    "primary": "#0B1120",
+    "secondary": "#1E293B",
+    "accent": "#38BDF8",
+    "roughness": 0.28,
+    "metalness": 0.65
+  },
+  "palette": {
+    "primary": "#0F172A",
+    "secondary": "#312E81",
+    "accent": "#22D3EE",
+    "trim": "#A855F7"
+  },
+  "atmosphere": "holo_data",
+  "structures": [
+    {
+      "kind": "spire",
+      "pos": [
+        -6.300000000000001,
+        2.307320777140558,
+        -6.699999999999999
+      ],
+      "size": [
+        1.1,
+        4.614641554281116,
+        1.1
+      ],
+      "color": "#312E81",
+      "accent": "#A855F7"
+    },
+    {
+      "kind": "spire",
+      "pos": [
+        -4.2,
+        3.765099035319872,
+        -5.6
+      ],
+      "size": [
+        1.1,
+        7.530198070639744,
+        1.1
+      ],
+      "color": "#0F172A",
+      "accent": "#22D3EE"
+    },
+    {
+      "kind": "spire",
+      "pos": [
+        -2.1,
+        3.120294958679006,
+        -6.699999999999999
+      ],
+      "size": [
+        1.1,
+        6.240589917358012,
+        1.1
+      ],
+      "color": "#312E81",
+      "accent": "#A855F7"
+    },
+    {
+      "kind": "spire",
+      "pos": [
+        0,
+        4.6,
+        -5.6
+      ],
+      "size": [
+        1.1,
+        9.2,
+        1.1
+      ],
+      "color": "#0F172A",
+      "accent": "#22D3EE"
+    },
+    {
+      "kind": "spire",
+      "pos": [
+        2.1,
+        3.5146243200404568,
+        -6.699999999999999
+      ],
+      "size": [
+        1.1,
+        7.0292486400809135,
+        1.1
+      ],
+      "color": "#312E81",
+      "accent": "#A855F7"
+    },
+    {
+      "kind": "spire",
+      "pos": [
+        4.2,
+        2.4948444900102915,
+        -5.6
+      ],
+      "size": [
+        1.1,
+        4.989688980020583,
+        1.1
+      ],
+      "color": "#0F172A",
+      "accent": "#22D3EE"
+    },
+    {
+      "kind": "spire",
+      "pos": [
+        6.300000000000001,
+        3.973263528593816,
+        -6.699999999999999
+      ],
+      "size": [
+        1.1,
+        7.946527057187632,
+        1.1
+      ],
+      "color": "#312E81",
+      "accent": "#A855F7"
+    },
+    {
+      "kind": "energy_ring",
+      "pos": [
+        0,
+        3.4,
+        -4.8
+      ],
+      "size": [
+        3.6,
+        3.6,
+        0.28
+      ],
+      "color": "#22D3EE",
+      "accent": "#A855F7"
+    }
+  ],
+  "props": [],
+  "crowdCount": 0,
+  "childrenOffsetZ": 0.45,
+  "safeZones": [
+    {
+      "minX": -2.25,
+      "maxX": 2.25,
+      "minZ": -0.35,
+      "maxZ": 2
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "futuristic_spires",
+      "minX": -8.5,
+      "maxX": 8.5,
+      "minY": 0,
+      "maxY": 10.5,
+      "minZ": -7.5,
+      "maxZ": -3.5,
+      "blocksSightline": true
+    }
+  ],
+  "worldName": "Ciudadela Neón",
+  "description": "Entorno 3D futuristic_world generado proceduralmente para 'Cómo un sol artificial en un laboratorio alcanza cien millones de grados Cómo un sol artificial en un laboratorio alcanza cien millones de grados (futuristic_world)' con clima 'zero_g_dust'.",
+  "era": "space_cosmos",
+  "weather": "zero_g_dust",
+  "activeZone": "entry",
+  "zones": {
+    "entry": {
+      "id": "entry",
+      "label": "Acceso principal",
+      "center": [
+        0,
+        0,
+        1.4
+      ],
+      "cameraOffset": [
+        0,
+        2.3,
+        7.6
+      ],
+      "lightingBias": "establishing"
+    },
+    "central_plaza": {
+      "id": "central_plaza",
+      "label": "Plaza central",
+      "center": [
+        0,
+        0,
+        0.2
+      ],
+      "cameraOffset": [
+        0.6,
+        2.1,
+        6.4
+      ],
+      "lightingBias": "neutral"
+    },
+    "sanctum_vista": {
+      "id": "sanctum_vista",
+      "label": "Vista del monumento",
+      "center": [
+        0,
+        0,
+        -1.6
+      ],
+      "cameraOffset": [
+        -1.2,
+        1.65,
+        5.8
+      ],
+      "lightingBias": "dramatic"
+    },
+    "elevated_overlook": {
+      "id": "elevated_overlook",
+      "label": "Mirador elevado",
+      "center": [
+        1.4,
+        0,
+        0.6
+      ],
+      "cameraOffset": [
+        -1.6,
+        3.8,
+        7.2
+      ],
+      "lightingBias": "wide"
+    }
+  },
+  "navPoints": [
+    {
+      "id": "nav_entry",
+      "pos": [
+        0,
+        0,
+        1.5
+      ]
+    },
+    {
+      "id": "nav_left",
+      "pos": [
+        -1.35,
+        0,
+        0.35
+      ]
+    },
+    {
+      "id": "nav_center",
+      "pos": [
+        0,
+        0,
+        0.15
+      ]
+    },
+    {
+      "id": "nav_right",
+      "pos": [
+        1.35,
+        0,
+        0.35
+      ]
+    }
+  ],
+  "cameraAnchors": [
+    {
+      "id": "cam_hero",
+      "pos": [
+        0,
+        2.35,
+        7.6
+      ],
+      "lookAt": [
+        0,
+        1.65,
+        -0.8
+      ]
+    },
+    {
+      "id": "cam_low_monument",
+      "pos": [
+        -0.8,
+        1.35,
+        6.8
+      ],
+      "lookAt": [
+        0,
+        2.1,
+        -2.5
+      ]
+    },
+    {
+      "id": "cam_overlook",
+      "pos": [
+        1.6,
+        3.9,
+        7.8
+      ],
+      "lookAt": [
+        0,
+        1.3,
+        -1.2
+      ]
+    }
+  ],
+  "architectureHash": "fd764746477291bfb4950fd3",
+  "generationMethod": "procedural_3d_synthesis",
+  "versionNum": 1
+}

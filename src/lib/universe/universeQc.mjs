@@ -203,6 +203,30 @@ export function evaluateUniverseQc({
     );
   }
 
+  // 8. hand_object_3d_contact_check — valida proximidad espacial real en mundo 3D
+  const contactIssues = [];
+  for (const sc of scenes) {
+    for (const ch of sc.characters_json || []) {
+      const prop = String(ch.held_prop || "none");
+      if (prop !== "none") {
+        const sockOff = Number(ch.hand_socket_offset ?? 0);
+        if (sockOff > 0.12) {
+          contactIssues.push(`Escena ${sc.scene_order}: prop '${prop}' en '${ch.id}' con offset=${sockOff.toFixed(3)} (>0.12).`);
+        }
+      }
+      if (ch.species === "fantasy" && ch.body_plan === "quadruped" && /explorador|h[eé]roe|guardiana/i.test(String(ch.role || ""))) {
+        contactIssues.push(`Escena ${sc.scene_order}: héroe bípedo '${ch.name}' mal enrutado como quadruped.`);
+      }
+    }
+  }
+  record(
+    "hand_object_3d_contact_check",
+    contactIssues.length === 0,
+    contactIssues.length === 0
+      ? "Contacto físico mano-objeto (handSocket <= 0.12) y morfología de especies verificados en todas las escenas."
+      : contactIssues.slice(0, 4).join(" | ")
+  );
+
   const passedCount = Object.values(checks).filter((c) => c.passed).length;
   const totalCount = Object.keys(checks).length;
   const report = {

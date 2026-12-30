@@ -1,0 +1,117 @@
+{
+  "id": "human_luca_555",
+  "displayName": "Lucía del Laboratorio",
+  "species": "human",
+  "bodyPlan": "biped",
+  "role": "física de plasma",
+  "era": "space_cosmos",
+  "genre": "educacion",
+  "gender": "female",
+  "narrativeAge": 22,
+  "personality": "curioso e impulsivo",
+  "backstory": "Lucía del Laboratorio, física de plasma (human) originario del universo 'Cómo un sol artificial en un laboratorio alcanza cien millones de grados Cómo un sol artificial en un laboratorio alcanza cien millones de grados'.",
+  "skinTone": "#8D5524",
+  "hairColor": "#78350F",
+  "hairStyle": "bald_sides",
+  "headwear": "none",
+  "facialHair": "none",
+  "bodyType": "average",
+  "facialStructure": {
+    "faceShape": "round",
+    "jawWidth": 1.056,
+    "eyeSpacing": 0.889,
+    "eyeShape": "wide",
+    "eyeColor": "#3B82F6",
+    "noseBridge": 0.977,
+    "mouthCurve": -0.049,
+    "browArch": 1.191
+  },
+  "bodyProportions": {
+    "heightScale": 1.043,
+    "shoulderWidth": 1.016,
+    "torsoRatio": 1.087,
+    "limbRatio": 1.028,
+    "headScale": 1.061
+  },
+  "faceSignature": "human:round:wide:1.056:0.889",
+  "silhouetteTag": "human_lab_coat_1.043_1.016",
+  "identityHash": "aed9483628feea8d29c27716",
+  "garmentTop": "lab_coat",
+  "garmentBottom": "tailored_trousers",
+  "footwear": "hiking_boots",
+  "fabricTexture": "cotton_canvas",
+  "palette": {
+    "primary": "#0F766E",
+    "secondary": "#1E293B",
+    "accent": "#F97316",
+    "trim": "#FED7AA",
+    "leather": "#57534E"
+  },
+  "accessories": [
+    "utility_belt"
+  ],
+  "voiceId": "es-CL-CatalinaNeural",
+  "expressions": [
+    "neutral",
+    "happy",
+    "angry",
+    "shocked",
+    "scared",
+    "sad",
+    "thinking",
+    "proud",
+    "curious"
+  ],
+  "rigSpec": {
+    "rigType": "biped_humanoid_rig",
+    "bones": [
+      "root",
+      "pelvis",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "shoulder_L",
+      "elbow_L",
+      "hand_L",
+      "shoulder_R",
+      "elbow_R",
+      "hand_R",
+      "hip_L",
+      "knee_L",
+      "foot_L",
+      "hip_R",
+      "knee_R",
+      "foot_R"
+    ],
+    "handSockets": [
+      "hand_L",
+      "hand_R"
+    ],
+    "ikChains": [
+      "arm_L",
+      "arm_R",
+      "leg_L",
+      "leg_R"
+    ]
+  },
+  "movementRepertoire": [
+    "idle",
+    "walk_slow",
+    "walk_fast",
+    "run",
+    "look_at_object",
+    "express_emotion",
+    "manipulate_object",
+    "open_door",
+    "climb_stairs",
+    "point_explain",
+    "converse",
+    "interact_character",
+    "sit",
+    "get_up"
+  ],
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1,
+  "createdFromIdea": "Cómo un sol artificial en un laboratorio alcanza cien millones de grados Cómo un sol artificial en un laboratorio alcanza cien millones de grados"
+}

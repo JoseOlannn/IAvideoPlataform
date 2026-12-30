@@ -1,0 +1,31 @@
+{
+  "id": "obj_furniture_87f3a32b",
+  "name": "FURNITURE · val-master-fantasia-secuela",
+  "category": "furniture",
+  "description": "FURNITURE · val-master-fantasia-secuela: El mismo explorador regresa de noche bajo tormenta a la biblioteca flota El mismo explorador regresa de noche bajo tormenta a la biblioteca flotante para abrir la cámara secreta",
+  "materialType": "carved_oak",
+  "materials": {
+    "primary": "#78350F",
+    "accent": "#D97706",
+    "roughness": 0.65,
+    "metalness": 0.15
+  },
+  "scale": 1,
+  "position": [
+    -1.7,
+    0,
+    -1.55
+  ],
+  "behavior": "static",
+  "collisionAabb": {
+    "minX": -2.4,
+    "maxX": -1,
+    "minY": 0,
+    "maxY": 1,
+    "minZ": -2,
+    "maxZ": -1.1
+  },
+  "identityHash": "87f3a32b34c45f02150b59a5",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

@@ -1,0 +1,31 @@
+{
+  "id": "obj_futuristic_tech_f47908e2",
+  "name": "FUTURISTIC TECH · val-master-ciencia-fusion",
+  "category": "futuristic_tech",
+  "description": "FUTURISTIC TECH · val-master-ciencia-fusion: Cómo un sol artificial en un laboratorio alcanza cien millones de grados Cómo un sol artificial en un laboratorio alcanza cien millones de grados",
+  "materialType": "quantum_lattice",
+  "materials": {
+    "primary": "#0F172A",
+    "accent": "#A855F7",
+    "roughness": 0.65,
+    "metalness": 0.15
+  },
+  "scale": 1.05,
+  "position": [
+    -1.7,
+    0,
+    -1.55
+  ],
+  "behavior": "pulse_energy",
+  "collisionAabb": {
+    "minX": -2.173,
+    "maxX": -1.227,
+    "minY": 0,
+    "maxY": 1.156,
+    "minZ": -2.023,
+    "maxZ": -1.077
+  },
+  "identityHash": "f47908e2272d458e4621c6f1",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

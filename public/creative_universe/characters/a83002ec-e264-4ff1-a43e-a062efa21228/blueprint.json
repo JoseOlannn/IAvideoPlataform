@@ -1,0 +1,117 @@
+{
+  "id": "human_luca_689",
+  "displayName": "Lucía de la Costa",
+  "species": "human",
+  "bodyPlan": "biped",
+  "role": "oceanógrafa buzo",
+  "era": "noir_1940s",
+  "genre": "misterio",
+  "gender": "female",
+  "narrativeAge": 39,
+  "personality": "excéntrico pero brillante",
+  "backstory": "Lucía de la Costa, oceanógrafa buzo (human) originario del universo 'El faro abandonado que volvió a encender su luz sin nadie adentro El faro abandonado que volvió a encender su luz sin nadie adentro'.",
+  "skinTone": "#A96E38",
+  "hairColor": "#1E293B",
+  "hairStyle": "curly",
+  "headwear": "none",
+  "facialHair": "none",
+  "bodyType": "tall",
+  "facialStructure": {
+    "faceShape": "round",
+    "jawWidth": 0.921,
+    "eyeSpacing": 1.122,
+    "eyeShape": "narrow",
+    "eyeColor": "#78350F",
+    "noseBridge": 0.926,
+    "mouthCurve": -0.025,
+    "browArch": 1.109
+  },
+  "bodyProportions": {
+    "heightScale": 1.104,
+    "shoulderWidth": 0.939,
+    "torsoRatio": 0.908,
+    "limbRatio": 1.079,
+    "headScale": 0.962
+  },
+  "faceSignature": "human:round:narrow:0.921:1.122",
+  "silhouetteTag": "human_ocean_dive_suit_1.104_0.939",
+  "identityHash": "c1ca522453584ae0b89c77c5",
+  "garmentTop": "ocean_dive_suit",
+  "garmentBottom": "tailored_trousers",
+  "footwear": "mag_lock_boots",
+  "fabricTexture": "neoprene_alloy",
+  "palette": {
+    "primary": "#1E40AF",
+    "secondary": "#334155",
+    "accent": "#F59E0B",
+    "trim": "#FDE68A",
+    "leather": "#78350F"
+  },
+  "accessories": [
+    "utility_belt"
+  ],
+  "voiceId": "es-AR-ElenaNeural",
+  "expressions": [
+    "neutral",
+    "happy",
+    "angry",
+    "shocked",
+    "scared",
+    "sad",
+    "thinking",
+    "proud",
+    "curious"
+  ],
+  "rigSpec": {
+    "rigType": "biped_humanoid_rig",
+    "bones": [
+      "root",
+      "pelvis",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "shoulder_L",
+      "elbow_L",
+      "hand_L",
+      "shoulder_R",
+      "elbow_R",
+      "hand_R",
+      "hip_L",
+      "knee_L",
+      "foot_L",
+      "hip_R",
+      "knee_R",
+      "foot_R"
+    ],
+    "handSockets": [
+      "hand_L",
+      "hand_R"
+    ],
+    "ikChains": [
+      "arm_L",
+      "arm_R",
+      "leg_L",
+      "leg_R"
+    ]
+  },
+  "movementRepertoire": [
+    "idle",
+    "walk_slow",
+    "walk_fast",
+    "run",
+    "look_at_object",
+    "express_emotion",
+    "manipulate_object",
+    "open_door",
+    "climb_stairs",
+    "point_explain",
+    "converse",
+    "interact_character",
+    "sit",
+    "get_up"
+  ],
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1,
+  "createdFromIdea": "El faro abandonado que volvió a encender su luz sin nadie adentro El faro abandonado que volvió a encender su luz sin nadie adentro"
+}

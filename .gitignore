@@ -22,6 +22,12 @@ public/proyectos/*
 # Videos de referencia locales (no subir al repo)
 ejemplo/
 
+# Kits de terceros descargados localmente
+assets/kits/
+taller-3d.zip
+**/previa.mp4
+.agents/skills/motion-3d/.venv/
+
 # Python
 __pycache__/
 .venv/

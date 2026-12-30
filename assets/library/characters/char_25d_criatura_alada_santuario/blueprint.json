@@ -1,0 +1,25 @@
+{
+  "id": "char_25d_criatura_alada_santuario",
+  "type": "character",
+  "lane": "illustrated_25d",
+  "species": "creature",
+  "archetype": "winged_mystic_creature",
+  "name": "Espíritu alado del santuario",
+  "tags": [
+    "criatura alada",
+    "fantasia",
+    "ciudad perdida",
+    "turquesa"
+  ],
+  "era": "mythic_ancient",
+  "style": "illustrated_25d",
+  "accessories": [
+    "luminous_wings"
+  ],
+  "palette": {
+    "bg60": "#0F2938",
+    "mid30": "#155E75",
+    "accent10": "#5EEAD4"
+  },
+  "colliders": []
+}

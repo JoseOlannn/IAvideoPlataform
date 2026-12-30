@@ -7,6 +7,14 @@ import {
   ThumbnailCover,
   type ThumbnailCoverProps,
 } from "./components/ThumbnailCover";
+import { ProgressiveStageStill } from "./three/ProgressiveScene3D";
+import { planProgressiveTransformation } from "../lib/progressive/progressiveDirector.mjs";
+import type { ProgressiveTransformationSpec } from "../types/video";
+
+const DEFAULT_PROGRESSIVE_STILL_SPEC = planProgressiveTransformation({
+  archetype: "harbor_fishing_boat",
+  mode: "PROGRESSIVE_TRANSFORMATION",
+}).stageSpecs[0] as ProgressiveTransformationSpec;
 
 const DEFAULT_THUMBNAIL_PROPS: ThumbnailCoverProps = {
   variant: {
@@ -100,6 +108,18 @@ export const RemotionRoot: React.FC = () => {
         defaultProps={{
           ...DEFAULT_THUMBNAIL_PROPS,
           variant: { ...DEFAULT_THUMBNAIL_PROPS.variant, format: "1080x1080", textY: 28 },
+        }}
+      />
+
+      {/* Progressive Visual Transformation Engine — Stage Stills (0..6) */}
+      <Still
+        id="ProgressiveStageStill"
+        component={ProgressiveStageStill}
+        width={1080}
+        height={1920}
+        defaultProps={{
+          spec: DEFAULT_PROGRESSIVE_STILL_SPEC,
+          canonicalFrame: 45,
         }}
       />
     </>

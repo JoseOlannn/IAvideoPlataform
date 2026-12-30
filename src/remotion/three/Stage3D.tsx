@@ -6,6 +6,7 @@ import { useVideoConfig } from "remotion";
 import type {
   BackgroundId,
   CameraMotion,
+  CinematicProfileSpec,
   InteractiveProp3DSpec,
   LightingMood,
   RenderMode,
@@ -30,6 +31,7 @@ import {
   type UniversalPropBlueprint,
   type UniversalWorldBlueprint,
 } from "../UniversalBlueprint3D";
+import { resolveCinematicProfile } from "../../lib/cinematic/cinematicProfileResolver.mjs";
 
 type Stage3DProps = {
   backgroundId: BackgroundId;
@@ -60,6 +62,7 @@ type Stage3DProps = {
   universeObjects3d?: UniverseObjectSpec[];
   universalWorldBlueprint?: UniversalWorldBlueprint | null;
   universalPropBlueprints?: UniversalPropBlueprint[];
+  cinematicProfile?: CinematicProfileSpec | null;
 };
 
 const ContactShadowDisc3D: React.FC<{ x: number; z: number; scale?: number }> = ({
@@ -218,6 +221,24 @@ const CameraRig3D: React.FC<{
   let fov = 48;
 
   switch (shotType) {
+    case "extreme_wide":
+      cx = targetX * 0.15;
+      cy = 3.85;
+      cz = 11.4;
+      lx = 0;
+      ly = 1.95;
+      lz = -2.2;
+      fov = 54;
+      break;
+    case "dutch_angle":
+      cx = targetX * 0.42 + 0.65;
+      cy = 2.08;
+      cz = 6.2;
+      lx = targetX * 0.48 + 0.12;
+      ly = 1.72;
+      lz = targetZ * 0.4;
+      fov = 46;
+      break;
     case "establishing":
       cx = 1.25;
       cy = 3.25;
@@ -449,6 +470,9 @@ const CameraRig3D: React.FC<{
     camera.updateProjectionMatrix();
   }
   camera.lookAt(lx, ly, lz);
+  if (shotType === "dutch_angle") {
+    camera.rotateZ((targetX >= 0 ? 1 : -1) * 0.145);
+  }
   return null;
 };
 
@@ -481,8 +505,21 @@ export const Stage3D: React.FC<Stage3DProps> = ({
   universeObjects3d = [],
   universalWorldBlueprint = null,
   universalPropBlueprints = [],
+  cinematicProfile = null,
 }) => {
   const { width, height, fps } = useVideoConfig();
+  const resolvedCinematic = React.useMemo<CinematicProfileSpec>(
+    () =>
+      cinematicProfile ||
+      (resolveCinematicProfile({
+        genre,
+        lighting,
+        renderMode,
+        backgroundId,
+        worldSpec,
+      }) as CinematicProfileSpec),
+    [cinematicProfile, genre, lighting, renderMode, backgroundId, worldSpec]
+  );
   const hasExplicitSpeaker = characters.some((c) => c.speaking === true);
   const sceneEndMs = sceneStartMs + (sceneDurationFrames / Math.max(1, fps)) * 1000;
   const localTimeSec = sceneFrame / Math.max(1, fps);
@@ -566,6 +603,7 @@ export const Stage3D: React.FC<Stage3DProps> = ({
         renderMode={renderMode}
         sceneFrame={sceneFrame}
         backgroundId={backgroundId}
+        cinematicProfile={resolvedCinematic}
       />
       <MoodLightingRig3D
         lighting={lighting}
@@ -595,6 +633,7 @@ export const Stage3D: React.FC<Stage3DProps> = ({
           propBlueprints={universalPropBlueprints}
           sceneFrame={sceneFrame}
           sceneDurationFrames={sceneDurationFrames}
+          cinematicProfile={resolvedCinematic}
         >
           {universeObjects3d && universeObjects3d.length > 0 ? (
             <UniverseObjects3D
@@ -621,7 +660,7 @@ export const Stage3D: React.FC<Stage3DProps> = ({
               ch.species === "alien" ||
               ch.species === "animal" ||
               ch.species === "creature" ||
-              ch.species === "fantasy";
+              (ch.species === "fantasy" && ch.body_plan === "quadruped");
             return (
               <React.Fragment key={`${ch.id}-${idx}`}>
                 <ContactShadowDisc3D x={shadowX} z={shadowZ} scale={ch.scale ?? 1} />
@@ -701,7 +740,7 @@ export const Stage3D: React.FC<Stage3DProps> = ({
               ch.species === "alien" ||
               ch.species === "animal" ||
               ch.species === "creature" ||
-              ch.species === "fantasy";
+              (ch.species === "fantasy" && ch.body_plan === "quadruped");
             return (
               <React.Fragment key={`${ch.id}-${idx}`}>
                 <ContactShadowDisc3D x={shadowX} z={shadowZ} scale={ch.scale ?? 1} />

@@ -1,0 +1,39 @@
+{
+  "id": "world_25d_taller_relojero_cumbre",
+  "type": "world",
+  "lane": "illustrated_25d",
+  "theme": "watchmaker_workshop",
+  "altTheme": "mountain_sunset_summit",
+  "name": "Taller de relojería y cumbre al atardecer",
+  "tags": [
+    "relojero",
+    "taller",
+    "montana",
+    "atardecer",
+    "bronce",
+    "emocional"
+  ],
+  "era": "timeless_craft",
+  "style": "illustrated_25d",
+  "hasSeat": true,
+  "lightingMood": "warm_sunset",
+  "palette": {
+    "bg60": "#2D1E3E",
+    "mid30": "#4A2E22",
+    "accent10": "#F59E0B",
+    "skyTop": "#1F1638",
+    "skyHorizon": "#F97316",
+    "fog": "#6D3B47"
+  },
+  "colliders": [
+    {
+      "id": "workbench",
+      "minX": -1.4,
+      "maxX": 1.4,
+      "minY": 0,
+      "maxY": 0.9,
+      "minZ": -0.6,
+      "maxZ": 0.6
+    }
+  ]
+}

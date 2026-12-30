@@ -3,6 +3,8 @@ import * as THREE from "three";
 import type { WorldSpec } from "../../types/video";
 import { generateWorldSpec } from "../../lib/world/worldGenerator.mjs";
 import { InstancedCrowd3D, SkyDome3D, useTex } from "./shared";
+import { getUniversalPbrMaps } from "../cinematic/pbrMaterialLibrary";
+import { CinematicWater3D } from "../cinematic/CinematicShaders";
 
 function paintGroundPattern(
   ctx: CanvasRenderingContext2D,
@@ -21,25 +23,47 @@ function paintGroundPattern(
       ctx.strokeRect(0, y, w, 24);
     }
   } else if (g.pattern === "tile" || g.pattern === "marble") {
-    for (let y = 0; y < h; y += 32) {
-      for (let x = 0; x < w; x += 32) {
-        ctx.fillStyle = ((x + y) / 32) % 2 === 0 ? g.primary : g.secondary;
-        ctx.fillRect(x + 1, y + 1, 30, 30);
+    // Losas pulidas multitono con vetas sutiles (sin tablero de ajedrez duro)
+    ctx.fillStyle = g.primary;
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 64) {
+      for (let x = 0; x < w; x += 64) {
+        const shade = ((x * 3 + y * 5) % 192) / 192;
+        ctx.fillStyle = shade > 0.5 ? g.primary : g.secondary;
+        ctx.globalAlpha = 0.25 + shade * 0.2;
+        ctx.fillRect(x + 2, y + 2, 60, 60);
       }
     }
-  } else if (g.pattern === "metal_grid") {
-    ctx.strokeStyle = g.accent;
-    ctx.globalAlpha = 0.34;
+    ctx.globalAlpha = 0.14;
+    ctx.strokeStyle = "#0F172A";
     ctx.lineWidth = 2;
-    for (let i = 0; i <= w; i += 32) {
-      ctx.beginPath();
-      ctx.moveTo(i, 0);
-      ctx.lineTo(i, h);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(0, i);
-      ctx.lineTo(w, i);
-      ctx.stroke();
+    for (let i = 0; i <= w; i += 64) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.08;
+    for (let i = 0; i < 160; i += 1) {
+      ctx.fillStyle = i % 2 === 0 ? "#FFFFFF" : "#0F172A";
+      ctx.fillRect((i * 47) % w, (i * 89) % h, 18, 2);
+    }
+    ctx.globalAlpha = 1;
+  } else if (g.pattern === "metal_grid") {
+    ctx.fillStyle = g.primary;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = g.accent;
+    ctx.globalAlpha = 0.2;
+    ctx.lineWidth = 2;
+    for (let i = 0; i <= w; i += 64) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+    }
+    ctx.fillStyle = g.accent;
+    ctx.globalAlpha = 0.28;
+    for (let y = 12; y < h; y += 64) {
+      for (let x = 12; x < w; x += 64) {
+        ctx.fillRect(x, y, 4, 4);
+        ctx.fillRect(x + 40, y + 40, 4, 4);
+      }
     }
     ctx.globalAlpha = 1;
   } else if (g.pattern === "asphalt") {
@@ -53,13 +77,25 @@ function paintGroundPattern(
     ctx.fillRect(w * 0.48, 12, 8, 56);
     ctx.fillRect(w * 0.48, 130, 8, 56);
   } else if (g.pattern === "cobble" || g.pattern === "stone") {
-    for (let y = 0; y < h; y += 26) {
-      const off = ((y / 26) % 2) * 18;
-      for (let x = -18; x < w + 18; x += 36) {
-        ctx.fillStyle = (x + y) % 72 === 0 ? g.primary : g.secondary;
-        ctx.fillRect(x + off + 2, y + 2, 32, 22);
+    // Lajas de piedra erosionada irregulares con mortero natural (adiós cuadrados perfectos)
+    ctx.fillStyle = "#1F2937";
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 32) {
+      const off = ((y / 32) % 2) * 24;
+      for (let x = -24; x < w + 24; x += 48) {
+        const j = ((x * 7 + y * 13) % 11) - 5;
+        ctx.fillStyle = (x + y) % 96 === 0 ? g.primary : g.secondary;
+        ctx.globalAlpha = 0.86;
+        ctx.fillRect(x + off + 3, y + 3, 42 + j * 0.4, 26);
+        ctx.fillStyle = "rgba(255,255,255,0.08)";
+        ctx.fillRect(x + off + 5, y + 5, 36, 4);
       }
     }
+    for (let i = 0; i < 220; i += 1) {
+      ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.1)";
+      ctx.fillRect((i * 53) % w, (i * 97) % h, 5, 4);
+    }
+    ctx.globalAlpha = 1;
   } else if (g.pattern === "sand") {
     for (let y = 0; y < h; y += 10) {
       ctx.fillStyle = (y / 10) % 2 === 0 ? g.secondary : g.accent;
@@ -97,23 +133,30 @@ function paintGroundPattern(
     }
     ctx.globalAlpha = 1;
   } else if (g.pattern === "hull_plating" || g.pattern === "crystal_stone" || g.pattern === "ancient_moss" || g.pattern === "alien_regolith") {
-    for (let y = 0; y < h; y += 32) {
-      for (let x = 0; x < w; x += 32) {
-        ctx.fillStyle = (x * 3 + y * 5) % 64 === 0 ? g.secondary : g.primary;
-        ctx.fillRect(x + 1, y + 1, 30, 30);
-        if (g.pattern === "hull_plating") {
-          ctx.strokeStyle = g.accent;
-          ctx.globalAlpha = 0.35;
-          ctx.strokeRect(x + 2, y + 2, 28, 28);
-          ctx.globalAlpha = 1;
-        } else if (g.pattern === "crystal_stone" && (x + y) % 64 === 0) {
-          ctx.fillStyle = g.accent;
-          ctx.globalAlpha = 0.32;
-          ctx.fillRect(x + 10, y + 10, 12, 12);
-          ctx.globalAlpha = 1;
-        }
+    // Textura orgánica/arquitectónica sin tablero de ajedrez
+    ctx.fillStyle = g.primary;
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 64) {
+      for (let x = 0; x < w; x += 64) {
+        const shade = ((x * 5 + y * 9) % 128) / 128;
+        ctx.fillStyle = shade > 0.52 ? g.secondary : g.primary;
+        ctx.globalAlpha = 0.28 + shade * 0.16;
+        ctx.fillRect(x, y, 64, 64);
       }
     }
+    ctx.globalAlpha = 0.12;
+    ctx.strokeStyle = g.pattern === "hull_plating" ? g.accent : "#0F172A";
+    ctx.lineWidth = 2;
+    for (let i = 0; i <= w; i += 64) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+    }
+    for (let i = 0; i < 180; i += 1) {
+      ctx.fillStyle = i % 2 === 0 ? g.accent : "rgba(0,0,0,0.22)";
+      ctx.globalAlpha = 0.08;
+      ctx.fillRect((i * 43) % w, (i * 71) % h, 14, 6);
+    }
+    ctx.globalAlpha = 1;
   } else {
     // grass
     for (let i = 0; i < 180; i += 1) {
@@ -519,10 +562,11 @@ const WorldStructureMesh: React.FC<{
             <boxGeometry args={[sx * 1.08, sy * 0.2, sz * 1.1]} />
             <meshStandardMaterial color={st.color} map={stoneWallTex ?? undefined} roughness={0.86} />
           </mesh>
+          {/* Dintel tallado con piedra clave — sin aro amarillo flotante */}
           {st.kind === "monumental_gate" ? (
-            <mesh position={[0, 0.1, sz * 0.15]}>
-              <torusGeometry args={[sx * 0.26, 0.08, 8, 22]} />
-              <meshStandardMaterial color={st.accent || "#FACC15"} emissive={st.accent || "#FACC15"} emissiveIntensity={0.45} />
+            <mesh position={[0, sy * 0.42, sz * 0.14]} castShadow>
+              <octahedronGeometry args={[sx * 0.09]} />
+              <meshStandardMaterial color={st.accent || "#2DD4BF"} emissive={st.accent || "#2DD4BF"} emissiveIntensity={0.38} roughness={0.28} />
             </mesh>
           ) : null}
         </group>
@@ -831,15 +875,50 @@ export const ProceduralWorld3D: React.FC<{
         color={spec.lighting.rimColor}
       />
 
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[52, 52]} />
-        <meshStandardMaterial
-          color="#FFFFFF"
-          map={groundTex ?? undefined}
-          roughness={spec.ground.roughness}
-          metalness={spec.ground.metalness ?? 0.04}
+      {spec.ground.pattern === "water_waves" ? (
+        <CinematicWater3D
+          position={[0, 0, 0]}
+          width={52}
+          depth={52}
+          t={t}
+          deepColor={spec.ground.primary}
+          shallowColor={spec.ground.secondary}
+          skyTop={spec.sky.top}
+          skyHorizon={spec.sky.horizon}
+          opacity={0.96}
         />
-      </mesh>
+      ) : (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[52, 52]} />
+          <meshStandardMaterial
+            color="#FFFFFF"
+            map={groundTex ?? undefined}
+            roughnessMap={
+              getUniversalPbrMaps(
+                spec.ground.pattern === "asphalt"
+                  ? "wet_asphalt"
+                  : spec.ground.pattern === "wood"
+                    ? "weathered_wood"
+                    : "earth_terrain",
+                spec.ground.primary
+              )?.roughnessMap ?? undefined
+            }
+            bumpMap={
+              getUniversalPbrMaps(
+                spec.ground.pattern === "asphalt"
+                  ? "wet_asphalt"
+                  : spec.ground.pattern === "wood"
+                    ? "weathered_wood"
+                    : "earth_terrain",
+                spec.ground.primary
+              )?.bumpMap ?? undefined
+            }
+            bumpScale={0.03}
+            roughness={spec.ground.roughness}
+            metalness={spec.ground.metalness ?? 0.04}
+          />
+        </mesh>
+      )}
 
       {spec.structures.map((st, idx) => (
         <WorldStructureMesh

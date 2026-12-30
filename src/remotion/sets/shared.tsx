@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { InteractiveProp3DSpec } from "../../types/video";
 import { getCachedCanvasTexture } from "../three/textureCache";
+import { computeDeterministicWindSway } from "../cinematic/CinematicShaders";
 
 export function makeTex(
   w: number,
@@ -115,7 +116,7 @@ export const PalmTree3D: React.FC<{
   scale?: number;
   t: number;
 }> = ({ position, scale = 1, t }) => {
-  const sway = Math.sin(t * 1.6 + position[0]) * 0.04;
+  const sway = computeDeterministicWindSway(t, position[0], position[2], 1.0);
   return (
     <group position={position} scale={[scale, scale, scale]}>
       {[0, 1, 2, 3, 4].map((seg) => (
@@ -164,11 +165,11 @@ export const Brazier3D: React.FC<{
       </mesh>
       <mesh position={[0, 1.24, 0]} scale={[f, f * 1.15, f]}>
         <coneGeometry args={[0.2, 0.5, 8]} />
-        <meshBasicMaterial color="#F97316" />
+        <meshBasicMaterial color="#F97316" toneMapped={false} />
       </mesh>
       <mesh position={[0, 1.18, 0]} scale={[0.62 * f, 0.72 * f, 0.62 * f]}>
         <coneGeometry args={[0.14, 0.34, 8]} />
-        <meshBasicMaterial color="#FEF08A" />
+        <meshBasicMaterial color="#FEF08A" toneMapped={false} />
       </mesh>
       {[0, 1, 2].map((i) => (
         <mesh

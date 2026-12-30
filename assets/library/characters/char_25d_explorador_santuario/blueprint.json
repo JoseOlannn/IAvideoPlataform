@@ -1,0 +1,38 @@
+{
+  "id": "char_25d_explorador_santuario",
+  "type": "character",
+  "lane": "illustrated_25d",
+  "species": "human",
+  "archetype": "fantasy_explorer",
+  "name": "Explorador del Santuario",
+  "tags": [
+    "fantasia",
+    "explorador",
+    "ciudad perdida",
+    "templo"
+  ],
+  "era": "mythic_ancient",
+  "style": "illustrated_25d",
+  "skinTone": "#DEB089",
+  "hairColor": "#1E293B",
+  "accessories": [
+    "leather_satchel",
+    "teal_cloak"
+  ],
+  "palette": {
+    "bg60": "#0F2938",
+    "mid30": "#0E7490",
+    "accent10": "#2DD4BF"
+  },
+  "colliders": [
+    {
+      "id": "char_box",
+      "minX": -0.4,
+      "maxX": 0.4,
+      "minY": 0,
+      "maxY": 1.8,
+      "minZ": -0.4,
+      "maxZ": 0.4
+    }
+  ]
+}

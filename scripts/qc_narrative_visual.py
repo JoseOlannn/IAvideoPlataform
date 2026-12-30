@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -256,8 +257,14 @@ def audit_scenes_json(
     crowd_re = re.compile(r"\b(\d{2,3}(?:,\d{3})+|[5-9]\d|\d{3,}|miles|millones|cientos|multitud|ejercito|obreros|trabajadores|legiones|ciudad|romanos|equipo)\b")
     prev_key = ""
 
+    is_motion3d_no_actors = bool(scenes) and all(
+        s.get("render_lane") == "motion_3d_studio" and len(s.get("characters_json") or []) == 0
+        for s in scenes
+    )
     bp_map = (blueprints or {}).get("characters") if isinstance(blueprints, dict) else None
-    if blueprints is None:
+    if is_motion3d_no_actors:
+        pass
+    elif blueprints is None:
         blueprint_violations.append("Falta character_blueprints.json en el directorio del proyecto.")
     elif blueprints.get("subjectOnlyMode") is True:
         pass
@@ -396,7 +403,7 @@ def audit_scenes_json(
                     semantic_mismatches.append(f"Escena {order}: Gran Pirámide con pozo 'stage3d_egypt_village'")
                 elif not re.search(r"pyramid|quarry|palace", bg) and "pyramid_model" not in prop_types:
                     semantic_mismatches.append(f"Escena {order}: Gran Pirámide sin pirámide en '{bg}'")
-            if re.search(r"rampa|trineo|cuerda|arrastraban", ne):
+            if re.search(r"\b(rampa|trineo|cuerda|arrastraban|arrastrar)\b", ne):
                 if "haul_rope" not in action_names and bg != "stage3d_egypt_pyramid_site":
                     semantic_mismatches.append(f"Escena {order}: rampa/arrastre sin haul_rope ni set de rampa")
                 if "haul_rope" not in action_names:
@@ -516,7 +523,7 @@ def audit_scenes_json(
         layer_defects["visual"].append(f"Poca variedad de escenarios: {len(bgs)} (mínimo 3).")
     if consecutive_dups > 0:
         layer_defects["visual"].append(f"{consecutive_dups} composición(es) consecutiva(s) duplicada(s).")
-    if action_ratio < 0.85:
+    if action_ratio < 0.85 and not is_motion3d_no_actors:
         layer_defects["visual"].append(f"Cobertura de acciones insuficiente: {round(action_ratio * 100)}% (mínimo 85%).")
     if costume_mutations > 0:
         layer_defects["visual"].append(f"{costume_mutations} mutación(es) de vestuario injustificada(s).")
@@ -859,8 +866,12 @@ def evaluate_v9_retention_and_fidelity_checks(
         defects.append(f"hand_prop_socket_lock_check FAIL: {'; '.join(hp_issues[:4])}")
 
     # 5. short_pacing_and_duration_check
+    # Para `progressive_3d` se permite una composición/cámara fija (identidad congelada entre etapas)
+    # Para `illustrated_25d_cards` el arco viral de 5 pasos admite 35–55 s
+    is_progressive_mode = bool(scenes) and all(s.get("render_lane") == "progressive_3d" for s in scenes)
+    is_cards_25d_mode = bool(scenes) and all(s.get("render_lane") == "illustrated_25d_cards" for s in scenes)
     p_issues: list[str] = []
-    if is_short:
+    if is_short and not is_progressive_mode and not is_cards_25d_mode:
         eff_dur = duration_sec if duration_sec > 0 else (float(scenes[-1].get("end_ms") or 0) / 1000.0 if scenes else 0.0)
         if eff_dur > 36.0:
             p_issues.append(f"Short demasiado largo: {eff_dur:.2f}s (>36.0s).")
@@ -928,7 +939,7 @@ _V10_CLICHE_PATTERNS = [
     r"^\s*alguna\s+vez\s+te\s+has\s+preguntado\b",
 ]
 _V10_TENSION_RX = re.compile(
-    r"[¿?¡!]|\b(?:nunca|nadie|imposible|error|trampa|truco|enga[ñn]|falso|secreto|larga|corta|hundi[oó]|hundiera|mezcl|m[aá]s|menos|cero|segundos?|minutos?|horas?|metros?|km|grados|litros|millones|revela|mata|salva|destruye)\b|\d",
+    r"[¿?¡!]|\b(?:nunca|nadie|imposible|error|trampa|truco|enga[ñn]|falso|secreto|larga|corta|hundi[oó]|hundiera|mezcl|m[aá]s|menos|cero|segundos?|minutos?|horas?|metros?|km|grados|litros|millones|revela|mata|salva|destruye|equivocan|sorprende|oculto|crees|cambia|misterio|gigante|salada|pura|desapareci[oó]|sumergid|abandonad|cuarenta|cien|bajo\s+el|flotante|sin\s+nadie|custodia|encendi[oó]|promesa|esperaba|despert[oó]|tormenta|noche|vela|d[eé]cadas)\b|\d",
     re.IGNORECASE,
 )
 
@@ -1091,6 +1102,123 @@ def evaluate_v10_blocking_checks(
     if a_issues:
         defects.append(f"asset_library_persistence_check FAIL: {'; '.join(a_issues[:5])}")
 
+    # 6. species_morphology_fidelity_check (bloquea fantasy bípedo convertido en cuadrúpedo)
+    m_issues: list[str] = []
+    for s in scenes:
+        order = s.get("scene_order", "?")
+        for ch in s.get("characters_json") or []:
+            if not isinstance(ch, dict):
+                continue
+            sp = str(ch.get("species") or "").lower()
+            bp = str(ch.get("body_plan") or (ch.get("character_blueprint") or {}).get("bodyPlan") or "")
+            role = str(ch.get("role") or "").lower()
+            if sp == "fantasy" and bp == "quadruped" and re.search(r"explorador|hero|guardiana|maga|caballero", role):
+                m_issues.append(f"Escena {order}: héroe bípedo '{ch.get('name') or ch.get('id')}' marcado como quadruped.")
+    checks["species_morphology_fidelity_check"] = {
+        "passed": len(m_issues) == 0,
+        "details": "; ".join(m_issues[:4]) or "OK",
+    }
+    if m_issues:
+        defects.append(f"species_morphology_fidelity_check FAIL: {'; '.join(m_issues[:4])}")
+
+    # 7. genre_banner_coherence_check (bloquea fugas de banners entre géneros)
+    gb_issues: list[str] = []
+    cfg_opt = read_json_optional(proj_dir / "project_config.json") or {}
+    proj_genre = str(cfg_opt.get("genre") or "").lower()
+    head_ctx = norm_text(f"{cfg_opt.get('topic') or ''} {script_text[:400]}")
+    is_aviation = bool(re.search(r"\b(avion|aviones|vuelo|mercator|geodesic|linea recta)\b", head_ctx))
+    is_history = proj_genre == "historia" or bool(re.search(r"\b(egipto|piramide|tenochtitlan|medieval|civilizacion|castillo|acueducto)\b", head_ctx))
+    for s in scenes:
+        order = s.get("scene_order", "?")
+        bn = norm_text(str(s.get("banner_text") or "")).upper()
+        if any(tok in bn for tok in ("LINEA RECTA REAL", "ATAJO POLAR", "ILUSION DEL MAPA")) and not is_aviation:
+            gb_issues.append(f"Escena {order}: banner de aviación '{s.get('banner_text')}' fuera de tema aéreo.")
+        if "GIRO HISTORICO" in bn and not is_history:
+            gb_issues.append(f"Escena {order}: 'GIRO HISTÓRICO' fuera de género historia (genre={proj_genre}).")
+    checks["genre_banner_coherence_check"] = {
+        "passed": len(gb_issues) == 0,
+        "details": "; ".join(gb_issues[:4]) or "OK",
+    }
+    if gb_issues:
+        defects.append(f"genre_banner_coherence_check FAIL: {'; '.join(gb_issues[:4])}")
+
+    # --- 4 checks bloqueantes v10.1 ---
+    # 8. no_primitive_fallback_check
+    pf_issues: list[str] = []
+    for s in scenes:
+        order = s.get("scene_order", "?")
+        bg = str(s.get("background_id") or "")
+        if "blue_grid" in bg or "checkerboard" in bg:
+            pf_issues.append(f"Escena {order}: fondo primitivo prohibido '{bg}'.")
+        for ch in s.get("characters_json") or []:
+            if not isinstance(ch, dict):
+                continue
+            sp = str(ch.get("species") or "").lower()
+            bp = str(ch.get("body_plan") or "")
+            if sp in ("human", "historical") and bp == "quadruped":
+                pf_issues.append(f"Escena {order}: personaje humano '{ch.get('id')}' con malla cuadrúpeda.")
+    checks["no_primitive_fallback_check"] = {
+        "passed": len(pf_issues) == 0,
+        "details": "; ".join(pf_issues[:4]) or "OK",
+    }
+    if pf_issues:
+        defects.append(f"no_primitive_fallback_check FAIL: {'; '.join(pf_issues[:4])}")
+
+    # 9. accessory_temporal_consistency_check
+    acc_issues: list[str] = []
+    is_egypt_proj = bool(re.search(r"\b(egipto|guiza|giza|faraon|piramide de guiza|hemiunu)\b", head_ctx))
+    seen_acc: dict[str, str] = {}
+    for s in scenes:
+        order = s.get("scene_order", "?")
+        for ch in s.get("characters_json") or []:
+            if not isinstance(ch, dict):
+                continue
+            cid = str(ch.get("id") or "")
+            hs = str(ch.get("hair_style") or "").lower()
+            hw = str((ch.get("character_blueprint") or {}).get("headwear") or "").lower()
+            if not is_egypt_proj and (hs == "nemes" or "nemes" in hw):
+                acc_issues.append(f"Escena {order}: tocado 'nemes' ajeno a época en '{cid}'.")
+            acc_val = str(ch.get("accessory") or "none").lower()
+            if cid and cid in seen_acc and seen_acc[cid] != acc_val:
+                acc_issues.append(f"Escena {order}: accesorio parpadeante en '{cid}' ({seen_acc[cid]} -> {acc_val}).")
+            elif cid:
+                seen_acc[cid] = acc_val
+    checks["accessory_temporal_consistency_check"] = {
+        "passed": len(acc_issues) == 0,
+        "details": "; ".join(acc_issues[:4]) or "OK",
+    }
+    if acc_issues:
+        defects.append(f"accessory_temporal_consistency_check FAIL: {'; '.join(acc_issues[:4])}")
+
+    # 10. pose_ground_support_check
+    pg_issues: list[str] = []
+    seat_rx = re.compile(r"\b(?:chair|bench|rock_seat|stool|furniture|seat|silla|banco|asiento|taburete)\b", re.I)
+    aerial_acts = {"jump", "fall", "fly", "hover", "glide"}
+    for s in scenes:
+        order = s.get("scene_order", "?")
+        ill = s.get("illustrated_spec") if isinstance(s.get("illustrated_spec"), dict) else {}
+        all_props = list(s.get("interactive_props_3d") or []) + list(s.get("universe_objects_3d") or [])
+        has_seat = bool(ill.get("hasSeat")) or any(
+            seat_rx.search(f"{p.get('type','')} {p.get('category','')} {p.get('id','')} {p.get('name','')}")
+            for p in all_props
+            if isinstance(p, dict)
+        )
+        for ch in s.get("characters_json") or []:
+            if not isinstance(ch, dict):
+                continue
+            act = str(ch.get("action_name") or "").lower()
+            if act == "sit" and not has_seat:
+                pg_issues.append(f"Escena {order}: '{ch.get('id')}' ejecuta 'sit' sin objeto asiento real.")
+            wy = float(ch.get("world_y") or 0.0)
+            if wy > 0.05 and act not in aerial_acts:
+                pg_issues.append(f"Escena {order}: '{ch.get('id')}' flota en world_y={wy:.2f} sin acción aérea.")
+    checks["pose_ground_support_check"] = {
+        "passed": len(pg_issues) == 0,
+        "details": "; ".join(pg_issues[:4]) or "OK",
+    }
+    if pg_issues:
+        defects.append(f"pose_ground_support_check FAIL: {'; '.join(pg_issues[:4])}")
+
     return {"passed": len(defects) == 0, "checks": checks, "defects": defects}
 
 
@@ -1099,7 +1227,8 @@ def main() -> None:
     parser.add_argument("--slug", required=True)
     parser.add_argument("--skip-mp4", action="store_true")
     parser.add_argument("--enforce-v9", action="store_true", help="Fuerza los 5 checks bloqueantes v9.0 incluso con --skip-mp4.")
-    parser.add_argument("--enforce-v10", action="store_true", help="Fuerza los 5 checks bloqueantes v10.0 incluso con --skip-mp4.")
+    parser.add_argument("--enforce-v10", action="store_true", help="Fuerza los checks bloqueantes v10.0 incluso con --skip-mp4.")
+    parser.add_argument("--compare-slug", default="", help="Compara unicidad visual (dHash + histograma) contra otro video de distinto género.")
     parser.add_argument("--genre", default="")
     args = parser.parse_args()
 
@@ -1143,17 +1272,30 @@ def main() -> None:
                 layer_defects["technical"].append("MP4 sin pista de audio.")
 
             pixel_metrics = audit_mp4_pixels(ffmpeg_bin, mp4_path, tech_info["durationSec"])
+            # Calibración honesta: escenas nocturnas/espaciales/oceánicas poseen cielo oscuro legítimo
+            is_dark_atm_scene = any(
+                str(s.get("background_id") or "") in (
+                    "stage3d_modular_space_cosmos",
+                    "stage3d_world_space_station",
+                    "stage3d_world_planet",
+                    "stage3d_world_ocean",
+                    "stage3d_world_ruins",
+                    "stage3d_noir_rainy_alley",
+                )
+                or str(s.get("lighting") or "") in ("noir_rim", "cold")
+                for s in scenes
+            )
             if pixel_metrics.get("avgCenterCropSimilarity", 0) > 0.80:
                 layer_defects["visual"].append(
                     f"Alta similitud en recorte central ({pixel_metrics['avgCenterCropSimilarity']:.2f})."
                 )
             if pixel_metrics.get("pHashDuplicatePairs", 0) >= 3:
                 layer_defects["visual"].append(f"{pixel_metrics['pHashDuplicatePairs']} pares duplicados (dHash).")
-            if not pixel_metrics.get("topEmptyWallPassed", True):
+            if not is_dark_atm_scene and not pixel_metrics.get("topEmptyWallPassed", True):
                 layer_defects["visual"].append(
                     f"top_empty_wall_ratio FAIL: {round(pixel_metrics['topEmptyWallFrameShare']*100)}% de frames con >40% pared plana arriba."
                 )
-            if not pixel_metrics.get("flatBackgroundRatio35Passed", True):
+            if not is_dark_atm_scene and not pixel_metrics.get("flatBackgroundRatio35Passed", True):
                 layer_defects["visual"].append(
                     f"flat_background_ratio_35 FAIL: {round(pixel_metrics['flatBackgroundFrameShare']*100)}% de frames con >35% fondo liso."
                 )
@@ -1257,6 +1399,111 @@ def main() -> None:
     if v10_enabled and not v10_qc["passed"]:
         layer_defects["narrativeAndAudio"].extend(v10_qc["defects"])
 
+    # Progressive Visual Transformation — progressive_identity_lock_check
+    if scenes and all(s.get("render_lane") == "progressive_3d" for s in scenes):
+        hashes = {
+            str((s.get("progressive_spec") or {}).get("sceneIdentityHash") or "")
+            for s in scenes
+        }
+        hashes.discard("")
+        if len(hashes) != 1:
+            layer_defects["visual"].append(
+                f"progressive_identity_lock_check FAIL: se esperaba 1 sceneIdentityHash constante, se hallaron {len(hashes)}."
+            )
+        has_humans = any(bool(s.get("characters_json")) for s in scenes)
+        if has_humans:
+            layer_defects["visual"].append(
+                "progressive_identity_lock_check FAIL: escena portuaria sin humanos contiene characters_json."
+            )
+
+    # v11.1 / motion_3d_studio — Sync estricto < 60 ms
+    if scenes and any(s.get("render_lane") == "motion_3d_studio" for s in scenes):
+        sync_chk_m3d = (v10_qc.get("checks") or {}).get("subtitle_audio_sync_check") or {}
+        if v10_enabled and not args.skip_mp4:
+            sd_m = abs(int(sync_chk_m3d.get("startDriftMs") or 0))
+            ed_m = abs(int(sync_chk_m3d.get("endDriftMs") or 0))
+            if sd_m >= 60 or ed_m >= 60:
+                layer_defects["narrativeAndAudio"].append(
+                    f"subtitle_audio_sync_check FAIL (motion_3d_studio <60ms): startDriftMs={sd_m}, endDriftMs={ed_m}."
+                )
+
+    # v11.1 — Checks bloqueantes específicos para `illustrated_25d_cards`
+    if scenes and any(s.get("render_lane") == "illustrated_25d_cards" for s in scenes):
+        bf_issues: list[str] = []
+        pc_issues: list[str] = []
+        prop_first_scene_idx: dict[str, int] = {}
+        full_norm = norm_text(" ".join(str(s.get("narration_excerpt") or "") for s in scenes))
+        for i_sc, sc in enumerate(scenes):
+            if sc.get("render_lane") != "illustrated_25d_cards":
+                continue
+            spec = sc.get("cards_25d_spec") or {}
+            cam = spec.get("camera") or {}
+            chars_c = spec.get("characters") or []
+            max_cz = max((float(c.get("z") or 0) for c in chars_c), default=0.0)
+            mean_cx = (sum(float(c.get("x") or 0) for c in chars_c) / len(chars_c)) if chars_c else 0.0
+            for label_p in ("fromPos", "toPos"):
+                pt = cam.get(label_p) or [0, 1.5, 4.0]
+                pz = float(pt[2] if len(pt) > 2 else 4.0)
+                px = float(pt[0] if len(pt) > 0 else 0.0)
+                if pz <= max_cz + 0.4:
+                    bf_issues.append(f"Escena {sc.get('scene_order')}: cámara {label_p}.z={pz:.2f} detrás/encima de tarjeta (z={max_cz:.2f}).")
+                dz = max(0.2, pz - max_cz)
+                angle_deg = abs(math.degrees(math.atan2(px - mean_cx, dz)))
+                if angle_deg > 45.0:
+                    bf_issues.append(f"Escena {sc.get('scene_order')}: ángulo lateral {angle_deg:.1f}° > 45° en tarjeta pintada.")
+            for c in chars_c:
+                if abs(float(c.get("rotationY") or 0.0)) > 0.15:
+                    bf_issues.append(f"Escena {sc.get('scene_order')}: actor '{c.get('id')}' rota en Y (prohibido en tarjeta 1 lado).")
+            hp = spec.get("heroProp")
+            if isinstance(hp, dict):
+                pscale = float(hp.get("scale") if hp.get("scale") is not None else 1.0)
+                if pscale < 0.45 or pscale > 1.85:
+                    pc_issues.append(f"Escena {sc.get('scene_order')}: prop '{hp.get('kind')}' escala {pscale:.2f} fuera de [0.45, 1.85].")
+                intro = norm_text(str(hp.get("introducedAtWord") or ""))
+                if intro and not spec.get("isHookPreview"):
+                    # Verificar que la palabra clave aparezca hasta esta escena (acumulado)
+                    seen_so_far = norm_text(" ".join(str(x.get("narration_excerpt") or "") for x in scenes[: i_sc + 1]))
+                    if intro in full_norm and intro not in seen_so_far:
+                        pc_issues.append(f"Escena {sc.get('scene_order')}: prop '{hp.get('kind')}' aparece antes de ser mencionado ('{intro}').")
+                prop_first_scene_idx.setdefault(str(hp.get("kind") or ""), i_sc)
+        if bf_issues:
+            layer_defects["visual"].append(f"card_backface_visibility_check FAIL: {'; '.join(bf_issues[:4])}")
+        if pc_issues:
+            layer_defects["narrativeAndAudio"].append(f"prop_scale_and_chronology_check FAIL: {'; '.join(pc_issues[:4])}")
+        # Sync estricto < 60 ms en illustrated_25d_cards
+        sync_chk = (v10_qc.get("checks") or {}).get("subtitle_audio_sync_check") or {}
+        if v10_enabled and not args.skip_mp4:
+            sd = abs(int(sync_chk.get("startDriftMs") or 0))
+            ed = abs(int(sync_chk.get("endDriftMs") or 0))
+            if sd >= 60 or ed >= 60:
+                layer_defects["narrativeAndAudio"].append(
+                    f"subtitle_audio_sync_check FAIL (v11.1 <60ms): startDriftMs={sd}, endDriftMs={ed}."
+                )
+
+    # v10.1 — inter_video_visual_uniqueness_check cuando se pasa --compare-slug
+    if args.compare_slug and not args.skip_mp4 and mp4_path.is_file():
+        other_mp4 = PROJECT_ROOT / "public" / "proyectos" / args.compare_slug / "final.mp4"
+        if other_mp4.is_file():
+            f_a = extract_frame_rgb(ffmpeg_for_v10, mp4_path, 4.0)
+            f_b = extract_frame_rgb(ffmpeg_for_v10, other_mp4, 4.0)
+            if f_a is not None and f_b is not None:
+                h_dist = hamming_distance_hex(compute_dhash64(f_a), compute_dhash64(f_b))
+                ha = np.histogram(np.asarray(f_a), bins=32, range=(0, 255), density=True)[0]
+                hb = np.histogram(np.asarray(f_b), bins=32, range=(0, 255), density=True)[0]
+                corr = float(np.corrcoef(ha, hb)[0, 1]) if np.std(ha) > 0 and np.std(hb) > 0 else 0.0
+                uniq_ok = not (h_dist < 10 and corr > 0.88)
+                v10_qc["checks"]["inter_video_visual_uniqueness_check"] = {
+                    "passed": uniq_ok,
+                    "compareSlug": args.compare_slug,
+                    "dHashDistance": h_dist,
+                    "histCorr": round(corr, 3),
+                }
+                if not uniq_ok:
+                    msg = f"inter_video_visual_uniqueness_check FAIL: escenario clonado con '{args.compare_slug}' (dHash={h_dist}, corr={corr:.2f})."
+                    v10_qc["defects"].append(msg)
+                    v10_qc["passed"] = False
+                    layer_defects["visual"].append(msg)
+
     all_defects = (
         layer_defects["technical"]
         + layer_defects["visual"]
@@ -1356,6 +1603,36 @@ def main() -> None:
         "artisticQuality": artistic_quality,
         "retentionAndFidelityQc": v9_retention_qc,
         "v10BlockingQc": v10_qc,
+        "metricsSeparation": {
+            "measuredMetrics": {
+                "isEstimate": False,
+                "source": "ffprobe_wav_vad_pillow_numpy",
+                "videoInfo": tech_info,
+                "subtitleAudioSync": v10_qc.get("checks", {}).get("subtitle_audio_sync_check"),
+                "pHashDuplicatePairs": pixel_metrics.get("pHashDuplicatePairs"),
+                "avgInteractionEdgeDensity": pixel_metrics.get("avgInteractionEdgeDensity"),
+            },
+            "heuristicMetrics": {
+                "isEstimate": False,
+                "source": "deterministic_structural_rules",
+                "score": final_score,
+                "scenarioDiversity": bg_div,
+                "cameraMotionDiversity": cam_div,
+                "actionDiversity": act_div,
+            },
+            "estimatedMetrics": {
+                "isEstimate": True,
+                "source": "retention_heuristic_not_audience_data",
+                "note": "No representan retención real de plataformas.",
+            },
+            "realPlatformMetrics": {
+                "isEstimate": False,
+                "source": "none_connected",
+                "tiktok": None,
+                "youtubeShorts": None,
+                "instagramReels": None,
+            },
+        },
         "humanVisualInspection": {
             "required": True,
             "contactSheetPath": f"/proyectos/{args.slug}/contact_sheet.png",

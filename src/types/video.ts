@@ -118,7 +118,8 @@ export type SubtitleStyle =
   | "minimalist"
   | "podcast"
   | "kinetic"
-  | "clean_storytelling";
+  | "clean_storytelling"
+  | "cards_viral_white";
 
 export type StoryWidgetType =
   | "none"
@@ -194,6 +195,7 @@ export type SfxType =
 
 export type ShotType =
   | "establishing"
+  | "extreme_wide"
   | "wide"
   | "medium"
   | "closeup"
@@ -201,6 +203,7 @@ export type ShotType =
   | "over_the_shoulder"
   | "low_angle"
   | "high_angle"
+  | "dutch_angle"
   | "prop_focus";
 
 export type LightingMood =
@@ -782,6 +785,7 @@ export type SceneCharacter = {
   render_style?: "pixar_aces" | "comic_3d";
   facing?: "left" | "right" | "front";
   species?: "human" | "animal" | "creature" | "robot" | "alien" | "historical" | "fantasy";
+  body_plan?: "biped" | "quadruped";
   character_uuid?: string;
   facial_structure?: Record<string, unknown>;
   body_proportions?: {
@@ -943,6 +947,8 @@ export type UniverseObjectSpec = {
   };
   collisionAabb?: Record<string, number>;
   identityHash?: string;
+  era?: string;
+  artStyle?: string;
 };
 
 export type RetentionMetaSpec = {
@@ -956,6 +962,228 @@ export type RetentionMetaSpec = {
   isDelayedReveal?: boolean;
   informationGain?: number;
   emotionalIntent?: string;
+};
+
+export interface CinematicLayersConfig {
+  proceduralMotion: boolean;   // Capa 1: movimiento ambiental por shader (agua, viento, nubes, pantallas)
+  pbrTextures: boolean;        // Capa 2: albedo + roughnessMap + bumpMap procedurales por material
+  fresnelReflections: boolean; // Capa 3: Fresnel en agua/vidrio/metal/pisos húmedos + PMREM por atmósfera
+  emissiveBloom: boolean;      // Capa 4: materiales emisivos HDR + Bloom selectivo
+  volumetricLight: boolean;    // Capa 5: haces de luz volumétricos ligeros + niebla exponencial
+  colorGrading: boolean;       // Capa 6: ACES Filmic + grading por género + viñeta + grano sutil
+}
+
+export type CinematicAtmospherePreset =
+  | "golden_historical"
+  | "noir_suspense"
+  | "scifi_cool"
+  | "nature_organic"
+  | "editorial_clean"
+  | "comedy_warm"
+  | "emotional_dusk";
+
+export interface CinematicProfileSpec {
+  version: "cinematic-6layer-11.0";
+  preset: CinematicAtmospherePreset;
+  layers: CinematicLayersConfig;
+  exposure: number;
+  envMapIntensity: number;
+  fogColor: string;
+  fogDensity: number;
+  skyTop: string;
+  skyHorizon: string;
+  waterColorDeep: string;
+  waterColorShallow: string;
+  volumetricRayColor: string;
+  volumetricRayOpacity: number;
+  bloomColor: string;
+  bloomOpacity: number;
+  splitToneShadow: string;
+  splitToneHighlight: string;
+  contrast: number;
+  saturation: number;
+  vignetteStrength: number;
+  grainOpacity: number;
+  windStrength: number;
+}
+
+export type Card25DExpression =
+  | "neutral"
+  | "happy"
+  | "fake"
+  | "sad"
+  | "smirk"
+  | "worried"
+  | "surprised"
+  | "closed"
+  | "wink"
+  | "angry"
+  | "smug"
+  | "tired"
+  | "proud";
+
+export type Card25DCharacterRole =
+  | "inventor"
+  | "executive"
+  | "scientist"
+  | "woman"
+  | "man"
+  | "grandma"
+  | "youngman"
+  | "youngwoman"
+  | "kid";
+
+export type Card25DWorldKind =
+  | "lab_office_1974"
+  | "boardroom_1977"
+  | "church_choir_hall"
+  | "vintage_store_interior"
+  | "vintage_store_facade";
+
+export type Card25DCharacterContract = {
+  id: string;
+  role: Card25DCharacterRole;
+  x: number;
+  y?: number;
+  z: number;
+  dir?: 1 | -1;
+  expression: Card25DExpression;
+  pose?: "stand" | "walk" | "hold_prop" | "point";
+  speaking?: boolean;
+  sweat?: boolean;
+  rotationY?: number;
+};
+
+export type Card25DHeroPropContract = {
+  kind:
+    | "sticky_note_pad"
+    | "glue_beaker"
+    | "choir_book"
+    | "rejection_stamp"
+    | "bulb"
+    | "coin"
+    | "shopping_cart";
+  x: number;
+  y?: number;
+  z: number;
+  scale?: number;
+  introducedAtWord?: string;
+};
+
+export type Motion3DStyleId =
+  | "01-estudio-en-corte"
+  | "02-plano-a-food-truck"
+  | "03-boceto-a-objeto"
+  | "04-vista-explotada"
+  | "05-datos-en-rascacielos"
+  | "06-producto-y-su-mundo"
+  | "07-maqueta-nocturna"
+  | "08-circuito-nocturno"
+  | "09-viaje-en-miniatura"
+  | "10-lata-con-etiqueta";
+
+export type Motion3DSceneContract = {
+  styleId: Motion3DStyleId;
+  baseVideoPath: string;
+  escenaPath: string;
+  fichaPath: string;
+  assetId?: string | null;
+  quality?: "boceto" | "final";
+  durationSec: number;
+  beatMarkersSec?: number[];
+  medirSummaryPath?: string | null;
+};
+
+export type Card25DSceneContract = {
+  worldKind: Card25DWorldKind;
+  worldAssetId?: string;
+  signLines?: string[];
+  camera: {
+    fromPos: [number, number, number];
+    toPos: [number, number, number];
+    fromLook: [number, number, number];
+    toLook: [number, number, number];
+    fov?: number;
+  };
+  characters: Card25DCharacterContract[];
+  heroProp?: Card25DHeroPropContract | null;
+  isHookPreview?: boolean;
+  patchHistory?: Array<{ at: string; note: string; version: number }>;
+};
+
+export type ProgressiveStageIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+export type ProgressiveMode = "PROGRESSIVE_TRANSFORMATION" | "AUTONOMOUS_CINEMATIC";
+
+export type ProgressiveLockedScene = {
+  archetype: string;
+  title?: string;
+  narrativeMoment: string;
+  camera: {
+    position: [number, number, number];
+    target: [number, number, number];
+    fov: number;
+    near: number;
+    far: number;
+  };
+  characters: Array<Record<string, unknown>>;
+  objects: Array<{
+    id: string;
+    kind: string;
+    position: [number, number, number];
+    rotation: [number, number, number];
+    scale: [number, number, number];
+    dimensions: [number, number, number];
+    baseColor: string;
+    secondaryColor?: string;
+    keelColor?: string;
+    segments?: number;
+    houses?: Array<{
+      id: string;
+      kind: string;
+      position: [number, number, number];
+      rotation: [number, number, number];
+      scale: [number, number, number];
+      dimensions: [number, number, number];
+      baseColor: string;
+      roofColor?: string;
+      windowSeed?: number;
+    }>;
+  }>;
+};
+
+export type ProgressiveTransformationSpec = {
+  stageIndex: ProgressiveStageIndex;
+  stageId: string;
+  label: string;
+  shortDelta: string;
+  progressPct: number;
+  mode: ProgressiveMode;
+  showEducationalHud: boolean;
+  sceneIdentityHash: string;
+  lockedScene: ProgressiveLockedScene;
+  isHookPreview?: boolean;
+  isFinalShowcase?: boolean;
+  splitCompareBaseline?: boolean;
+  transitionFromStage?: number | null;
+  params: {
+    motion: Record<string, unknown>;
+    pbr: Record<string, unknown>;
+    reflections: Record<string, unknown>;
+    lighting: Record<string, unknown>;
+    volumetrics: Record<string, unknown>;
+    colorGrading: Record<string, unknown>;
+  };
+  deltaFromPrevious?: string[];
+  honestyDisclosure?: {
+    motionMethod: string;
+    reflectionMethod: string;
+    volumetricMethod: string;
+    isNeuralAiGeneration: boolean;
+    isFullCfdSimulation: boolean;
+    isTrueRaymarchedVolumetrics: boolean;
+    note?: string;
+  };
 };
 
 export type SceneRecord = {
@@ -1032,6 +1260,18 @@ export type SceneRecord = {
   universal_world_blueprint?: Record<string, unknown> | null;
   universal_prop_blueprints?: Array<Record<string, unknown>>;
   character_blueprint?: Record<string, unknown> | null;
+  render_lane?:
+    | "illustrated_25d"
+    | "clean_3d"
+    | "progressive_3d"
+    | "illustrated_25d_cards"
+    | "motion_3d_studio";
+  render_engine?: "remotion_default" | "motion_3d_studio";
+  illustrated_spec?: Record<string, unknown> | null;
+  progressive_spec?: ProgressiveTransformationSpec | null;
+  cinematic_profile?: CinematicProfileSpec | null;
+  cards_25d_spec?: Card25DSceneContract | null;
+  motion_3d_spec?: Motion3DSceneContract | null;
 };
 
 export type ProjectMetadata = {

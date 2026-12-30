@@ -1,0 +1,279 @@
+{
+  "version": "world-forge-10.0",
+  "archetype": "space_station",
+  "backgroundId": "stage3d_world_space_station",
+  "seed": 4044077617,
+  "mood": "educacion",
+  "timeOfDay": "dusk",
+  "sky": {
+    "top": "#000814",
+    "mid": "#020617",
+    "horizon": "#0C4A6E",
+    "stars": true,
+    "clouds": false
+  },
+  "fog": {
+    "color": "#020617",
+    "near": 15,
+    "far": 42
+  },
+  "lighting": {
+    "hemiSky": "#BAE6FD",
+    "hemiGround": "#0F172A",
+    "hemiIntensity": 0.72,
+    "keyColor": "#F8FAFC",
+    "keyIntensity": 1.9,
+    "keyPos": [
+      5,
+      9,
+      6
+    ],
+    "rimColor": "#38BDF8",
+    "rimIntensity": 1.1
+  },
+  "ground": {
+    "pattern": "hull_plating",
+    "primary": "#1E293B",
+    "secondary": "#334155",
+    "accent": "#38BDF8",
+    "roughness": 0.34,
+    "metalness": 0.65
+  },
+  "palette": {
+    "primary": "#334155",
+    "secondary": "#0F172A",
+    "accent": "#38BDF8",
+    "trim": "#FACC15"
+  },
+  "atmosphere": "zero_g_dust",
+  "structures": [
+    {
+      "kind": "observation_viewport",
+      "pos": [
+        0,
+        3,
+        -5
+      ],
+      "size": [
+        11.5,
+        5.4,
+        0.45
+      ],
+      "color": "#334155",
+      "accent": "#38BDF8"
+    },
+    {
+      "kind": "space_ring_dock",
+      "pos": [
+        0,
+        2.8,
+        -6.4
+      ],
+      "size": [
+        5.4,
+        5.4,
+        0.35
+      ],
+      "color": "#38BDF8",
+      "accent": "#FACC15"
+    },
+    {
+      "kind": "machine_bay",
+      "pos": [
+        -3.6,
+        1.6,
+        -3.9
+      ],
+      "size": [
+        1.4,
+        3.2,
+        0.9
+      ],
+      "color": "#0F172A",
+      "accent": "#38BDF8"
+    },
+    {
+      "kind": "machine_bay",
+      "pos": [
+        3.6,
+        1.6,
+        -3.9
+      ],
+      "size": [
+        1.4,
+        3.2,
+        0.9
+      ],
+      "color": "#0F172A",
+      "accent": "#38BDF8"
+    }
+  ],
+  "props": [],
+  "crowdCount": 0,
+  "childrenOffsetZ": 0.45,
+  "safeZones": [
+    {
+      "minX": -2.25,
+      "maxX": 2.25,
+      "minZ": -0.35,
+      "maxZ": 2
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "station_bulkhead",
+      "minX": -8.5,
+      "maxX": 8.5,
+      "minY": 0,
+      "maxY": 7.5,
+      "minZ": -7,
+      "maxZ": -3.5,
+      "blocksSightline": true
+    }
+  ],
+  "worldName": "Estación Orbital Aegis",
+  "description": "Entorno 3D space_station generado proceduralmente para 'Cómo un sol artificial en un laboratorio alcanza cien millones de grados Cómo un sol artificial en un laboratorio alcanza cien millones de grados (space_station)' con clima 'zero_g_dust'.",
+  "era": "space_cosmos",
+  "weather": "zero_g_dust",
+  "activeZone": "entry",
+  "zones": {
+    "entry": {
+      "id": "entry",
+      "label": "Acceso principal",
+      "center": [
+        0,
+        0,
+        1.4
+      ],
+      "cameraOffset": [
+        0,
+        2.3,
+        7.6
+      ],
+      "lightingBias": "establishing"
+    },
+    "central_plaza": {
+      "id": "central_plaza",
+      "label": "Plaza central",
+      "center": [
+        0,
+        0,
+        0.2
+      ],
+      "cameraOffset": [
+        0.6,
+        2.1,
+        6.4
+      ],
+      "lightingBias": "neutral"
+    },
+    "sanctum_vista": {
+      "id": "sanctum_vista",
+      "label": "Vista del monumento",
+      "center": [
+        0,
+        0,
+        -1.6
+      ],
+      "cameraOffset": [
+        -1.2,
+        1.65,
+        5.8
+      ],
+      "lightingBias": "dramatic"
+    },
+    "elevated_overlook": {
+      "id": "elevated_overlook",
+      "label": "Mirador elevado",
+      "center": [
+        1.4,
+        0,
+        0.6
+      ],
+      "cameraOffset": [
+        -1.6,
+        3.8,
+        7.2
+      ],
+      "lightingBias": "wide"
+    }
+  },
+  "navPoints": [
+    {
+      "id": "nav_entry",
+      "pos": [
+        0,
+        0,
+        1.5
+      ]
+    },
+    {
+      "id": "nav_left",
+      "pos": [
+        -1.35,
+        0,
+        0.35
+      ]
+    },
+    {
+      "id": "nav_center",
+      "pos": [
+        0,
+        0,
+        0.15
+      ]
+    },
+    {
+      "id": "nav_right",
+      "pos": [
+        1.35,
+        0,
+        0.35
+      ]
+    }
+  ],
+  "cameraAnchors": [
+    {
+      "id": "cam_hero",
+      "pos": [
+        0,
+        2.35,
+        7.6
+      ],
+      "lookAt": [
+        0,
+        1.65,
+        -0.8
+      ]
+    },
+    {
+      "id": "cam_low_monument",
+      "pos": [
+        -0.8,
+        1.35,
+        6.8
+      ],
+      "lookAt": [
+        0,
+        2.1,
+        -2.5
+      ]
+    },
+    {
+      "id": "cam_overlook",
+      "pos": [
+        1.6,
+        3.9,
+        7.8
+      ],
+      "lookAt": [
+        0,
+        1.3,
+        -1.2
+      ]
+    }
+  ],
+  "architectureHash": "753eee0d7a40aab13f9f7069",
+  "generationMethod": "procedural_3d_synthesis",
+  "versionNum": 1
+}

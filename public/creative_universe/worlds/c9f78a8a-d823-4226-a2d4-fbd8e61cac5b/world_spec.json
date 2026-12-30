@@ -1,0 +1,323 @@
+{
+  "version": "world-forge-10.0",
+  "archetype": "city",
+  "backgroundId": "stage3d_world_city",
+  "seed": 1544582511,
+  "mood": "emocional",
+  "timeOfDay": "indoor",
+  "sky": {
+    "top": "#0F172A",
+    "mid": "#1E3A8A",
+    "horizon": "#F97316",
+    "stars": true,
+    "clouds": true
+  },
+  "fog": {
+    "color": "#1E293B",
+    "near": 14,
+    "far": 36
+  },
+  "lighting": {
+    "hemiSky": "#93C5FD",
+    "hemiGround": "#1E293B",
+    "hemiIntensity": 0.72,
+    "keyColor": "#FDE68A",
+    "keyIntensity": 1.7,
+    "keyPos": [
+      6,
+      10,
+      6
+    ],
+    "rimColor": "#38BDF8",
+    "rimIntensity": 0.85
+  },
+  "ground": {
+    "pattern": "asphalt",
+    "primary": "#1E293B",
+    "secondary": "#334155",
+    "accent": "#FACC15",
+    "roughness": 0.82
+  },
+  "palette": {
+    "primary": "#334155",
+    "secondary": "#475569",
+    "accent": "#FACC15",
+    "trim": "#38BDF8"
+  },
+  "atmosphere": "dust",
+  "structures": [
+    {
+      "kind": "tower",
+      "pos": [
+        -5.660551867377944,
+        4.836474086064845,
+        -5.5426387147977945
+      ],
+      "size": [
+        1.4756027237162925,
+        9.67294817212969,
+        1.5
+      ],
+      "color": "#475569",
+      "accent": "#FACC15"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        -3.887556283385493,
+        3.1897882743738593,
+        -6.589308926090598
+      ],
+      "size": [
+        1.7348850868758745,
+        6.3795765487477185,
+        1.5
+      ],
+      "color": "#334155",
+      "accent": "#38BDF8"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        -2.0494580819504336,
+        4.122357784304768,
+        -4.841771078668534
+      ],
+      "size": [
+        1.6113194904872215,
+        8.244715568609536,
+        1.5
+      ],
+      "color": "#475569",
+      "accent": "#38BDF8"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        -0.006552296527661383,
+        2.8273436742834748,
+        -6.356656117737293
+      ],
+      "size": [
+        1.5762525870581157,
+        5.6546873485669495,
+        1.5
+      ],
+      "color": "#334155",
+      "accent": "#FACC15"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        1.9584703332511708,
+        3.6635754902847113,
+        -5.713651781715453
+      ],
+      "size": [
+        1.461060440412257,
+        7.327150980569423,
+        1.5
+      ],
+      "color": "#475569",
+      "accent": "#38BDF8"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        3.698061203374527,
+        3.233493160363287,
+        -6.272204262390733
+      ],
+      "size": [
+        1.6881513333064504,
+        6.466986320726574,
+        1.5
+      ],
+      "color": "#334155",
+      "accent": "#38BDF8"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        5.600613405997864,
+        4.856596701685339,
+        -5.702633927576244
+      ],
+      "size": [
+        1.5984041219227947,
+        9.713193403370678,
+        1.5
+      ],
+      "color": "#475569",
+      "accent": "#FACC15"
+    }
+  ],
+  "props": [],
+  "crowdCount": 0,
+  "childrenOffsetZ": 0.45,
+  "safeZones": [
+    {
+      "minX": -2.25,
+      "maxX": 2.25,
+      "minZ": -0.35,
+      "maxZ": 2
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "city_skyline",
+      "minX": -8.5,
+      "maxX": 8.5,
+      "minY": 0,
+      "maxY": 12,
+      "minZ": -7.5,
+      "maxZ": -3.5,
+      "blocksSightline": true
+    }
+  ],
+  "worldName": "Metrópolis del Horizonte",
+  "description": "Entorno 3D city generado proceduralmente para 'Un cartero jubilado encontró una carta sin entregar de hace cuarenta año Un cartero jubilado encontró una carta sin entregar de hace cuarenta años (city)' con clima 'clear'.",
+  "era": "urban_modern",
+  "weather": "clear",
+  "activeZone": "entry",
+  "zones": {
+    "entry": {
+      "id": "entry",
+      "label": "Acceso principal",
+      "center": [
+        0,
+        0,
+        1.4
+      ],
+      "cameraOffset": [
+        0,
+        2.3,
+        7.6
+      ],
+      "lightingBias": "establishing"
+    },
+    "central_plaza": {
+      "id": "central_plaza",
+      "label": "Plaza central",
+      "center": [
+        0,
+        0,
+        0.2
+      ],
+      "cameraOffset": [
+        0.6,
+        2.1,
+        6.4
+      ],
+      "lightingBias": "neutral"
+    },
+    "sanctum_vista": {
+      "id": "sanctum_vista",
+      "label": "Vista del monumento",
+      "center": [
+        0,
+        0,
+        -1.6
+      ],
+      "cameraOffset": [
+        -1.2,
+        1.65,
+        5.8
+      ],
+      "lightingBias": "dramatic"
+    },
+    "elevated_overlook": {
+      "id": "elevated_overlook",
+      "label": "Mirador elevado",
+      "center": [
+        1.4,
+        0,
+        0.6
+      ],
+      "cameraOffset": [
+        -1.6,
+        3.8,
+        7.2
+      ],
+      "lightingBias": "wide"
+    }
+  },
+  "navPoints": [
+    {
+      "id": "nav_entry",
+      "pos": [
+        0,
+        0,
+        1.5
+      ]
+    },
+    {
+      "id": "nav_left",
+      "pos": [
+        -1.35,
+        0,
+        0.35
+      ]
+    },
+    {
+      "id": "nav_center",
+      "pos": [
+        0,
+        0,
+        0.15
+      ]
+    },
+    {
+      "id": "nav_right",
+      "pos": [
+        1.35,
+        0,
+        0.35
+      ]
+    }
+  ],
+  "cameraAnchors": [
+    {
+      "id": "cam_hero",
+      "pos": [
+        0,
+        2.35,
+        7.6
+      ],
+      "lookAt": [
+        0,
+        1.65,
+        -0.8
+      ]
+    },
+    {
+      "id": "cam_low_monument",
+      "pos": [
+        -0.8,
+        1.35,
+        6.8
+      ],
+      "lookAt": [
+        0,
+        2.1,
+        -2.5
+      ]
+    },
+    {
+      "id": "cam_overlook",
+      "pos": [
+        1.6,
+        3.9,
+        7.8
+      ],
+      "lookAt": [
+        0,
+        1.3,
+        -1.2
+      ]
+    }
+  ],
+  "architectureHash": "dedaffdcd5f01c0b48438388",
+  "generationMethod": "procedural_3d_synthesis",
+  "versionNum": 1
+}

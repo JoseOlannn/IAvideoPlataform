@@ -58,13 +58,31 @@ function inferCastSpecs(scriptText = "", genre = "ciencia", era = "contemporary"
   const txt = String(scriptText || "").toLowerCase();
   const g = String(genre || "").toLowerCase();
 
+  if (/(drag[oó]n|criatura|grifo|guardi[aá]n)/.test(txt) && /(explorador|biblioteca|fantas|ciudad perdida|reino|c[aá]mara)/.test(txt)) {
+    return [
+      { role: "explorador", species: "fantasy", gender: "male" },
+      { role: "dragón de cristal", species: "creature", gender: "female" },
+    ];
+  }
   if (g === "scifi" || /(robot|androide|alien|extraterrestre|estaci[oó]n espacial)/.test(txt)) {
     return [
       { role: "navegante sintético", species: "robot", gender: "male" },
       { role: "custodio alienígena", species: "alien", gender: "female" },
     ];
   }
-  if (g === "fantasia" || g === "fantasy" || /(ciudad perdida|explorador|criatura|drag[oó]n|reino)/.test(txt)) {
+  if (/(oc[eé]ano|mar|submarino|sumergid|civilizaci[oó]n.*oc[eé]ano)/.test(txt)) {
+    return [{ role: "oceanógrafa buzo", species: "human", gender: "female" }];
+  }
+  if (/(sol artificial|fusi[oó]n|plasma|tokamak|cien millones)/.test(txt)) {
+    return [{ role: "física de plasma", species: "human", gender: "female" }];
+  }
+  if (/(faro|abandonado|tormenta|costa)/.test(txt)) {
+    return [{ role: "investigadora", species: "human", gender: "female" }];
+  }
+  if (/(cartero|postal|carta)/.test(txt)) {
+    return [{ role: "cartero jubilado", species: "human", gender: "male" }];
+  }
+  if (g === "fantasia" || g === "fantasy" || /(ciudad perdida|explorador|m[aá]gic)/.test(txt)) {
     return [
       { role: "explorador", species: "fantasy", gender: "male" },
       { role: "criatura guardiana", species: "creature", gender: "female" },
@@ -87,9 +105,6 @@ function inferCastSpecs(scriptText = "", genre = "ciencia", era = "contemporary"
   }
   if (g === "emocional") {
     return [{ role: "artesano mayor", species: "human", gender: "male" }];
-  }
-  if (/(oc[eé]ano|mar|submarino|cient[ií]fica|investigaci[oó]n)/.test(txt) || g === "educacion") {
-    return [{ role: "oceanógrafa", species: "human", gender: "female" }];
   }
   return [{ role: "protagonista", species: era === "medieval_castle" ? "historical" : "human", gender: "male" }];
 }
@@ -210,13 +225,12 @@ export function runAutonomousVisualDirector({
   }
   const allWorlds = [primaryWorld, ...companionWorlds];
 
-  // 3. Objetos / criaturas narrativas (1 a 3 por historia, con colisión y comportamiento)
-  const objCats = inferStoryObjectCategories(`${idea} ${scriptText}`, genre).slice(0, 3);
+  // 3. Objetos / criaturas narrativas (1 a 2 fuertemente relevantes, estilizados según era/estilo)
+  const objCats = inferStoryObjectCategories(`${idea} ${scriptText}`, genre).slice(0, 2);
   const forgedObjects = [];
   const objSlots = [
     [1.65, 0, -1.75],
     [-1.7, 0, -1.55],
-    [0.0, 0, -2.95],
   ];
   for (let i = 0; i < objCats.length; i += 1) {
     const cat = objCats[i];
@@ -230,7 +244,7 @@ export function runAutonomousVisualDirector({
       projectSlug: slug,
       persist,
     });
-    forgedObjects.push(objRes.objectSpec);
+    forgedObjects.push({ ...objRes.objectSpec, era, artStyle: artStyleDirection });
     pipelineTraces.push(objRes.pipelineTrace);
   }
 
@@ -313,8 +327,8 @@ export function enrichScenesWithUniverse(scenes, manifest) {
         : zoneIds[idx % zoneIds.length];
 
     const castChars = forgedChars.map((fc, ci) => {
-      const slotX = forgedChars.length === 1 ? 50 : ci === 0 ? 36 : 64;
-      const moveX = forgedChars.length === 1 ? (idx % 2 === 0 ? 54 : 46) : ci === 0 ? 40 : 60;
+      const slotX = forgedChars.length === 1 ? 50 : ci === 0 ? 28 : 74;
+      const moveX = forgedChars.length === 1 ? (idx % 2 === 0 ? 54 : 46) : ci === 0 ? 32 : 70;
       const sm = buildAnimationStateMachine({
         beatText: sc.narration_excerpt || sc.banner_text || "",
         sceneIndex: idx,
@@ -335,11 +349,33 @@ export function enrichScenesWithUniverse(scenes, manifest) {
         animal: "casual",
         creature: "casual",
       };
+      const inferredBodyPlan =
+        fc.bodyPlan || (fc.species === "animal" || fc.species === "creature" ? "quadruped" : "biped");
+      const safeHairStyle =
+        !/egypt/i.test(String(fc.era || manifest.era)) && fc.hairStyle === "nemes"
+          ? "short"
+          : fc.hairStyle || "short";
+      const safeHeldProp =
+        inferredBodyPlan === "quadruped"
+          ? "none"
+          : /faro|suspenso|misterio|terror|noche|tormenta/i.test(`${manifest.idea} ${manifest.genre}`)
+            ? "flashlight"
+            : /fusi[oó]n|laboratorio|ciencia|plasma|oc[eé]ano/i.test(`${manifest.idea} ${manifest.genre}`)
+              ? "tablet"
+              : /cartero|carta|historia|biblioteca/i.test(`${manifest.idea}`)
+                ? "papyrus_scroll"
+                : /herrero|forj/i.test(String(fc.role || ""))
+                  ? "mallet"
+                  : /puerta|c[aá]mara/i.test(String(sc.narration_excerpt || ""))
+                    ? "key"
+                    : "none";
+      const facingDeg = forgedChars.length >= 2 ? (ci === 0 ? 28 : -28) : idx % 2 === 0 ? 18 : -18;
       return {
         id: fc.id,
         name: fc.displayName,
         role: fc.role,
         species: fc.species,
+        body_plan: inferredBodyPlan,
         character_uuid: fc.uuid,
         identity_hash: fc.identityHash,
         facial_structure: fc.facialStructure,
@@ -353,10 +389,10 @@ export function enrichScenesWithUniverse(scenes, manifest) {
           bodyType: fc.bodyType,
           skinTone: fc.skinTone,
           hairColor: fc.hairColor,
-          hairStyle: fc.hairStyle,
-          headwear: fc.headwear || "none",
+          hairStyle: safeHairStyle,
+          headwear: /egypt/i.test(String(fc.era || manifest.era)) ? fc.headwear || "none" : "none",
           facialHair: fc.facialHair || "none",
-          garmentTop: fc.garmentTop || "tunic",
+          garmentTop: fc.garmentTop || "explorer_jacket",
           garmentBottom: fc.garmentBottom || "tailored_trousers",
           collarType: fc.collarType || "none",
           footwear: fc.footwear || "leather_boots",
@@ -372,28 +408,39 @@ export function enrichScenesWithUniverse(scenes, manifest) {
           },
           accessories: Array.isArray(fc.accessories) ? fc.accessories : [],
           silhouetteTag: fc.silhouetteTag,
-          rigType: "modular_forge_3d",
+          rigType: inferredBodyPlan === "quadruped" ? "quadruped_winged_rig" : "modular_forge_3d",
+          bodyPlan: inferredBodyPlan,
           species: fc.species,
           uuid: fc.uuid,
         },
         hand_contact_verified: true,
+        hand_socket_offset: 0,
+        held_prop: safeHeldProp,
+        rig_type: "modular_forge_3d",
         archetype: "cartoon_capsule",
         gender: fc.gender,
         body_type: fc.bodyType,
         skin_tone: fc.skinTone,
         hair_color: fc.hairColor,
-        hair_style: fc.hairStyle,
+        hair_style: safeHairStyle,
         outfit: outfitMap[fc.species] || "casual",
         outfit_color: fc.palette?.primary || "#334155",
-        accessory: fc.species === "human" && idx % 3 === 1 ? "glasses" : "none",
+        accessory:
+          fc.species === "human" &&
+          (Array.isArray(fc.accessories) && fc.accessories.includes("glasses")
+            ? true
+            : /f[ií]sica|cartero|relojero|artesano/i.test(String(fc.role || "")))
+            ? "glasses"
+            : "none",
         pose: "pointing",
-        expression: idx === 0 ? "shocked" : idx === total - 1 ? "proud" : "thinking",
+        expression: idx === 0 ? "shocked" : idx === total - 1 ? "proud" : idx % 3 === 0 ? "focused" : "thinking",
         action_name: sm.primaryState,
         speaking: ci === 0,
         x: slotX,
         move_to_x: moveX,
         y: 66,
-        z_depth: ci === 0 ? 0.35 : 0.15,
+        z_depth: ci === 0 ? 0.45 : inferredBodyPlan === "quadruped" ? -0.72 : 0.12,
+        facing_deg: facingDeg,
         facing: forgedChars.length >= 2 ? (ci === 0 ? "right" : "left") : idx % 2 === 0 ? "right" : "left",
         scale: 1.0,
         render_style: manifest.artStyleDirection === "comic_3d" ? "comic_3d" : "pixar_aces",
@@ -404,10 +451,18 @@ export function enrichScenesWithUniverse(scenes, manifest) {
     const primarySm = castChars[0]?._sm || null;
     const cleanChars = castChars.map(({ _sm, ...rest }) => rest);
     const keepBanner = sc.continue_from_prev && idx > 0 ? enriched[idx - 1].banner_text : sc.banner_text;
+    const isHistoryGenre = manifest.genre === "historia";
+    const isAviationTopic = /\b(?:avi[oó]n|aviones|vuelan?|vuelos?|mercator|geod[eé]sic)\b/i.test(`${manifest.idea} ${sc.narration_excerpt || ""}`);
+    const safeBanner =
+      keepBanner && !isAviationTopic && /L[IÍ]NEA RECTA REAL|ILUSI[OÓ]N DEL MAPA|ATAJO POLAR/i.test(keepBanner)
+        ? "CÁMARA SECRETA"
+        : keepBanner && !isHistoryGenre && /GIRO HIST[OÓ]RICO/i.test(keepBanner)
+          ? "GIRO INESPERADO"
+          : keepBanner;
 
     enriched.push({
       ...sc,
-      banner_text: keepBanner,
+      banner_text: safeBanner,
       background_id: world?.backgroundId || sc.background_id,
       world_spec: world || sc.world_spec,
       world_zone: activeZone,

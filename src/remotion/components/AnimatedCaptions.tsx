@@ -182,6 +182,23 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({
       };
     }
 
+    if (subtitleStyle === "cards_viral_white") {
+      // Estilo limpio del kit Illustrated 2.5D: blanco ultra-bold + contorno tinta #241726,
+      // 1–3 palabras a ~70% de altura (zona segura móvil), pop sutil en palabra activa.
+      return {
+        ...base,
+        fontFamily: '"Archivo Black", "Inter", "Segoe UI", system-ui, sans-serif',
+        fontWeight: 900,
+        fontSize: metrics.captionFontSize + (isActive ? 6 : 2) + (wordLen >= 11 ? -8 : 0),
+        padding: "2px 6px",
+        color: isActive ? "#F2E3C0" : "#FFFFFF",
+        WebkitTextStroke: "7px #241726",
+        paintOrder: "stroke fill",
+        textShadow: "0 6px 0 #241726, 0 10px 20px rgba(36,23,38,0.55)",
+        textTransform: "none",
+      };
+    }
+
     if (subtitleStyle === "clean_storytelling") {
       // Estilo exacto ejemplo/1 y ejemplo/2: mayúsculas blancas, activa amarillo dorado,
       // contorno negro grueso nítido sin caja opaca pesada.
@@ -222,13 +239,13 @@ export const AnimatedCaptions: React.FC<AnimatedCaptionsProps> = ({
     <div
       style={{
         position: "absolute",
-        bottom: metrics.captionBottom,
+        bottom: subtitleStyle === "cards_viral_white" ? Math.round(height * 0.27) : metrics.captionBottom,
         left: 0,
         right: 0,
         display: "flex",
         justifyContent: "center",
-        paddingLeft: isVerticalMobile ? 52 : 44,
-        paddingRight: isVerticalMobile ? 114 : 44,
+        paddingLeft: subtitleStyle === "cards_viral_white" ? 48 : isVerticalMobile ? 52 : 44,
+        paddingRight: subtitleStyle === "cards_viral_white" ? 48 : isVerticalMobile ? 114 : 44,
         pointerEvents: "none",
         transform: `translateY(${pageEntryY}px) scale(${pageEntryScale})`,
         opacity: pageEntryOpacity,

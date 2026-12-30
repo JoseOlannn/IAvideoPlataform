@@ -282,6 +282,52 @@ export function detectNearExtraEdgeClipping(scene) {
 }
 
 /**
+ * v10.1 — Regla de soporte físico para poses en suelo/asiento.
+ * Prohíbe ejecutar `sit` si no existe un objeto asiento real (`chair`, `bench`, `rock_seat`, `furniture`, `stool`)
+ * colocado en la escena. También evita actores flotando en `y > 0.05` sin acción aérea.
+ */
+const SEAT_KEYWORDS = /\b(?:chair|bench|rock_seat|stool|furniture|seat|silla|banco|asiento|taburete)\b/i;
+const AERIAL_ACTIONS = new Set(["jump", "fall", "fly", "hover", "glide"]);
+
+export function enforceSeatSupportRule(scenes) {
+  let fixes = 0;
+  const out = (scenes || []).map((sc) => {
+    const props = [
+      ...(Array.isArray(sc?.interactive_props_3d) ? sc.interactive_props_3d : []),
+      ...(Array.isArray(sc?.universe_objects_3d) ? sc.universe_objects_3d : []),
+    ];
+    const hasSeat =
+      props.some((p) => SEAT_KEYWORDS.test(`${p?.type || ""} ${p?.category || ""} ${p?.id || ""} ${p?.name || ""}`)) ||
+      Boolean(sc?.illustrated_spec?.hasSeat);
+    const chars = Array.isArray(sc?.characters_json) ? sc.characters_json : [];
+    const nextChars = chars.map((ch) => {
+      const act = String(ch?.action_name || "");
+      let next = ch;
+      if (act === "sit" && !hasSeat) {
+        fixes += 1;
+        next = { ...next, action_name: "heartfelt_gesture" };
+      }
+      if (Number(next?.world_y ?? 0) > 0.05 && !AERIAL_ACTIONS.has(String(next?.action_name || ""))) {
+        fixes += 1;
+        next = { ...next, world_y: 0 };
+      }
+      return next;
+    });
+    return {
+      ...sc,
+      characters_json: nextChars,
+      scene_actions: Array.isArray(sc?.scene_actions)
+        ? sc.scene_actions.map((a) => {
+            const match = nextChars.find((c) => c.id === a.actorId);
+            return match && a.action === "sit" && !hasSeat ? { ...a, action: match.action_name } : a;
+          })
+        : sc?.scene_actions,
+    };
+  });
+  return { scenes: out, fixes };
+}
+
+/**
  * Resuelve automáticamente la colocación de todos los actores en cada escena
  * garantizando margen >= 0.45 respecto a obstáculos sólidos y >= 0.72 entre actores,
  * más despeje vertical de cámara si un prop lineal de fondo cruza un actor en perspectiva.
@@ -291,7 +337,10 @@ export function solveScenePlacements(scenes, options = {}) {
   const margin = Number(options.margin ?? reg.defaultSafetyMargin ?? 0.45);
   let totalAdjustments = 0;
 
-  const solved = (scenes || []).map((sc) => {
+  const { scenes: seatSafeScenes, fixes: seatFixes } = enforceSeatSupportRule(scenes || []);
+  totalAdjustments += seatFixes;
+
+  const solved = seatSafeScenes.map((sc) => {
     const cfg = reg.sets?.[sc?.background_id];
     const chars = Array.isArray(sc?.characters_json) ? sc.characters_json : [];
     if (!cfg || chars.length === 0) return sc;

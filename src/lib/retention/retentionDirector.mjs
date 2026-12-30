@@ -8,8 +8,8 @@
  */
 
 const HOOK_CAMERAS = ["dolly_zoom", "whip_pan", "arc_low", "dolly_in", "zoom_in"];
-const BODY_CAMERAS = ["orbit_hero", "dolly_track", "rack_focus", "pan_right", "dolly_in", "crane_down", "pan_left", "orbit_drift"];
-const BODY_SHOTS = ["medium", "closeup", "low_angle", "high_angle", "wide", "over_the_shoulder"];
+const BODY_CAMERAS = ["orbit_hero", "dolly_track", "rack_focus", "pan_right", "dolly_in", "crane_down", "pan_left", "orbit_drift", "crane_up"];
+const BODY_SHOTS = ["medium", "closeup", "low_angle", "high_angle", "wide", "over_the_shoulder", "extreme_wide", "dutch_angle"];
 
 function snap30(ms) {
   return Math.round(Math.round((ms / 1000) * 30) * (1000 / 30));
@@ -208,14 +208,28 @@ export function planFourActRetentionStructure({
       lastTwistBreathMarked = true;
     }
 
-    // Prohibir cámara/plano idénticos en escenas consecutivas dentro del mismo acto
+    // Prohibir cámara/plano idénticos en escenas consecutivas dentro del mismo acto (coreografía variada por escena/acto)
     if (i > 0) {
       const prev = work[i - 1];
+      const shotShift = (i + (subjectProfile?.subjectId?.length || 3)) % BODY_SHOTS.length;
+      const camShift = (i + (actIndex * 2)) % BODY_CAMERAS.length;
       if (prev.shot_type === sc.shot_type) {
-        sc.shot_type = BODY_SHOTS.find((st) => st !== prev.shot_type) || "closeup";
+        for (let k = 0; k < BODY_SHOTS.length; k += 1) {
+          const cand = BODY_SHOTS[(shotShift + k) % BODY_SHOTS.length];
+          if (cand !== prev.shot_type && (cand !== "dutch_angle" || actIndex === 3 || sc.lighting === "noir_rim" || sc.lighting === "cold")) {
+            sc.shot_type = cand;
+            break;
+          }
+        }
       }
       if (prev.camera_motion === sc.camera_motion) {
-        sc.camera_motion = BODY_CAMERAS.find((cm) => cm !== prev.camera_motion) || "orbit_hero";
+        for (let k = 0; k < BODY_CAMERAS.length; k += 1) {
+          const cand = BODY_CAMERAS[(camShift + k) % BODY_CAMERAS.length];
+          if (cand !== prev.camera_motion) {
+            sc.camera_motion = cand;
+            break;
+          }
+        }
       }
     }
 

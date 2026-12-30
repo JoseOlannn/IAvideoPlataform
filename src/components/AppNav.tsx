@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { href: "/crear", label: "Crear video" },
   { href: "/biblioteca", label: "Biblioteca" },
   { href: "/estrategia", label: "Estrategia" },
+  { href: "/agente-canal", label: "Agente Canal" },
   { href: "/publicacion", label: "Publicación" },
   { href: "/analitica", label: "Analítica" },
 ];

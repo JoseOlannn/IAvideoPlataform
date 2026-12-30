@@ -1,0 +1,31 @@
+{
+  "id": "obj_furniture_16dd9006",
+  "name": "FURNITURE · val-master-emocional-cartas",
+  "category": "furniture",
+  "description": "FURNITURE · val-master-emocional-cartas: Un cartero jubilado encontró una carta sin entregar de hace cuarenta año Un cartero jubilado encontró una carta sin entregar de hace cuarenta años",
+  "materialType": "carved_oak",
+  "materials": {
+    "primary": "#78350F",
+    "accent": "#D97706",
+    "roughness": 0.65,
+    "metalness": 0.15
+  },
+  "scale": 1,
+  "position": [
+    1.65,
+    0,
+    -1.75
+  ],
+  "behavior": "static",
+  "collisionAabb": {
+    "minX": 0.95,
+    "maxX": 2.35,
+    "minY": 0,
+    "maxY": 1,
+    "minZ": -2.2,
+    "maxZ": -1.3
+  },
+  "identityHash": "16dd9006010c6e0aad89a177",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

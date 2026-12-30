@@ -1,0 +1,35 @@
+{
+  "id": "prop_25d_reloj_bronce_engranajes",
+  "type": "prop_subject",
+  "lane": "illustrated_25d",
+  "kind": "antique_pocket_watch",
+  "name": "Reloj antiguo de bronce con engranajes",
+  "tags": [
+    "reloj",
+    "bronce",
+    "engranajes",
+    "relojero",
+    "emocional"
+  ],
+  "era": "timeless_craft",
+  "style": "illustrated_25d",
+  "palette": {
+    "bg60": "#2D1E3E",
+    "mid30": "#4A2E22",
+    "accent10": "#F59E0B",
+    "skyTop": "#1F1638",
+    "skyHorizon": "#F97316",
+    "fog": "#6D3B47"
+  },
+  "colliders": [
+    {
+      "id": "prop_box",
+      "minX": -0.5,
+      "maxX": 0.5,
+      "minY": 0,
+      "maxY": 0.8,
+      "minZ": -0.5,
+      "maxZ": 0.5
+    }
+  ]
+}

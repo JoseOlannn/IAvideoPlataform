@@ -1,0 +1,31 @@
+{
+  "id": "obj_tool_ea4f2c52",
+  "name": "TOOL · val-master-fantasia-guardian",
+  "category": "tool",
+  "description": "TOOL · val-master-fantasia-guardian: Un explorador encuentra una biblioteca flotante custodiada por un dragón Un explorador encuentra una biblioteca flotante custodiada por un dragón de cristal",
+  "materialType": "iron_wood",
+  "materials": {
+    "primary": "#64748B",
+    "accent": "#D97706",
+    "roughness": 0.65,
+    "metalness": 0.15
+  },
+  "scale": 0.9,
+  "position": [
+    1.65,
+    0,
+    -1.75
+  ],
+  "behavior": "rotate",
+  "collisionAabb": {
+    "minX": 1.425,
+    "maxX": 1.875,
+    "minY": 0,
+    "maxY": 0.63,
+    "minZ": -1.975,
+    "maxZ": -1.525
+  },
+  "identityHash": "ea4f2c523cdb37533481e936",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

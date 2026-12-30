@@ -1,6 +1,6 @@
-# Contrato Visual y Audiovisual — IAvideoPlataform 6.0 (`STYLE.md` v6.0 · Estandarización Total)
+# Contrato Visual y Audiovisual — IAvideoPlataform (`STYLE.md` · Estándar Actual)
 
-> **Regla absoluta:** Costo `$0.00`, 100 % local (Three.js procedural + Remotion + Edge TTS + FFmpeg/Python). Cero hardcoding por video de prueba: todo video futuro generado desde un simple prompt utiliza exactamente el mismo motor estandarizado (`factory_pipeline.mjs`).
+> **Regla absoluta:** Costo `$0.00`, 100 % local (Three.js procedural + Remotion + Edge TTS + FFmpeg/Python). Cero hardcoding por video de prueba: todo video futuro generado desde un prompt (`create_autonomous_video.mjs` / `factory_pipeline.mjs`) utiliza el mismo motor estandarizado.
 
 ---
 

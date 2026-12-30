@@ -14,6 +14,7 @@ import {
 
 const PROTECTED_API_ROUTES = [
   "src/app/api/analytics/route.ts",
+  "src/app/api/channel-agent/route.ts",
   "src/app/api/ideas/route.ts",
   "src/app/api/ideas/[id]/route.ts",
   "src/app/api/projects/[id]/route.ts",

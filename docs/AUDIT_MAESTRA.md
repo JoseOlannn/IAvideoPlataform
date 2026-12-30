@@ -1,0 +1,49 @@
+# Auditoría Profunda — IAvideoPlataform (Misión Maestra)
+
+> **Fecha:** 2026-12-30  
+> **Base auditada:** `HEAD = 20fbebf` (local, costo `$0.00`, sin cambios remotos).  
+> **Enfoque:** Calidad audiovisual real del MP4 final (personajes, mundos, objetos, animación, cámara, guion, audio y QC), verificada inspeccionando código fuente y fotogramas reales de `val-v10-fantasia`, `val-v10-scifi`, `val-v10-medieval`, `val-v10-suspenso`, `val-v10-tenochtitlan-*` y `val-v9-ciega-aviones-ruta`.
+
+---
+
+## 1. Hardware Local y Viabilidad Técnica Real
+
+| Recurso | Estado real medido | Implicación técnica |
+| --- | --- | --- |
+| Runtime JS | Node `v24.18.0`, Next.js `16.5.3`, Remotion `4.0.551`, Three.js + R3F | Render 3D determinista en CPU/ANGLE viable; sin necesidad de Lambda pagado. |
+| Runtime Python | Python `3.14.6` (`numpy`, `Pillow`, `edge-tts`) | Audio BS.1770, VAD WAV pipe, pHash y hojas de contacto `$0.00` locales. |
+| Memoria / Disco | `31.5 GB RAM`, `~383 GB` libres | Sobra margen para renders segmentados y librerías `.glb` locales. |
+| GPU / VRAM | **`0 GB VRAM` dedicada** (CPU / ANGLE) | **No** viable para modelos neuronales pesados de video/3D locales (Hunyuan3D, TripoSR, SVD, Wan). |
+| Herramientas externas | Sin Blender, PyTorch, Diffusers, `trimesh`, `pygltflib` | Se mantiene generación **100% procedural PBR + Canvas textures + exportador glTF 2.0 puro en Node**. |
+
+**Declaración honesta de procedencia:** la plataforma **NO** utiliza generación neuronal 3D ni de video en local; todo el contenido visual proviene de síntesis procedural determinista en Three.js (`LatheGeometry`, mallas compuestas PBR, texturas `CanvasTexture`, `UniversalBlueprint3D`, `ModularActor3D`, `UniverseActor3D`) y variaciones trazables de assets persistidos. Si en el futuro se quisiera integrar generación neuronal local de mallas/texturas, requeriría GPU dedicada (`>= 12–24 GB VRAM`, ~\$800–\$2,000 USD hardware o API externa de pago).
+
+---
+
+## 2. Matriz Real de Auditoría del Repositorio
+
+| Componente | Estado real | Evidencia (`path:line` / fotogramas MP4) | Defecto raíz | Impacto en el MP4 final | Solución implementada | Prioridad |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Enrutamiento morfológico de especies** | Roto en `fantasy` | `src/remotion/three/Stage3D.tsx:615` + `val-v10-fantasia/contact_sheet.png` (`t=1.1s–17.9s`) | `ch.species === "fantasy"` se envía al bloque cuadrúpedo alado de `UniverseActor3D` | El explorador humanoide de fantasía aparece como **animal morado cuadrúpedo** con 2 rectángulos negros por alas | Separar `body_plan` (`biped` vs `quadruped`): solo `robot`, `alien`, `animal`, `creature` (o `fantasy` explícitamente `quadruped`) van a `UniverseActor3D`; los héroes `fantasy` bípedos usan `ModularActor3D` con capa rúnica, hombreras y botas | **P0** |
+| **Geometría no humana (`UniverseActor3D`)** | Básico / bloque | `src/remotion/three/UniverseActor3D.tsx:60–281` + `val-v10-scifi`, `val-v10-fantasia` | Robot = cajas lisas; criatura = cápsula + 2 rectángulos planos giratorios sin costillas ni articulaciones; animal comparte alas | Personajes no humanos se ven como juguetes primitivos de prueba | Reconstruir los 4 arquetipos (`robot`, `alien`, `animal` sin alas, `creature` dragón/grifo con alas de 2 segmentos y costillas, cuernos curvos, codos/rodillas articuladas y `handSocket`) | **P0** |
+| **Vestuario y rostros humanos (`ModularActor3D`)** | Parcial / repetitivo | `src/remotion/three/ModularActor3D.tsx:1100–1360` + `val-v10-medieval`, `val-v10-suspenso` | Solo `shendyt`, `trench_coat`, `lab_coat`, `greek_chiton` tienen piezas 3D; roles `forged_brigandine`, `runic_cloak_tunic`, `explorer_jacket`, `artisan_apron` caen a playera lisa; cabello casi siempre domo negro | Herreros medievales e investigadoras de suspenso parecen avatares genéricos con el mismo gorro negro | Añadir piezas 3D esculpidas para brigandina/armadura+capa+hombreras, túnica rúnica con capa/capucha, chaqueta exploradora con correa y bolsillo, traje de buceo/delantal/uniforme postal; añadir nariz 3D, orejas, cejas animadas y 9 siluetas de cabello reales | **P0** |
+| **Objetos narrativos (`UniverseObjects3D` / `objectForge10`)** | Clonado severo | `src/remotion/three/UniverseObjects3D.tsx:55–78` + `val-v10-fantasia`, `val-v10-scifi`, `val-v10-medieval` | El mismo **marco café + aro amarillo flotante** (`monumental_door`) aparece en fantasía, sci-fi **y** medieval sin relación con el estilo | Destruye la identidad visual de cada mundo y hace que todos los videos parezcan clonados | Rediseñar `monumental_door` por época/material (arco de piedra tallada, compuerta metálica sci-fi, rastrillo de hierro), eliminar aro amarillo genérico, mejorar `tech_device`/`historical_artifact`/`sword`/`vehicle`/`plant` y limitar `monumental_door` solo a escenas sobre puertas reales | **P0** |
+| **Texturas de suelo y escenarios (`ProceduralWorld3D`)** | Geométrico plano | `src/remotion/sets/ProceduralWorld3D.tsx:10–120` + `val-v10-medieval`, `val-v10-suspenso`, `val-v10-fantasia` | Patrón `tile`/`cobble`/`grass` pinta cuadros de 32×32 tipo tablero de ajedrez; poca niebla y poca silueta de fondo | Suelos lucen sintéticos/Minecraft y fondos pierden profundidad cinematográfica | Actualizar `paintGroundPattern` a lajas erosionadas multitono, empedrado húmedo con reflejos, placas metálicas con remaches y tiras LED, cáusticas marinas y suelo orgánico; añadir `<fog>` calibrado, haces volumétricos y acentos animados por arquetipo | **P1** |
+| **Fuga de banners entre géneros** | Roto | `val-v10-scifi` (`t=16.7s`: `LÍNEA RECTA REAL`), `val-v10-medieval` / `val-v10-suspenso` (`t=1.0s`: `GIRO HISTÓRICO`) | `generateSpanishNaturalHeadline` y `viralHookEngine` disparaban patrones de avión ante `"mapa"` y fallback `GIRO HISTÓRICO` en géneros no históricos | Titulares desconectados del tema que rompen credibilidad inmediatamente | Restringir `LÍNEA RECTA REAL`/`ATAJO POLAR`/`ILUSIÓN DEL MAPA` a aviación/cartografía; restringir `GIRO HISTÓRICO` a `genre === "historia"`; añadir bloqueante `genre_banner_coherence_check` | **P0** |
+| **Cámara y encuadres (`Stage3D` / `retentionDirector`)** | Repetitivo | `src/remotion/three/Stage3D.tsx` + `src/lib/retention/retentionDirector.mjs` | Sin `extreme_wide` ni `dutch_angle`; secuencias muy parecidas entre videos; `target` centrado fijo | Todos los videos comparten una gramática visual similar | Añadir `extreme_wide` y `dutch_angle` (`±8°..±10°`), offset de regla de tercios y coreografía sembrada por `(genre, slug)` sin repeticiones consecutivas | **P1** |
+| **Contacto físico mano-objeto y animación** | Metadato débil | `src/lib/universe/universeQc.mjs` + `val-v10-suspenso` (`t=3.0s–13.1s`) | Validación de contacto basada solo en existencia de propiedades, no en distancia espacial 3D entre `handSocket` y objeto | Un personaje puede quedar inmóvil o lejos de un objeto y el QC lo marca PASS | Calcular distancia 3D real en espacio de mundo (`<= 0.12` prop en mano, `<= 1.45` en alcance de manipulación) y mejorar fases anticipación/ejecución/reacción/recuperación | **P1** |
+| **Doble sistema de memoria creativa** | Fragmentado | `public/creative_universe/` (`universe_registry.json`) vs `assets/library/` (`catalog.json`) | Dos almacenes separados sin fachada unificada | Confusión al buscar/reutilizar assets entre pipelines | Crear fachada `src/lib/universe/unifiedCreativeMemory.mjs` (`SEARCH → REUSE → ADAPT → GENERATE → REGISTER → VALIDATE`) preservando compatibilidad con ambos | **P1** |
+| **Entrada autónoma de 1 solo prompt** | Parcial | `scripts/factory_pipeline.mjs` requiere `video_config.json` + `script.txt` previos | No existe CLI directo `--prompt "..." --slug ...` que orqueste todo de extremo a extremo | Obliga a crear archivos manualmente antes de producir | Crear `scripts/create_autonomous_video.mjs` (`--prompt`, `--slug`, `--reuse-from`) | **P1** |
+| **QC Narrativo-Visual y separación de métricas** | Falsos positivos / mezcla | `scripts/qc_narrative_visual.py` + `val-v9-ciega-aviones-ruta` (`NV 44/100`) | `"aplastar"`/`"estira"` disparaba `haul_rope`; cielos espaciales/nocturnos oscuros contaban como `"pared plana"` | Castiga escenas oscuras válidas mientras dejaba pasar `LÍNEA RECTA REAL` en sci-fi y el dragón mal enrutado en fantasía | Corregir regex `haul_rope`, calibrar flatness para escenas espaciales/nocturnas/océano, añadir `species_morphology_fidelity_check`, `genre_banner_coherence_check`, `no_cloned_monumental_door_check`, `hand_object_3d_contact_check`, y separar `measuredMetrics` / `heuristicMetrics` / `estimatedMetrics` / `realPlatformMetrics` | **P0** |
+| **Documentación (`README.md`)** | Desactualizado | `README.md:1–20` | Sigue presentando la plataforma como **IAvideoPlataform 6.0** | No refleja motor 10.0, sync PCM exacto, Asset Factory ni arquitectura actual | Actualizar `README.md` y `STYLE.md` con el estado real medido | **P2** |
+| **Sync voz-subtítulos (`generar_voz.py`)** | **Sólido (no reconstruir)** | `v10_sync_audit.json` (`0/-10 ms` inicio, `+8/+15 ms` fin) | Solo requería verificar junto al audio de las nuevas producciones | Ya cumple precisión de sample en PCM lineal | Mantener intacto y medir en los 6 nuevos MP4 | Mantener |
+
+---
+
+## 3. Qué NO se reconstruye (ya funciona bien)
+
+- `scripts/generar_voz.py` (recorte sample-exacto PCM + compensación VAD `encoder_delay`).
+- `scripts/audio_engine.py` y `scripts/audio/` (9 géneros musicales, 4 actos, ducking `-16 LUFS`, BS.1770, 0 clipping en todas las pruebas).
+- `src/remotion/components/TopBanner.tsx` y `src/remotion/components/AnimatedCaptions.tsx` (diseño editorial y karaoke móvil limpios).
+- `src/remotion/UniversalBlueprint3D.tsx` (cielo 60-30-10 con nubes/rayos solares y pirámides/volcanes de Tenochtitlán validados).
+- `src/lib/supabase/sceneSyncCodec.mjs` (solo se amplía para preservar `extreme_wide`, `dutch_angle` y `body_plan`).

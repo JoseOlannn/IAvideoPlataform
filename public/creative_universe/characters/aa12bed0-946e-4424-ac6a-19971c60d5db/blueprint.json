@@ -1,0 +1,117 @@
+{
+  "id": "human_hugo_156",
+  "displayName": "Hugo el Explorador",
+  "species": "human",
+  "bodyPlan": "biped",
+  "role": "cartero jubilado",
+  "era": "urban_modern",
+  "genre": "emocional",
+  "gender": "male",
+  "narrativeAge": 27,
+  "personality": "valiente y empático",
+  "backstory": "Hugo el Explorador, cartero jubilado (human) originario del universo 'Un cartero jubilado encontró una carta sin entregar de hace cuarenta año Un cartero jubilado encontró una carta sin entregar de hace cuarenta años'.",
+  "skinTone": "#A96E38",
+  "hairColor": "#1E293B",
+  "hairStyle": "long",
+  "headwear": "none",
+  "facialHair": "none",
+  "bodyType": "average",
+  "facialStructure": {
+    "faceShape": "heart",
+    "jawWidth": 0.956,
+    "eyeSpacing": 0.897,
+    "eyeShape": "wide",
+    "eyeColor": "#3B82F6",
+    "noseBridge": 0.887,
+    "mouthCurve": -0.169,
+    "browArch": 0.971
+  },
+  "bodyProportions": {
+    "heightScale": 0.962,
+    "shoulderWidth": 1.009,
+    "torsoRatio": 1.024,
+    "limbRatio": 1.028,
+    "headScale": 1.047
+  },
+  "faceSignature": "human:heart:wide:0.956:0.897",
+  "silhouetteTag": "human_postal_uniform_0.962_1.009",
+  "identityHash": "a87b1b90c8fbed5dedbf51dc",
+  "garmentTop": "postal_uniform",
+  "garmentBottom": "tailored_trousers",
+  "footwear": "hiking_boots",
+  "fabricTexture": "wool_twill",
+  "palette": {
+    "primary": "#0F766E",
+    "secondary": "#1E293B",
+    "accent": "#F97316",
+    "trim": "#FED7AA",
+    "leather": "#57534E"
+  },
+  "accessories": [
+    "utility_belt"
+  ],
+  "voiceId": "es-AR-TomasNeural",
+  "expressions": [
+    "neutral",
+    "happy",
+    "angry",
+    "shocked",
+    "scared",
+    "sad",
+    "thinking",
+    "proud",
+    "curious"
+  ],
+  "rigSpec": {
+    "rigType": "biped_humanoid_rig",
+    "bones": [
+      "root",
+      "pelvis",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "shoulder_L",
+      "elbow_L",
+      "hand_L",
+      "shoulder_R",
+      "elbow_R",
+      "hand_R",
+      "hip_L",
+      "knee_L",
+      "foot_L",
+      "hip_R",
+      "knee_R",
+      "foot_R"
+    ],
+    "handSockets": [
+      "hand_L",
+      "hand_R"
+    ],
+    "ikChains": [
+      "arm_L",
+      "arm_R",
+      "leg_L",
+      "leg_R"
+    ]
+  },
+  "movementRepertoire": [
+    "idle",
+    "walk_slow",
+    "walk_fast",
+    "run",
+    "look_at_object",
+    "express_emotion",
+    "manipulate_object",
+    "open_door",
+    "climb_stairs",
+    "point_explain",
+    "converse",
+    "interact_character",
+    "sit",
+    "get_up"
+  ],
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1,
+  "createdFromIdea": "Un cartero jubilado encontró una carta sin entregar de hace cuarenta año Un cartero jubilado encontró una carta sin entregar de hace cuarenta años"
+}

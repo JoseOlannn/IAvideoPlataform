@@ -33,7 +33,7 @@ export const STAGE3D_BACKGROUNDS = new Set<string>([
 ]);
 
 export function isStage3DBackground(backgroundId: string): boolean {
-  return STAGE3D_BACKGROUNDS.has(backgroundId);
+  return STAGE3D_BACKGROUNDS.has(backgroundId) || backgroundId.startsWith("stage3d_world_");
 }
 
 function makeCanvasTexture(

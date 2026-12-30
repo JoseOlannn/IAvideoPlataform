@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
+import type { CinematicProfileSpec } from "../types/video";
+import { getUniversalPbrMaps } from "./cinematic/pbrMaterialLibrary";
+import { CinematicWater3D } from "./cinematic/CinematicShaders";
 
 export interface BlueprintPrimitive {
   id: string;
@@ -219,22 +222,44 @@ const PrimitiveMesh3D: React.FC<{
   prim: BlueprintPrimitive;
   t: number;
   waterTex: THREE.CanvasTexture | null;
-}> = ({ prim, t, waterTex }) => {
+  cinematicProfile?: CinematicProfileSpec | null;
+}> = ({ prim, t, waterTex, cinematicProfile = null }) => {
   const [sx, sy, sz] = prim.size;
   const [px, py, pz] = prim.pos;
   const rough = prim.roughness ?? 0.82;
   const metal = prim.metalness ?? 0.05;
+  const layers = cinematicProfile?.layers;
+  const usePbr = layers ? layers.pbrTextures : true;
+  const useWaterShader = layers ? layers.proceduralMotion || layers.fresnelReflections : true;
 
-  const stoneTex = useMemo(() => {
+  const pbrMaps = useMemo(() => {
+    if (!usePbr) return null;
     if (prim.kind === "stepped_pyramid" || prim.kind === "arch" || prim.isWalkable) {
-      return makeStoneTexture(prim.color);
+      return getUniversalPbrMaps("stone_masonry", prim.color, prim.accent || "#78350F");
     }
     return null;
-  }, [prim.kind, prim.color, prim.isWalkable]);
+  }, [usePbr, prim.kind, prim.color, prim.accent, prim.isWalkable]);
 
-  useEffect(() => () => stoneTex?.dispose(), [stoneTex]);
+  const stoneTex = pbrMaps?.map ?? null;
 
   if (prim.kind === "water_plane") {
+    if (useWaterShader) {
+      return (
+        <CinematicWater3D
+          position={[px, py + sy * 0.5, pz]}
+          width={Math.max(0.5, sx)}
+          depth={Math.max(0.5, sz)}
+          t={t}
+          deepColor={cinematicProfile?.waterColorDeep || "#0D354F"}
+          shallowColor={prim.color || cinematicProfile?.waterColorShallow || "#1E6F8C"}
+          skyTop={cinematicProfile?.skyTop || "#1E4B7A"}
+          skyHorizon={cinematicProfile?.skyHorizon || "#F3C685"}
+          motionEnabled={layers ? layers.proceduralMotion : true}
+          fresnelEnabled={layers ? layers.fresnelReflections : true}
+          opacity={0.93}
+        />
+      );
+    }
     const waveY = py + Math.sin(t * 1.4) * 0.025;
     if (waterTex) {
       waterTex.offset.x = (t * 0.02) % 1;
@@ -270,8 +295,11 @@ const PrimitiveMesh3D: React.FC<{
               <mesh position={[0, yCenter, 0]} castShadow receiveShadow>
                 <boxGeometry args={[sx * factor, tierH * 0.96, sz * factor]} />
                 <meshStandardMaterial
-                  color={prim.color}
+                  color={stoneTex ? "#FFFFFF" : prim.color}
                   map={stoneTex ?? undefined}
+                  roughnessMap={pbrMaps?.roughnessMap ?? undefined}
+                  bumpMap={pbrMaps?.bumpMap ?? undefined}
+                  bumpScale={pbrMaps ? 0.045 : 0}
                   roughness={rough}
                   metalness={metal}
                 />
@@ -452,11 +480,13 @@ export const UniversalBlueprint3D: React.FC<{
   propBlueprints?: UniversalPropBlueprint[];
   sceneFrame: number;
   sceneDurationFrames?: number;
+  cinematicProfile?: CinematicProfileSpec | null;
   children?: React.ReactNode;
 }> = ({
   worldBlueprint,
   propBlueprints = [],
   sceneFrame,
+  cinematicProfile = null,
   children,
 }) => {
   const t = sceneFrame / 30;
@@ -524,6 +554,7 @@ export const UniversalBlueprint3D: React.FC<{
           prim={prim}
           t={t}
           waterTex={prim.kind === "water_plane" ? waterTex : null}
+          cinematicProfile={cinematicProfile}
         />
       ))}
 

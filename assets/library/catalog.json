@@ -1,6 +1,6 @@
 {
   "version": "asset-library-10.0",
-  "updatedAt": "2026-12-30T06:35:03.896Z",
+  "updatedAt": "2026-12-30T21:42:12.086Z",
   "assets": [
     {
       "id": "world_lago_de_texcoco_y_tenochtitlan",
@@ -22,7 +22,7 @@
         "skyHorizon": "#F4D35E",
         "fog": "#84A9AC"
       },
-      "usageCount": 2,
+      "usageCount": 6,
       "createdFromTopic": "Cómo construyeron Tenochtitlán sobre un lago sin que se hundiera",
       "parentAssetId": null,
       "thumbnailPath": "assets/library/worlds/world_lago_de_texcoco_y_tenochtitlan/preview.png",
@@ -65,9 +65,10 @@
           "maxZ": -7.6
         }
       ],
-      "updatedAt": "2026-12-30T06:35:03.571Z",
+      "updatedAt": "2026-12-30T20:22:31.020Z",
       "usedInProjects": [
-        "val-v10-tenochtitlan-acueducto"
+        "val-v10-tenochtitlan-acueducto",
+        "val-v10-tenochtitlan-lago"
       ]
     },
     {
@@ -93,7 +94,7 @@
         "mid30": "#C8A97E",
         "accent10": "#F4A261"
       },
-      "usageCount": 2,
+      "usageCount": 6,
       "createdFromTopic": "Cómo construyeron Tenochtitlán sobre un lago sin que se hundiera",
       "parentAssetId": null,
       "thumbnailPath": "assets/library/characters/char_ingeniero_mexica_itzcoatl/preview.png",
@@ -109,9 +110,10 @@
           "maxZ": 0.35
         }
       ],
-      "updatedAt": "2026-12-30T06:35:03.574Z",
+      "updatedAt": "2026-12-30T20:22:31.024Z",
       "usedInProjects": [
-        "val-v10-tenochtitlan-acueducto"
+        "val-v10-tenochtitlan-acueducto",
+        "val-v10-tenochtitlan-lago"
       ]
     },
     {
@@ -134,7 +136,7 @@
         "skyHorizon": "#F4D35E",
         "fog": "#84A9AC"
       },
-      "usageCount": 1,
+      "usageCount": 5,
       "createdFromTopic": "Cómo construyeron Tenochtitlán sobre un lago sin que se hundiera",
       "parentAssetId": null,
       "thumbnailPath": "assets/library/props/prop_balsa_chinampa_con_pilotes/preview.png",
@@ -150,7 +152,10 @@
           "maxZ": 0.6
         }
       ],
-      "updatedAt": "2026-12-30T06:28:43.719Z"
+      "updatedAt": "2026-12-30T20:22:31.029Z",
+      "usedInProjects": [
+        "val-v10-tenochtitlan-lago"
+      ]
     },
     {
       "id": "prop_acueducto_doble_de_arcilla_mexica",
@@ -189,6 +194,458 @@
         }
       ],
       "updatedAt": "2026-12-30T06:35:03.896Z"
+    },
+    {
+      "id": "world_25d_taller_relojero_cumbre",
+      "type": "world",
+      "name": "Taller de relojería y cumbre al atardecer",
+      "tags": [
+        "relojero",
+        "taller",
+        "montana",
+        "atardecer",
+        "bronce",
+        "emocional"
+      ],
+      "era": "timeless_craft",
+      "style": "illustrated_25d",
+      "palette": {
+        "bg60": "#2D1E3E",
+        "mid30": "#4A2E22",
+        "accent10": "#F59E0B",
+        "skyTop": "#1F1638",
+        "skyHorizon": "#F97316",
+        "fog": "#6D3B47"
+      },
+      "usageCount": 4,
+      "createdFromTopic": "Narrativa emocional con artesano mayor, reloj de bronce, engranajes, montaña al atardecer y promesa",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/worlds/world_25d_taller_relojero_cumbre/preview.png",
+      "blueprintPath": "assets/library/worlds/world_25d_taller_relojero_cumbre/blueprint.json",
+      "colliders": [
+        {
+          "id": "workbench",
+          "minX": -1.4,
+          "maxX": 1.4,
+          "minY": 0,
+          "maxY": 0.9,
+          "minZ": -0.6,
+          "maxZ": 0.6
+        }
+      ],
+      "updatedAt": "2026-12-30T19:24:00.382Z",
+      "usedInProjects": [
+        "val-v10-emocional-continuacion",
+        "val-v10-emocional"
+      ]
+    },
+    {
+      "id": "char_25d_maestro_relojero",
+      "type": "character",
+      "name": "Maestro relojero Mateo",
+      "tags": [
+        "relojero",
+        "artesano",
+        "emocional",
+        "lentes",
+        "montana"
+      ],
+      "era": "timeless_craft",
+      "style": "illustrated_25d",
+      "palette": {
+        "bg60": "#2D1E3E",
+        "mid30": "#78350F",
+        "accent10": "#F59E0B"
+      },
+      "usageCount": 4,
+      "createdFromTopic": "Narrativa emocional con artesano mayor, reloj de bronce, engranajes, montaña al atardecer y promesa",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/characters/char_25d_maestro_relojero/preview.png",
+      "blueprintPath": "assets/library/characters/char_25d_maestro_relojero/blueprint.json",
+      "colliders": [
+        {
+          "id": "char_box",
+          "minX": -0.4,
+          "maxX": 0.4,
+          "minY": 0,
+          "maxY": 1.8,
+          "minZ": -0.4,
+          "maxZ": 0.4
+        }
+      ],
+      "updatedAt": "2026-12-30T19:24:00.392Z",
+      "usedInProjects": [
+        "val-v10-emocional-continuacion",
+        "val-v10-emocional"
+      ]
+    },
+    {
+      "id": "prop_25d_reloj_bronce_engranajes",
+      "type": "prop_subject",
+      "name": "Reloj antiguo de bronce con engranajes",
+      "tags": [
+        "reloj",
+        "bronce",
+        "engranajes",
+        "relojero",
+        "emocional"
+      ],
+      "era": "timeless_craft",
+      "style": "illustrated_25d",
+      "palette": {
+        "bg60": "#2D1E3E",
+        "mid30": "#4A2E22",
+        "accent10": "#F59E0B",
+        "skyTop": "#1F1638",
+        "skyHorizon": "#F97316",
+        "fog": "#6D3B47"
+      },
+      "usageCount": 3,
+      "createdFromTopic": "Narrativa emocional con artesano mayor, reloj de bronce, engranajes, montaña al atardecer y promesa",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/props/prop_25d_reloj_bronce_engranajes/preview.png",
+      "blueprintPath": "assets/library/props/prop_25d_reloj_bronce_engranajes/blueprint.json",
+      "colliders": [
+        {
+          "id": "prop_box",
+          "minX": -0.5,
+          "maxX": 0.5,
+          "minY": 0,
+          "maxY": 0.8,
+          "minZ": -0.5,
+          "maxZ": 0.5
+        }
+      ],
+      "updatedAt": "2026-12-30T19:15:43.166Z",
+      "usedInProjects": [
+        "val-v10-emocional-continuacion",
+        "val-v10-emocional"
+      ]
+    },
+    {
+      "id": "world_25d_templo_ciudad_perdida",
+      "type": "world",
+      "name": "Templo de Ciudad Perdida y santuario turquesa",
+      "tags": [
+        "fantasia",
+        "ciudad perdida",
+        "templo",
+        "escaleras",
+        "sello",
+        "turquesa"
+      ],
+      "era": "mythic_ancient",
+      "style": "illustrated_25d",
+      "palette": {
+        "bg60": "#0F2938",
+        "mid30": "#3B372F",
+        "accent10": "#2DD4BF",
+        "skyTop": "#081C2E",
+        "skyHorizon": "#F59E0B",
+        "fog": "#155E75"
+      },
+      "usageCount": 2,
+      "createdFromTopic": "Aventura fantástica con explorador humano, criatura alada brillante, templo de piedra y sello turquesa",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/worlds/world_25d_templo_ciudad_perdida/preview.png",
+      "blueprintPath": "assets/library/worlds/world_25d_templo_ciudad_perdida/blueprint.json",
+      "colliders": [
+        {
+          "id": "temple_stairs",
+          "minX": -2,
+          "maxX": 2,
+          "minY": 0,
+          "maxY": 2,
+          "minZ": -2,
+          "maxZ": -0.5
+        }
+      ],
+      "updatedAt": "2026-12-30T19:20:17.705Z",
+      "usedInProjects": [
+        "val-v10-fantasia"
+      ]
+    },
+    {
+      "id": "char_25d_explorador_santuario",
+      "type": "character",
+      "name": "Explorador del Santuario",
+      "tags": [
+        "fantasia",
+        "explorador",
+        "ciudad perdida",
+        "templo"
+      ],
+      "era": "mythic_ancient",
+      "style": "illustrated_25d",
+      "palette": {
+        "bg60": "#0F2938",
+        "mid30": "#0E7490",
+        "accent10": "#2DD4BF"
+      },
+      "usageCount": 3,
+      "createdFromTopic": "Aventura fantástica con explorador humano, criatura alada brillante, templo de piedra y sello turquesa",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/characters/char_25d_explorador_santuario/preview.png",
+      "blueprintPath": "assets/library/characters/char_25d_explorador_santuario/blueprint.json",
+      "colliders": [
+        {
+          "id": "char_box",
+          "minX": -0.4,
+          "maxX": 0.4,
+          "minY": 0,
+          "maxY": 1.8,
+          "minZ": -0.4,
+          "maxZ": 0.4
+        }
+      ],
+      "updatedAt": "2026-12-30T19:20:17.710Z",
+      "usedInProjects": [
+        "val-v10-fantasia"
+      ]
+    },
+    {
+      "id": "prop_25d_sello_piedra_turquesa",
+      "type": "prop_subject",
+      "name": "Sello circular de piedra turquesa",
+      "tags": [
+        "sello",
+        "turquesa",
+        "templo",
+        "ciudad perdida",
+        "fantasia"
+      ],
+      "era": "mythic_ancient",
+      "style": "illustrated_25d",
+      "palette": {
+        "bg60": "#0F2938",
+        "mid30": "#3B372F",
+        "accent10": "#2DD4BF",
+        "skyTop": "#081C2E",
+        "skyHorizon": "#F59E0B",
+        "fog": "#155E75"
+      },
+      "usageCount": 2,
+      "createdFromTopic": "Aventura fantástica con explorador humano, criatura alada brillante, templo de piedra y sello turquesa",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/props/prop_25d_sello_piedra_turquesa/preview.png",
+      "blueprintPath": "assets/library/props/prop_25d_sello_piedra_turquesa/blueprint.json",
+      "colliders": [
+        {
+          "id": "seal_box",
+          "minX": -0.8,
+          "maxX": 0.8,
+          "minY": 0,
+          "maxY": 1.6,
+          "minZ": -0.3,
+          "maxZ": 0.3
+        }
+      ],
+      "updatedAt": "2026-12-30T19:20:17.715Z",
+      "usedInProjects": [
+        "val-v10-fantasia"
+      ]
+    },
+    {
+      "id": "char_25d_criatura_alada_santuario",
+      "type": "character",
+      "name": "Espíritu alado del santuario",
+      "tags": [
+        "criatura alada",
+        "fantasia",
+        "ciudad perdida",
+        "turquesa"
+      ],
+      "era": "mythic_ancient",
+      "style": "illustrated_25d",
+      "palette": {
+        "bg60": "#0F2938",
+        "mid30": "#155E75",
+        "accent10": "#5EEAD4"
+      },
+      "usageCount": 1,
+      "createdFromTopic": "Aventura fantástica con explorador humano, criatura alada brillante, templo de piedra y sello turquesa",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/characters/char_25d_criatura_alada_santuario/preview.png",
+      "blueprintPath": "assets/library/characters/char_25d_criatura_alada_santuario/blueprint.json",
+      "colliders": [],
+      "updatedAt": "2026-12-30T19:20:18.108Z"
+    },
+    {
+      "id": "prop_25d_lampara_vela_calida",
+      "type": "prop_subject",
+      "name": "Lámpara de vela y carta",
+      "tags": [
+        "relojero",
+        "vela",
+        "noche",
+        "emocional"
+      ],
+      "era": "timeless_craft",
+      "style": "illustrated_25d",
+      "palette": {
+        "bg60": "#171429",
+        "mid30": "#3B2820",
+        "accent10": "#FBBF24",
+        "skyTop": "#0B0E1E",
+        "skyHorizon": "#7C2D12",
+        "fog": "#1E1B33"
+      },
+      "usageCount": 1,
+      "createdFromTopic": "Regreso nocturno con lámpara de vela y carta al taller del relojero",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/props/prop_25d_lampara_vela_calida/preview.png",
+      "blueprintPath": "assets/library/props/prop_25d_lampara_vela_calida/blueprint.json",
+      "colliders": [
+        {
+          "id": "prop_box",
+          "minX": -0.5,
+          "maxX": 0.5,
+          "minY": 0,
+          "maxY": 0.8,
+          "minZ": -0.5,
+          "maxZ": 0.5
+        }
+      ],
+      "updatedAt": "2026-12-30T19:24:00.813Z"
+    },
+    {
+      "id": "world_cards25d_lab_office_1974",
+      "type": "world",
+      "name": "Laboratorio y oficina vintage 1974 (Illustrated 2.5D)",
+      "tags": [
+        "laboratorio",
+        "oficina",
+        "1974",
+        "post-it",
+        "adhesivo",
+        "cards25d"
+      ],
+      "era": "retro_1970s",
+      "style": "illustrated_25d_cards",
+      "palette": {
+        "bg60": "#f2d6a2",
+        "mid30": "#2f8a82",
+        "accent10": "#f6d84b"
+      },
+      "usageCount": 1,
+      "createdFromTopic": "Cómo un error de pegamento creó el Post-it que rechazaron durante 5 años",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/worlds/world_cards25d_lab_office_1974/preview.png",
+      "blueprintPath": "assets/library/worlds/world_cards25d_lab_office_1974/blueprint.json",
+      "colliders": [
+        {
+          "id": "bench",
+          "minX": -1.8,
+          "maxX": 1.8,
+          "minY": 0,
+          "maxY": 0.9,
+          "minZ": -1.2,
+          "maxZ": 0
+        }
+      ],
+      "updatedAt": "2026-12-30T21:03:23.000Z"
+    },
+    {
+      "id": "world_cards25d_boardroom_1977",
+      "type": "world",
+      "name": "Sala de juntas ejecutiva 1977 (Illustrated 2.5D)",
+      "tags": [
+        "comite",
+        "sala de juntas",
+        "rechazo",
+        "oficina",
+        "cards25d"
+      ],
+      "era": "retro_1970s",
+      "style": "illustrated_25d_cards",
+      "palette": {
+        "bg60": "#8f613b",
+        "mid30": "#3d4a66",
+        "accent10": "#d0532f"
+      },
+      "usageCount": 1,
+      "createdFromTopic": "Cómo un error de pegamento creó el Post-it que rechazaron durante 5 años",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/worlds/world_cards25d_boardroom_1977/preview.png",
+      "blueprintPath": "assets/library/worlds/world_cards25d_boardroom_1977/blueprint.json",
+      "colliders": [
+        {
+          "id": "bench",
+          "minX": -1.8,
+          "maxX": 1.8,
+          "minY": 0,
+          "maxY": 0.9,
+          "minZ": -1.2,
+          "maxZ": 0
+        }
+      ],
+      "updatedAt": "2026-12-30T21:03:23.329Z"
+    },
+    {
+      "id": "world_cards25d_church_choir_hall",
+      "type": "world",
+      "name": "Salón del coro con atriles de madera (Illustrated 2.5D)",
+      "tags": [
+        "coro",
+        "iglesia",
+        "domingo",
+        "libro",
+        "cards25d"
+      ],
+      "era": "retro_1970s",
+      "style": "illustrated_25d_cards",
+      "palette": {
+        "bg60": "#f2d6a2",
+        "mid30": "#8b4e29",
+        "accent10": "#f2b234"
+      },
+      "usageCount": 1,
+      "createdFromTopic": "Cómo un error de pegamento creó el Post-it que rechazaron durante 5 años",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/worlds/world_cards25d_church_choir_hall/preview.png",
+      "blueprintPath": "assets/library/worlds/world_cards25d_church_choir_hall/blueprint.json",
+      "colliders": [
+        {
+          "id": "bench",
+          "minX": -1.8,
+          "maxX": 1.8,
+          "minY": 0,
+          "maxY": 0.9,
+          "minZ": -1.2,
+          "maxZ": 0
+        }
+      ],
+      "updatedAt": "2026-12-30T21:03:23.646Z"
+    },
+    {
+      "id": "motion3d_val-motion3d-reloj-mecanico",
+      "type": "world",
+      "name": "Cómo funciona un reloj mecánico sin pilas (Motion 3D · 04-vista-explotada)",
+      "tags": [
+        "motion_3d_studio",
+        "taller_3d",
+        "04-vista-explotada",
+        "cómo",
+        "funciona",
+        "reloj",
+        "mecánico",
+        "dentro",
+        "(vista"
+      ],
+      "era": "universal",
+      "style": "motion_3d_studio",
+      "palette": {
+        "bg60": "#d6bb98",
+        "mid30": "#28262b",
+        "accent10": "#ff6a2b"
+      },
+      "usageCount": 1,
+      "createdFromTopic": "Cómo funciona un reloj mecánico por dentro (vista explotada de 28.800 latidos/hora)",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/worlds/motion3d_val-motion3d-reloj-mecanico/preview.png",
+      "blueprintPath": "assets/library/worlds/motion3d_val-motion3d-reloj-mecanico/blueprint.json",
+      "colliders": [],
+      "updatedAt": "2026-12-30T21:42:12.086Z"
     }
   ]
 }

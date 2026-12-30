@@ -531,6 +531,7 @@ const ChalkPhysicsBackground: React.FC<{ sceneFrame: number }> = ({ sceneFrame }
 
 const SHOT_SCALE: Record<ShotType, number> = {
   establishing: 1.0,
+  extreme_wide: 0.96,
   wide: 1.04,
   medium: 1.14,
   closeup: 1.26,
@@ -538,6 +539,7 @@ const SHOT_SCALE: Record<ShotType, number> = {
   over_the_shoulder: 1.18,
   low_angle: 1.1,
   high_angle: 1.02,
+  dutch_angle: 1.16,
   prop_focus: 1.22,
 };
 

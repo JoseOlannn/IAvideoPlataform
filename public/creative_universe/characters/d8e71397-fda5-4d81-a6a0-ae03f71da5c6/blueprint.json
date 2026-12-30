@@ -1,0 +1,117 @@
+{
+  "id": "fantasy_aelric_347",
+  "displayName": "Aelric de Ciudad Perdida",
+  "species": "fantasy",
+  "bodyPlan": "biped",
+  "role": "explorador",
+  "era": "fantasy",
+  "genre": "fantasia",
+  "gender": "male",
+  "narrativeAge": 66,
+  "personality": "metódico y protector",
+  "backstory": "Aelric de Ciudad Perdida, explorador (fantasy) originario del universo 'Un explorador encuentra una biblioteca flotante custodiada por un dragón Un explorador encuentra una biblioteca flotante custodiada por un dragón de cristal'.",
+  "skinTone": "#E8BEAC",
+  "hairColor": "#1E293B",
+  "hairStyle": "braided",
+  "headwear": "none",
+  "facialHair": "none",
+  "bodyType": "average",
+  "facialStructure": {
+    "faceShape": "oval",
+    "jawWidth": 1.113,
+    "eyeSpacing": 0.974,
+    "eyeShape": "slanted",
+    "eyeColor": "#92400E",
+    "noseBridge": 1.185,
+    "mouthCurve": -0.108,
+    "browArch": 1.131
+  },
+  "bodyProportions": {
+    "heightScale": 0.956,
+    "shoulderWidth": 0.943,
+    "torsoRatio": 1.036,
+    "limbRatio": 1.117,
+    "headScale": 1.094
+  },
+  "faceSignature": "fantasy:oval:slanted:1.113:0.974",
+  "silhouetteTag": "fantasy_runic_cloak_tunic_0.956_0.943",
+  "identityHash": "95c9655cf450e3a1cb0a50f3",
+  "garmentTop": "runic_cloak_tunic",
+  "garmentBottom": "explorer_trousers",
+  "footwear": "runic_boots",
+  "fabricTexture": "woven_runic_cloth",
+  "palette": {
+    "primary": "#0E7490",
+    "secondary": "#1E293B",
+    "accent": "#FACC15",
+    "trim": "#FEF08A",
+    "leather": "#78350F"
+  },
+  "accessories": [
+    "runic_pendant"
+  ],
+  "voiceId": "es-CO-GonzaloNeural",
+  "expressions": [
+    "neutral",
+    "happy",
+    "angry",
+    "shocked",
+    "scared",
+    "sad",
+    "thinking",
+    "proud",
+    "curious"
+  ],
+  "rigSpec": {
+    "rigType": "biped_humanoid_rig",
+    "bones": [
+      "root",
+      "pelvis",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "shoulder_L",
+      "elbow_L",
+      "hand_L",
+      "shoulder_R",
+      "elbow_R",
+      "hand_R",
+      "hip_L",
+      "knee_L",
+      "foot_L",
+      "hip_R",
+      "knee_R",
+      "foot_R"
+    ],
+    "handSockets": [
+      "hand_L",
+      "hand_R"
+    ],
+    "ikChains": [
+      "arm_L",
+      "arm_R",
+      "leg_L",
+      "leg_R"
+    ]
+  },
+  "movementRepertoire": [
+    "idle",
+    "walk_slow",
+    "walk_fast",
+    "run",
+    "look_at_object",
+    "express_emotion",
+    "manipulate_object",
+    "open_door",
+    "climb_stairs",
+    "point_explain",
+    "converse",
+    "interact_character",
+    "sit",
+    "get_up"
+  ],
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1,
+  "createdFromIdea": "Un explorador encuentra una biblioteca flotante custodiada por un dragón Un explorador encuentra una biblioteca flotante custodiada por un dragón de cristal"
+}

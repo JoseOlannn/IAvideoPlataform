@@ -1,0 +1,15 @@
+{
+  "kind": "motion_3d_studio_world",
+  "id": "motion3d_val-motion3d-reloj-mecanico",
+  "name": "Cómo funciona un reloj mecánico sin pilas",
+  "styleId": "04-vista-explotada",
+  "palette": {
+    "bg60": "#d6bb98",
+    "mid30": "#28262b",
+    "accent10": "#ff6a2b"
+  },
+  "escenaFile": "escena.js",
+  "fichaFile": "ficha.json",
+  "durationSec": 20.53,
+  "colliders": []
+}

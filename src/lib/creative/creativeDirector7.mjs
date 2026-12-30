@@ -157,6 +157,12 @@ export const BANNED_PLACEHOLDER_BANNERS = new Set([
   "DATO",
   "CURIOSIDAD",
   "IMPORTANTE",
+  "¿CÓMO ES POSIBLE?",
+  "VERDADERO FINAL",
+  "REPARABA MEDIR",
+  "ENGRANAJE VOLVIÓ",
+  "DORADO DEL TEMPLO",
+  "ACERCAR MANO",
 ]);
 
 /**
@@ -243,13 +249,20 @@ export function generateSpanishNaturalHeadline(beatText, opts = {}) {
   if (/contrario en pleno aire|invierte/.test(norm)) return "GIRO INVERSO";
   if (/momento angular/.test(norm)) return "MOMENTO ANGULAR";
   if (/paraca[ií]das|arquean el lomo|absorbe el impacto/.test(norm)) return "PARACAÍDAS FELINO";
-  if (/geod[eé]sic|gran c[ií]rculo/.test(norm)) return "RUTA GEODÉSICA";
-  if (/mapa plano|mercator|papel plano|distorsi[oó]n|proyecci[oó]n plana/.test(norm)) return "ILUSIÓN DEL MAPA";
-  if (/desv[ií]o.*directo|camino m[aá]s directo|en 3d/.test(norm)) return "ATAJO EN 3D";
-  if (/curva.*l[ií]nea recta|verdadera l[ií]nea recta/.test(norm)) return "LÍNEA RECTA REAL";
-  if (/tierra.*esfer|planeta redondo|globo/.test(norm)) return "TIERRA ESFÉRICA";
-  if (/polo norte|atajo polar|artico|groenlandia/.test(norm)) return "ATAJO POLAR";
-  if (/combustible|ahorr|menos tiempo|mas corto/.test(norm)) return "RUTA MÁS CORTA";
+  if (/(avion|aviones|vuel|ruta aerea|geodesica|mercator)/.test(norm)) {
+    if (/geod[eé]sic|gran c[ií]rculo/.test(norm)) return "RUTA GEODÉSICA";
+    if (/mapa plano|mercator|papel plano|distorsi[oó]n|proyecci[oó]n plana/.test(norm)) return "ILUSIÓN DEL MAPA";
+    if (/desv[ií]o.*directo|camino m[aá]s directo|en 3d/.test(norm)) return "ATAJO EN 3D";
+    if (/curva.*l[ií]nea recta|verdadera l[ií]nea recta/.test(norm)) return "LÍNEA RECTA REAL";
+    if (/polo norte|atajo polar|artico|groenlandia/.test(norm)) return "ATAJO POLAR";
+    if (/combustible|ahorr|menos tiempo|mas corto/.test(norm)) return "RUTA MÁS CORTA";
+  }
+  if (/tierra.*esfer|planeta redondo|globo terraqueo/.test(norm)) return "TIERRA ESFÉRICA";
+  if (/oceano|sumergid|bajo el mar|bajo el agua/.test(norm)) return "CIUDAD SUMERGIDA";
+  if (/sol artificial|cien millones|plasma|fusion/.test(norm)) return "SOL ARTIFICIAL";
+  if (/faro|luz.*sola|sin nadie/.test(norm)) return "LUZ SIN NADIE";
+  if (/biblioteca flotante|dragon de cristal|cristal/.test(norm)) return "GUARDIÁN DE CRISTAL";
+  if (/cartero|carta.*cuarenta|sin entregar/.test(norm)) return "40 AÑOS DESPUÉS";
   if (/acueducto|doble canal|agua limpia/.test(norm)) return "DOBLE ACUEDUCTO";
   if (/agua salada|muro separaba/.test(norm)) return "MURO DE AGUA";
   if (/chinampa|balsa/.test(norm)) return "ISLAS VIVAS";
@@ -297,16 +310,17 @@ export function generateSpanishNaturalHeadline(beatText, opts = {}) {
 
   const fallback = buildComplementaryHookBanner(beatText, opts.topic || "", opts.hookStrategy || "curiosity_hook");
   if (validateSpanishBannerGrammar(fallback).valid && isFree(fallback)) return fallback;
+  const isHistory = String(opts.genre || "").toLowerCase() === "historia";
   const uniquePool = [
+    ...(isHistory ? ["GIRO HISTÓRICO", "SECRETO ANTIGUO"] : []),
     "GIRO INESPERADO",
     "SECRETO OCULTO",
     "DETALLE CRUCIAL",
     "CAMBIO RADICAL",
     "VERDAD OCULTA",
     "CLAVE REAL",
-    "FÍSICA EXACTA",
+    "DESCUBRIMIENTO CLAVE",
     "INGENIO PURO",
-    "DATO SORPRENDENTE",
     "PRUEBA VISUAL",
   ];
   for (const cand of uniquePool) {

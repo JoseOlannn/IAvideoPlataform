@@ -878,9 +878,9 @@ const AirplaneGlobeModel3D: React.FC<{
             <sphereGeometry args={[globeRadius + 0.08, 32, 24]} />
             <meshBasicMaterial color="#7DD3FC" transparent opacity={0.18} side={THREE.BackSide} />
           </mesh>
-          {/* Arco geodésico polar real (dorado brillante) */}
+          {/* Arco geodésico polar real (dorado brillante HDR) */}
           <mesh geometry={greatCircleGeo}>
-            <meshStandardMaterial color="#FACC15" emissive="#F59E0B" emissiveIntensity={0.68} roughness={0.22} />
+            <meshStandardMaterial color="#FACC15" emissive="#F59E0B" emissiveIntensity={0.92} roughness={0.22} toneMapped={false} />
           </mesh>
           {/* Ruta "recta" falsa (roja punteada por marcadores discretos, sin parecer sonrisa) */}
           {Array.from({ length: 7 }, (_, di) => {

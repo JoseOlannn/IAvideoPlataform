@@ -1,0 +1,39 @@
+{
+  "id": "world_25d_templo_ciudad_perdida",
+  "type": "world",
+  "lane": "illustrated_25d",
+  "theme": "lost_city_temple",
+  "altTheme": "mystical_sanctum",
+  "name": "Templo de Ciudad Perdida y santuario turquesa",
+  "tags": [
+    "fantasia",
+    "ciudad perdida",
+    "templo",
+    "escaleras",
+    "sello",
+    "turquesa"
+  ],
+  "era": "mythic_ancient",
+  "style": "illustrated_25d",
+  "hasSeat": false,
+  "lightingMood": "golden_mystic",
+  "palette": {
+    "bg60": "#0F2938",
+    "mid30": "#3B372F",
+    "accent10": "#2DD4BF",
+    "skyTop": "#081C2E",
+    "skyHorizon": "#F59E0B",
+    "fog": "#155E75"
+  },
+  "colliders": [
+    {
+      "id": "temple_stairs",
+      "minX": -2,
+      "maxX": 2,
+      "minY": 0,
+      "maxY": 2,
+      "minZ": -2,
+      "maxZ": -0.5
+    }
+  ]
+}

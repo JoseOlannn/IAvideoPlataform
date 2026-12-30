@@ -1,0 +1,28 @@
+{
+  "id": "world_cards25d_boardroom_1977",
+  "type": "world",
+  "stylePack": "illustrated_25d_cards",
+  "worldKind": "boardroom_1977",
+  "inkColor": "#241726",
+  "outlineWidth": 0.012,
+  "signLines": [
+    "COMITÉ",
+    "5 AÑOS"
+  ],
+  "palette": {
+    "bg60": "#8f613b",
+    "mid30": "#3d4a66",
+    "accent10": "#d0532f"
+  },
+  "colliders": [
+    {
+      "id": "bench",
+      "minX": -1.8,
+      "maxX": 1.8,
+      "minY": 0,
+      "maxY": 0.9,
+      "minZ": -1.2,
+      "maxZ": 0
+    }
+  ]
+}

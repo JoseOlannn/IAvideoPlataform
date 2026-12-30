@@ -1,0 +1,323 @@
+{
+  "version": "world-forge-10.0",
+  "archetype": "street",
+  "backgroundId": "stage3d_world_street",
+  "seed": 1469793221,
+  "mood": "misterio",
+  "timeOfDay": "dusk",
+  "sky": {
+    "top": "#020617",
+    "mid": "#0F172A",
+    "horizon": "#1E293B",
+    "stars": true,
+    "clouds": false
+  },
+  "fog": {
+    "color": "#090D16",
+    "near": 10,
+    "far": 26
+  },
+  "lighting": {
+    "hemiSky": "#64748B",
+    "hemiGround": "#0F172A",
+    "hemiIntensity": 0.58,
+    "keyColor": "#FDE68A",
+    "keyIntensity": 1.55,
+    "keyPos": [
+      4,
+      8,
+      6
+    ],
+    "rimColor": "#EF4444",
+    "rimIntensity": 0.95
+  },
+  "ground": {
+    "pattern": "asphalt",
+    "primary": "#18181B",
+    "secondary": "#27272A",
+    "accent": "#FACC15",
+    "roughness": 0.72
+  },
+  "palette": {
+    "primary": "#27272A",
+    "secondary": "#3F3F46",
+    "accent": "#FACC15",
+    "trim": "#EF4444"
+  },
+  "atmosphere": "rain",
+  "structures": [
+    {
+      "kind": "tower",
+      "pos": [
+        -5.719616563688032,
+        2.1327398374676703,
+        -6.360885419044644
+      ],
+      "size": [
+        1.5719278737786226,
+        4.2654796749353405,
+        1.5
+      ],
+      "color": "#3F3F46",
+      "accent": "#FACC15"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        -3.8499597212066874,
+        2.0069006090983748,
+        -5.495272983144969
+      ],
+      "size": [
+        1.5447317253216168,
+        4.0138012181967495,
+        1.5
+      ],
+      "color": "#27272A",
+      "accent": "#EF4444"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        -1.7627013365505262,
+        1.9308590199798346,
+        -6.4715917621739205
+      ],
+      "size": [
+        1.625555118813645,
+        3.861718039959669,
+        1.5
+      ],
+      "color": "#3F3F46",
+      "accent": "#EF4444"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        -0.06859706786926835,
+        2.9670682923868297,
+        -5.918551787640899
+      ],
+      "size": [
+        1.6131865898496471,
+        5.934136584773659,
+        1.5
+      ],
+      "color": "#27272A",
+      "accent": "#FACC15"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        1.805869811330922,
+        2.86437309756875,
+        -5.211155968252569
+      ],
+      "size": [
+        1.4525234920787624,
+        5.7287461951375,
+        1.5
+      ],
+      "color": "#3F3F46",
+      "accent": "#EF4444"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        3.6604500821093096,
+        2.493104770593345,
+        -5.962460343819112
+      ],
+      "size": [
+        1.5528062501340172,
+        4.98620954118669,
+        1.5
+      ],
+      "color": "#27272A",
+      "accent": "#EF4444"
+    },
+    {
+      "kind": "tower",
+      "pos": [
+        5.750883218762464,
+        2.9245124626904726,
+        -4.863185901660472
+      ],
+      "size": [
+        1.632366284437012,
+        5.849024925380945,
+        1.5
+      ],
+      "color": "#3F3F46",
+      "accent": "#FACC15"
+    }
+  ],
+  "props": [],
+  "crowdCount": 0,
+  "childrenOffsetZ": 0.45,
+  "safeZones": [
+    {
+      "minX": -2.25,
+      "maxX": 2.25,
+      "minZ": -0.35,
+      "maxZ": 2
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "street_buildings",
+      "minX": -8,
+      "maxX": 8,
+      "minY": 0,
+      "maxY": 8.5,
+      "minZ": -6.8,
+      "maxZ": -3.4,
+      "blocksSightline": true
+    }
+  ],
+  "worldName": "Avenida Nocturna",
+  "description": "Entorno 3D street generado proceduralmente para 'El faro abandonado que volvió a encender su luz sin nadie adentro El faro abandonado que volvió a encender su luz sin nadie adentro (street)' con clima 'rain'.",
+  "era": "noir_1940s",
+  "weather": "rain",
+  "activeZone": "entry",
+  "zones": {
+    "entry": {
+      "id": "entry",
+      "label": "Acceso principal",
+      "center": [
+        0,
+        0,
+        1.4
+      ],
+      "cameraOffset": [
+        0,
+        2.3,
+        7.6
+      ],
+      "lightingBias": "establishing"
+    },
+    "central_plaza": {
+      "id": "central_plaza",
+      "label": "Plaza central",
+      "center": [
+        0,
+        0,
+        0.2
+      ],
+      "cameraOffset": [
+        0.6,
+        2.1,
+        6.4
+      ],
+      "lightingBias": "neutral"
+    },
+    "sanctum_vista": {
+      "id": "sanctum_vista",
+      "label": "Vista del monumento",
+      "center": [
+        0,
+        0,
+        -1.6
+      ],
+      "cameraOffset": [
+        -1.2,
+        1.65,
+        5.8
+      ],
+      "lightingBias": "dramatic"
+    },
+    "elevated_overlook": {
+      "id": "elevated_overlook",
+      "label": "Mirador elevado",
+      "center": [
+        1.4,
+        0,
+        0.6
+      ],
+      "cameraOffset": [
+        -1.6,
+        3.8,
+        7.2
+      ],
+      "lightingBias": "wide"
+    }
+  },
+  "navPoints": [
+    {
+      "id": "nav_entry",
+      "pos": [
+        0,
+        0,
+        1.5
+      ]
+    },
+    {
+      "id": "nav_left",
+      "pos": [
+        -1.35,
+        0,
+        0.35
+      ]
+    },
+    {
+      "id": "nav_center",
+      "pos": [
+        0,
+        0,
+        0.15
+      ]
+    },
+    {
+      "id": "nav_right",
+      "pos": [
+        1.35,
+        0,
+        0.35
+      ]
+    }
+  ],
+  "cameraAnchors": [
+    {
+      "id": "cam_hero",
+      "pos": [
+        0,
+        2.35,
+        7.6
+      ],
+      "lookAt": [
+        0,
+        1.65,
+        -0.8
+      ]
+    },
+    {
+      "id": "cam_low_monument",
+      "pos": [
+        -0.8,
+        1.35,
+        6.8
+      ],
+      "lookAt": [
+        0,
+        2.1,
+        -2.5
+      ]
+    },
+    {
+      "id": "cam_overlook",
+      "pos": [
+        1.6,
+        3.9,
+        7.8
+      ],
+      "lookAt": [
+        0,
+        1.3,
+        -1.2
+      ]
+    }
+  ],
+  "architectureHash": "118d998cdab91cc65d82ed66",
+  "generationMethod": "procedural_3d_synthesis",
+  "versionNum": 1
+}

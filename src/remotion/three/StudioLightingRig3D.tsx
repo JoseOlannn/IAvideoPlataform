@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import type { LightingMood, RenderMode } from "../../types/video";
-
-/** Cache global de PMREM por mood/renderer para evitar recomputar y fugas WebGL en Remotion */
-const pmremCache = new WeakMap<THREE.WebGLRenderer, THREE.Texture>();
+import type { CinematicProfileSpec, LightingMood, RenderMode } from "../../types/video";
+import { resolveCinematicProfile } from "../../lib/cinematic/cinematicProfileResolver.mjs";
+import {
+  CinematicAtmosphereEnv3D,
+  CinematicVolumetricBeams3D,
+} from "../cinematic/CinematicShaders";
 
 export const StudioLightingRig3D: React.FC<{
   lighting?: LightingMood;
@@ -13,49 +14,39 @@ export const StudioLightingRig3D: React.FC<{
   renderMode?: RenderMode | string;
   sceneFrame: number;
   backgroundId?: string;
-}> = ({ lighting = "neutral", genre = "historia", renderMode, sceneFrame, backgroundId = "" }) => {
-  const { gl, scene } = useThree();
+  cinematicProfile?: CinematicProfileSpec | null;
+}> = ({
+  lighting = "neutral",
+  genre = "historia",
+  renderMode,
+  sceneFrame,
+  backgroundId = "",
+  cinematicProfile = null,
+}) => {
+  const { gl } = useThree();
   const meshRef = useRef<THREE.InstancedMesh | null>(null);
 
+  const profile = useMemo<CinematicProfileSpec>(
+    () =>
+      cinematicProfile ||
+      (resolveCinematicProfile({
+        genre,
+        lighting,
+        renderMode,
+        backgroundId,
+      }) as CinematicProfileSpec),
+    [cinematicProfile, genre, lighting, renderMode, backgroundId]
+  );
+
   useEffect(() => {
-    gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.toneMappingExposure =
-      lighting === "noir_rim"
-        ? 0.9
-        : lighting === "golden_hour"
-          ? 0.82
-          : lighting === "warm_torch"
-            ? 0.86
-            : 0.84;
+    gl.toneMapping = profile.layers.colorGrading
+      ? THREE.ACESFilmicToneMapping
+      : THREE.NoToneMapping;
+    gl.toneMappingExposure = profile.layers.colorGrading ? profile.exposure : 1.0;
     gl.outputColorSpace = THREE.SRGBColorSpace;
     gl.shadowMap.enabled = true;
     gl.shadowMap.type = THREE.PCFSoftShadowMap;
-
-    let envTex = pmremCache.get(gl);
-    if (!envTex) {
-      const pmrem = new THREE.PMREMGenerator(gl);
-      pmrem.compileEquirectangularShader();
-      const room = new RoomEnvironment();
-      const rt = pmrem.fromScene(room, 0.04);
-      envTex = rt.texture;
-      pmremCache.set(gl, envTex);
-      room.dispose();
-      pmrem.dispose();
-    }
-    scene.environment = envTex;
-    scene.environmentIntensity =
-      lighting === "noir_rim"
-        ? 0.12
-        : lighting === "golden_hour" || lighting === "studio_clean"
-          ? 0.16
-          : 0.14;
-
-    return () => {
-      if (scene.environment === envTex) {
-        scene.environment = null;
-      }
-    };
-  }, [gl, scene, lighting]);
+  }, [gl, profile.layers.colorGrading, profile.exposure]);
 
   // Motas atmosféricas 3D deterministas (55 partículas en InstancedMesh, costo $0)
   const particleData = useMemo(() => {
@@ -87,18 +78,16 @@ export const StudioLightingRig3D: React.FC<{
       bgLower
     );
   const isOutdoorRain = /(street|noir_rainy_alley|dark_street|city)/.test(bgLower);
-  const isRuinsDust = /(egypt|castle|temple|desert|quarry|roman|mountain|village)/.test(bgLower);
+  const isRuinsDust = /(egypt|castle|temple|desert|quarry|roman|mountain|village|ruins|canal|plaza)/.test(bgLower);
   const isSpace = /(space_cosmos|futuristic_world|observatory)/.test(bgLower);
   const isFactory = /(factory)/.test(bgLower);
-  const showParticles = !isCleanInterior && (isOutdoorRain || isRuinsDust || isSpace || isFactory);
+  const showParticles =
+    profile.layers.proceduralMotion &&
+    !isCleanInterior &&
+    (isOutdoorRain || isRuinsDust || isSpace || isFactory);
 
   const t = sceneFrame / 30;
-  const g = String(genre || "").toLowerCase();
-  const isSciFi = isSpace || g === "scifi" || g === "ciencia" || g === "tecnologia";
-  const isWarm = isRuinsDust || g === "historia" || lighting === "golden_hour" || lighting === "warm_torch";
-  const isNoir = isOutdoorRain || lighting === "noir_rim" || g === "misterio" || g === "terror";
   const isComic = renderMode === "comic_3d";
-
   const particleColor = isFactory
     ? "#FDBA74"
     : isSpace
@@ -108,9 +97,6 @@ export const StudioLightingRig3D: React.FC<{
         : isOutdoorRain
           ? "#BAE6FD"
           : "#F8FAFC";
-
-  const rayColor = isSciFi ? "#38BDF8" : isWarm ? "#FDE68A" : "#E2E8F0";
-  const showRays = !isComic && !isCleanInterior && (isWarm || isNoir || isSciFi);
 
   useEffect(() => {
     const inst = meshRef.current;
@@ -134,6 +120,18 @@ export const StudioLightingRig3D: React.FC<{
 
   return (
     <group>
+      {/* Capa 3 — PMREM contextual por atmósfera */}
+      <CinematicAtmosphereEnv3D
+        preset={profile.preset}
+        enabled={profile.layers.fresnelReflections}
+        intensity={profile.envMapIntensity}
+      />
+
+      {/* Capa 5 — Niebla exponencial calibrada (cero en espacio / mínima en interiores limpios) */}
+      {profile.layers.volumetricLight && profile.fogDensity > 0.002 && (
+        <fogExp2 attach="fog" args={[profile.fogColor, profile.fogDensity]} />
+      )}
+
       {showParticles ? (
         <instancedMesh ref={meshRef} args={[undefined, undefined, particleData.length]} frustumCulled={false}>
           <sphereGeometry args={[1, 6, 6]} />
@@ -147,21 +145,10 @@ export const StudioLightingRig3D: React.FC<{
         </instancedMesh>
       ) : null}
 
-      {showRays ? (
-        <group position={[1.4, 4.4, -1.8]} rotation={[0.18, -0.25, 0.32]}>
-          <mesh>
-            <coneGeometry args={[2.1, 7.6, 16, 1, true]} />
-            <meshBasicMaterial
-              color={rayColor}
-              transparent
-              opacity={isNoir ? 0.075 : 0.055}
-              side={THREE.DoubleSide}
-              blending={THREE.AdditiveBlending}
-              depthWrite={false}
-            />
-          </mesh>
-        </group>
-      ) : null}
+      {/* Capa 5 — Haces de luz volumétricos suaves (shader GLSL aditivo) */}
+      {!isComic && !isCleanInterior && (
+        <CinematicVolumetricBeams3D profile={profile} t={t} />
+      )}
     </group>
   );
 };

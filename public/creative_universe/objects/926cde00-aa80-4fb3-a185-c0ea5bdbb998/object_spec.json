@@ -1,0 +1,31 @@
+{
+  "id": "obj_tech_device_80ea8fb9",
+  "name": "TECH DEVICE · val-master-suspenso-faro",
+  "category": "tech_device",
+  "description": "TECH DEVICE · val-master-suspenso-faro: El faro abandonado que volvió a encender su luz sin nadie adentro El faro abandonado que volvió a encender su luz sin nadie adentro",
+  "materialType": "anodized_alloy",
+  "materials": {
+    "primary": "#1E293B",
+    "accent": "#38BDF8",
+    "roughness": 0.28,
+    "metalness": 0.72
+  },
+  "scale": 0.95,
+  "position": [
+    1.65,
+    0,
+    -1.75
+  ],
+  "behavior": "rotate",
+  "collisionAabb": {
+    "minX": 1.318,
+    "maxX": 1.982,
+    "minY": 0,
+    "maxY": 0.854,
+    "minZ": -2.082,
+    "maxZ": -1.418
+  },
+  "identityHash": "80ea8fb91b76968d29f0f9d5",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

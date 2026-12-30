@@ -1,0 +1,249 @@
+{
+  "version": "world-forge-10.0",
+  "archetype": "ocean",
+  "backgroundId": "stage3d_world_ocean",
+  "seed": 2729513132,
+  "mood": "historia",
+  "timeOfDay": "day",
+  "sky": {
+    "top": "#0369A1",
+    "mid": "#38BDF8",
+    "horizon": "#E0F2FE",
+    "stars": false,
+    "clouds": true
+  },
+  "fog": {
+    "color": "#7DD3FC",
+    "near": 14,
+    "far": 40
+  },
+  "lighting": {
+    "hemiSky": "#E0F2FE",
+    "hemiGround": "#0C4A6E",
+    "hemiIntensity": 0.85,
+    "keyColor": "#FFFBEB",
+    "keyIntensity": 2,
+    "keyPos": [
+      7,
+      11,
+      5
+    ],
+    "rimColor": "#22D3EE",
+    "rimIntensity": 0.65
+  },
+  "ground": {
+    "pattern": "water_waves",
+    "primary": "#0369A1",
+    "secondary": "#0284C7",
+    "accent": "#BAE6FD",
+    "roughness": 0.22,
+    "metalness": 0.2
+  },
+  "palette": {
+    "primary": "#E2E8F0",
+    "secondary": "#991B1B",
+    "accent": "#38BDF8",
+    "trim": "#FACC15"
+  },
+  "atmosphere": "dust",
+  "structures": [
+    {
+      "kind": "ocean_lighthouse_pier",
+      "pos": [
+        3.2,
+        3.2,
+        -6
+      ],
+      "size": [
+        1.4,
+        6.4,
+        1.4
+      ],
+      "color": "#E2E8F0",
+      "accent": "#991B1B"
+    },
+    {
+      "kind": "peak",
+      "pos": [
+        -3.8,
+        2.8,
+        -7.2
+      ],
+      "size": [
+        4.2,
+        5.6,
+        4
+      ],
+      "color": "#334155",
+      "accent": "#0C4A6E"
+    }
+  ],
+  "props": [],
+  "crowdCount": 0,
+  "childrenOffsetZ": 0.45,
+  "safeZones": [
+    {
+      "minX": -2.25,
+      "maxX": 2.25,
+      "minZ": -0.35,
+      "maxZ": 2
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "ocean_pier_rail",
+      "minX": -8.5,
+      "maxX": 8.5,
+      "minY": 0,
+      "maxY": 6.5,
+      "minZ": -7.2,
+      "maxZ": -3.6,
+      "blocksSightline": true
+    }
+  ],
+  "worldName": "Atolón del Faro",
+  "description": "Entorno 3D ocean generado proceduralmente para 'una civilización que desapareció bajo el océano Crea un video cinematográfico sobre una civilización que desapareció bajo el océano Una ciudad entera desapareció bajo el océano en una noche. Durante siglos creyeron que sus murallas eran solo un mito. Pero el sonar reveló calles intactas a cuarenta metros. Avenida por avenida, sus columnas siguen firmes en la arena. Lo que nadie imagina es cómo cayó tan rápido. Un terremoto hundió el suelo y el mar entró sin aviso. Hoy esa civilización sumergida guarda secretos intactos bajo el agua. A veces el océano esconde lo que la historia olvidó.\n' con clima 'dust'.",
+  "era": "medieval_castle",
+  "weather": "dust",
+  "activeZone": "entry",
+  "zones": {
+    "entry": {
+      "id": "entry",
+      "label": "Acceso principal",
+      "center": [
+        0,
+        0,
+        1.4
+      ],
+      "cameraOffset": [
+        0,
+        2.3,
+        7.6
+      ],
+      "lightingBias": "establishing"
+    },
+    "central_plaza": {
+      "id": "central_plaza",
+      "label": "Plaza central",
+      "center": [
+        0,
+        0,
+        0.2
+      ],
+      "cameraOffset": [
+        0.6,
+        2.1,
+        6.4
+      ],
+      "lightingBias": "neutral"
+    },
+    "sanctum_vista": {
+      "id": "sanctum_vista",
+      "label": "Vista del monumento",
+      "center": [
+        0,
+        0,
+        -1.6
+      ],
+      "cameraOffset": [
+        -1.2,
+        1.65,
+        5.8
+      ],
+      "lightingBias": "dramatic"
+    },
+    "elevated_overlook": {
+      "id": "elevated_overlook",
+      "label": "Mirador elevado",
+      "center": [
+        1.4,
+        0,
+        0.6
+      ],
+      "cameraOffset": [
+        -1.6,
+        3.8,
+        7.2
+      ],
+      "lightingBias": "wide"
+    }
+  },
+  "navPoints": [
+    {
+      "id": "nav_entry",
+      "pos": [
+        0,
+        0,
+        1.5
+      ]
+    },
+    {
+      "id": "nav_left",
+      "pos": [
+        -1.35,
+        0,
+        0.35
+      ]
+    },
+    {
+      "id": "nav_center",
+      "pos": [
+        0,
+        0,
+        0.15
+      ]
+    },
+    {
+      "id": "nav_right",
+      "pos": [
+        1.35,
+        0,
+        0.35
+      ]
+    }
+  ],
+  "cameraAnchors": [
+    {
+      "id": "cam_hero",
+      "pos": [
+        0,
+        2.35,
+        7.6
+      ],
+      "lookAt": [
+        0,
+        1.65,
+        -0.8
+      ]
+    },
+    {
+      "id": "cam_low_monument",
+      "pos": [
+        -0.8,
+        1.35,
+        6.8
+      ],
+      "lookAt": [
+        0,
+        2.1,
+        -2.5
+      ]
+    },
+    {
+      "id": "cam_overlook",
+      "pos": [
+        1.6,
+        3.9,
+        7.8
+      ],
+      "lookAt": [
+        0,
+        1.3,
+        -1.2
+      ]
+    }
+  ],
+  "architectureHash": "319023466c1bfd4c7e6c618c",
+  "generationMethod": "procedural_3d_synthesis",
+  "versionNum": 1
+}

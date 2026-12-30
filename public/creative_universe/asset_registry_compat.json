@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T06:00:38.365Z",
+  "updatedAt": "2026-12-30T18:24:11.146Z",
   "assets": [
     {
       "id": "universe:character:4462fb00-b7ac-4c4c-ac5e-ef3bd096fbb4",
@@ -1151,6 +1151,811 @@
         "val-v10-reuso-continuacion"
       ],
       "registered_at": "2026-12-30T06:00:38.365Z"
+    },
+    {
+      "id": "universe:character:3c292e4d-07bc-46b8-a0f0-bef0c5f4db18",
+      "kind": "character_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "2f779771adc3020e43780a4d8a1cb7eb4e8ded67b39e7256c285e2de7e14e250",
+      "resolution": "1080x1920",
+      "categories": [
+        "character",
+        "human",
+        "medieval_castle",
+        "oceanógrafa buzo",
+        "historia"
+      ],
+      "local_path": "characters/3c292e4d-07bc-46b8-a0f0-bef0c5f4db18/model.glb",
+      "used_in_projects": [
+        "val-master-ciudad-oceano"
+      ],
+      "registered_at": "2026-12-30T17:32:31.019Z"
+    },
+    {
+      "id": "universe:world:37c8dc75-b644-4091-a4a9-2a39a1c75fff",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "68546fa14e2b1763089ada909aa61a7ba19fa6b432249eebce664f4ee802b38d",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "castle",
+        "medieval_castle",
+        "dust",
+        "historia"
+      ],
+      "local_path": "worlds/37c8dc75-b644-4091-a4a9-2a39a1c75fff/model.glb",
+      "used_in_projects": [
+        "val-master-ciudad-oceano"
+      ],
+      "registered_at": "2026-12-30T17:32:31.037Z"
+    },
+    {
+      "id": "universe:world:e7f7dbde-8c19-4dee-ac74-674bc6b77097",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "db9f3748c5fa3021b0de9e96e79bf9fb8801e873d004d4dcde78b6373104a63b",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "village",
+        "medieval_castle",
+        "dust",
+        "historia"
+      ],
+      "local_path": "worlds/e7f7dbde-8c19-4dee-ac74-674bc6b77097/model.glb",
+      "used_in_projects": [
+        "val-master-ciudad-oceano"
+      ],
+      "registered_at": "2026-12-30T17:32:31.051Z"
+    },
+    {
+      "id": "universe:world:f1979f74-f5ee-4ce6-a909-61ed24a392c1",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "86a4a8f7a5728cda26f24bae73c632faead1572d0524037ecbaf90969051e12e",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "ruins",
+        "medieval_castle",
+        "dust",
+        "historia"
+      ],
+      "local_path": "worlds/f1979f74-f5ee-4ce6-a909-61ed24a392c1/model.glb",
+      "used_in_projects": [
+        "val-master-ciudad-oceano"
+      ],
+      "registered_at": "2026-12-30T17:32:31.064Z"
+    },
+    {
+      "id": "universe:object:2f11f544-934a-4144-aa1f-3c32595a1286",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "c1d4fdbd02ddcb92179d801dca53b0e44fee2a7e1ac0344d0ebbbbbc11b38587",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "animal",
+        "organic_fur",
+        "breathe"
+      ],
+      "local_path": "objects/2f11f544-934a-4144-aa1f-3c32595a1286/model.glb",
+      "used_in_projects": [
+        "val-master-ciudad-oceano"
+      ],
+      "registered_at": "2026-12-30T17:32:31.104Z"
+    },
+    {
+      "id": "universe:object:d96477ed-2f86-4fb1-adae-667f157417ea",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "37d8a7d5ed43d412d7beaea2c19b711b524ba7ba78ec0fc80dfb09619a18b44d",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "historical_artifact",
+        "bronze_jade",
+        "hover"
+      ],
+      "local_path": "objects/d96477ed-2f86-4fb1-adae-667f157417ea/model.glb",
+      "used_in_projects": [
+        "val-master-ciudad-oceano"
+      ],
+      "registered_at": "2026-12-30T17:32:31.147Z"
+    },
+    {
+      "id": "universe:character:bbf6ee1f-0240-4773-ae5f-592548b8def5",
+      "kind": "character_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "9e37f1cd59cd3cf380f709c470e464a4187a6041132576d5abe06d4efc209628",
+      "resolution": "1080x1920",
+      "categories": [
+        "character",
+        "human",
+        "space_cosmos",
+        "física de plasma",
+        "educacion"
+      ],
+      "local_path": "characters/bbf6ee1f-0240-4773-ae5f-592548b8def5/model.glb",
+      "used_in_projects": [
+        "val-master-ciencia-fusion"
+      ],
+      "registered_at": "2026-12-30T17:38:28.706Z"
+    },
+    {
+      "id": "universe:world:cb7f71a8-88dc-4d6d-aa24-f74c2b0c1feb",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "4eae7e75ed28137cfdecba72611c74d4754a023bdd1a6dbf824dc0f29393061e",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "planet",
+        "space_cosmos",
+        "zero_g_dust",
+        "educacion"
+      ],
+      "local_path": "worlds/cb7f71a8-88dc-4d6d-aa24-f74c2b0c1feb/model.glb",
+      "used_in_projects": [
+        "val-master-ciencia-fusion"
+      ],
+      "registered_at": "2026-12-30T17:38:28.725Z"
+    },
+    {
+      "id": "universe:world:94a48e08-019d-4467-aee2-cc97950b8dbe",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "60ebfbfc3358530835d11da3dbe53750363cf5674415c98ed587c3ee363c761b",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "space_station",
+        "space_cosmos",
+        "zero_g_dust",
+        "educacion"
+      ],
+      "local_path": "worlds/94a48e08-019d-4467-aee2-cc97950b8dbe/model.glb",
+      "used_in_projects": [
+        "val-master-ciencia-fusion"
+      ],
+      "registered_at": "2026-12-30T17:38:28.756Z"
+    },
+    {
+      "id": "universe:world:44fc2015-4995-44ea-a6cd-f84b561e9aec",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "59939ab06cafe76627b0482d52094b23541be7abb2ab5cce9d29c998e2de7110",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "futuristic_world",
+        "space_cosmos",
+        "zero_g_dust",
+        "educacion"
+      ],
+      "local_path": "worlds/44fc2015-4995-44ea-a6cd-f84b561e9aec/model.glb",
+      "used_in_projects": [
+        "val-master-ciencia-fusion"
+      ],
+      "registered_at": "2026-12-30T17:38:28.771Z"
+    },
+    {
+      "id": "universe:object:53bd5288-494a-4320-ae42-c5ec528d4b66",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "5b153c668b277585cdbc5205f23bed0ae39af9e679f47fc9801757c067dad208",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "machine",
+        "industrial_brass",
+        "pulse_energy"
+      ],
+      "local_path": "objects/53bd5288-494a-4320-ae42-c5ec528d4b66/model.glb",
+      "used_in_projects": [
+        "val-master-ciencia-fusion"
+      ],
+      "registered_at": "2026-12-30T17:38:28.840Z"
+    },
+    {
+      "id": "universe:object:76c06ee1-8174-40e6-adc4-d651a99e90ff",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "6ec6bd8491d2af12607b0abcdca5c101decfcc14ab64ba239ac48e4daff1c477",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "futuristic_tech",
+        "quantum_lattice",
+        "pulse_energy"
+      ],
+      "local_path": "objects/76c06ee1-8174-40e6-adc4-d651a99e90ff/model.glb",
+      "used_in_projects": [
+        "val-master-ciencia-fusion"
+      ],
+      "registered_at": "2026-12-30T17:38:28.857Z"
+    },
+    {
+      "id": "universe:character:a83002ec-e264-4ff1-a43e-a062efa21228",
+      "kind": "character_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "ed33b5d2affb265e36237f9f9a1b4de437b63d69363f1a46715c358e6157f5ac",
+      "resolution": "1080x1920",
+      "categories": [
+        "character",
+        "human",
+        "noir_1940s",
+        "oceanógrafa buzo",
+        "misterio"
+      ],
+      "local_path": "characters/a83002ec-e264-4ff1-a43e-a062efa21228/model.glb",
+      "used_in_projects": [
+        "val-master-suspenso-faro"
+      ],
+      "registered_at": "2026-12-30T17:44:19.922Z"
+    },
+    {
+      "id": "universe:world:fd969062-f979-42a6-a9d8-0364ae48177a",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "b9bf5cfda777ed3842c5f6cc3fe13c85c6b42fe3cc5443ee4eff5415daaa60ad",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "ruins",
+        "noir_1940s",
+        "rain",
+        "misterio"
+      ],
+      "local_path": "worlds/fd969062-f979-42a6-a9d8-0364ae48177a/model.glb",
+      "used_in_projects": [
+        "val-master-suspenso-faro"
+      ],
+      "registered_at": "2026-12-30T17:44:19.944Z"
+    },
+    {
+      "id": "universe:world:f43c4c50-cca4-4c5b-a29c-92a74d9aaed2",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "16695c2bc467b726f0e35f450856c775e7a61d5717eeaae9b0efe532fc760296",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "hospital",
+        "noir_1940s",
+        "rain",
+        "misterio"
+      ],
+      "local_path": "worlds/f43c4c50-cca4-4c5b-a29c-92a74d9aaed2/model.glb",
+      "used_in_projects": [
+        "val-master-suspenso-faro"
+      ],
+      "registered_at": "2026-12-30T17:44:19.965Z"
+    },
+    {
+      "id": "universe:world:96edd1b5-bc41-4792-af24-d627ab73692b",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "a0e22ef168e0f8b194fba858fe79e8d39b6aeeec84a783e7c69f61af32a364b2",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "street",
+        "noir_1940s",
+        "rain",
+        "misterio"
+      ],
+      "local_path": "worlds/96edd1b5-bc41-4792-af24-d627ab73692b/model.glb",
+      "used_in_projects": [
+        "val-master-suspenso-faro"
+      ],
+      "registered_at": "2026-12-30T17:44:19.989Z"
+    },
+    {
+      "id": "universe:object:926cde00-aa80-4fb3-a185-c0ea5bdbb998",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "a7d140e9944d759320860dd8909ccddd323092e2d066738e80168f0c6c77c5fe",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "tech_device",
+        "anodized_alloy",
+        "rotate"
+      ],
+      "local_path": "objects/926cde00-aa80-4fb3-a185-c0ea5bdbb998/model.glb",
+      "used_in_projects": [
+        "val-master-suspenso-faro"
+      ],
+      "registered_at": "2026-12-30T17:44:20.025Z"
+    },
+    {
+      "id": "universe:character:d8e71397-fda5-4d81-a6a0-ae03f71da5c6",
+      "kind": "character_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "6c800433ee8c3c36323470e4775219d077535866d242e21666f6309e53c796a3",
+      "resolution": "1080x1920",
+      "categories": [
+        "character",
+        "fantasy",
+        "explorador",
+        "fantasia"
+      ],
+      "local_path": "characters/d8e71397-fda5-4d81-a6a0-ae03f71da5c6/model.glb",
+      "used_in_projects": [
+        "val-master-fantasia-guardian",
+        "val-master-fantasia-secuela"
+      ],
+      "registered_at": "2026-12-30T17:50:37.681Z"
+    },
+    {
+      "id": "universe:character:00a51f23-35d0-47ff-a5f4-af7ad20f0035",
+      "kind": "character_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "9c953732a4800e1aaab194c35e7aac41e2d53ff85588999676ab5bac9d435617",
+      "resolution": "1080x1920",
+      "categories": [
+        "character",
+        "creature",
+        "fantasy",
+        "dragón de cristal",
+        "fantasia"
+      ],
+      "local_path": "characters/00a51f23-35d0-47ff-a5f4-af7ad20f0035/model.glb",
+      "used_in_projects": [
+        "val-master-fantasia-guardian",
+        "val-master-fantasia-secuela"
+      ],
+      "registered_at": "2026-12-30T17:50:37.697Z"
+    },
+    {
+      "id": "universe:world:96d0e0d3-a330-4aba-a4ac-ae7bd74a46f7",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "76dfbf03340319318754b5e6407821506b2df609e2ce7ce9dccd61b3cbab1384",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "ancient_civilization",
+        "fantasy",
+        "dust",
+        "fantasia"
+      ],
+      "local_path": "worlds/96d0e0d3-a330-4aba-a4ac-ae7bd74a46f7/model.glb",
+      "used_in_projects": [
+        "val-master-fantasia-guardian",
+        "val-master-fantasia-secuela"
+      ],
+      "registered_at": "2026-12-30T17:50:37.711Z"
+    },
+    {
+      "id": "universe:world:42eef4d4-fcf2-4193-ad40-dc79b9efdef6",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "7f9cb01cec864f7f59a4e38b17e0d30fe5ebb99333071e98b20b55b92f465587",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "ruins",
+        "fantasy",
+        "dust",
+        "fantasia"
+      ],
+      "local_path": "worlds/42eef4d4-fcf2-4193-ad40-dc79b9efdef6/model.glb",
+      "used_in_projects": [
+        "val-master-fantasia-guardian"
+      ],
+      "registered_at": "2026-12-30T17:50:37.724Z"
+    },
+    {
+      "id": "universe:world:22654d94-942c-4678-a6fd-4f378780af66",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "c913f417f97a02bc7b02616243d1a3b7d03f778e74d7069dea04a57bad9e6fed",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "temple",
+        "fantasy",
+        "dust",
+        "fantasia"
+      ],
+      "local_path": "worlds/22654d94-942c-4678-a6fd-4f378780af66/model.glb",
+      "used_in_projects": [
+        "val-master-fantasia-guardian"
+      ],
+      "registered_at": "2026-12-30T17:50:37.737Z"
+    },
+    {
+      "id": "universe:object:e896620c-4a79-4304-abc8-4d9a6dcaebc9",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "d6be5f366a466e903f4cad8de9e79126a38b8e07de396c07144d8bc968b148a2",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "tool",
+        "iron_wood",
+        "rotate"
+      ],
+      "local_path": "objects/e896620c-4a79-4304-abc8-4d9a6dcaebc9/model.glb",
+      "used_in_projects": [
+        "val-master-fantasia-guardian"
+      ],
+      "registered_at": "2026-12-30T17:50:37.751Z"
+    },
+    {
+      "id": "universe:object:3e94d58c-17a4-4b59-a6b4-1dd6a30e5fd3",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "3cf7b4693e21f7065cf48674726753638a47d6bea5e857571316ac91e168ee23",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "furniture",
+        "carved_oak",
+        "static"
+      ],
+      "local_path": "objects/3e94d58c-17a4-4b59-a6b4-1dd6a30e5fd3/model.glb",
+      "used_in_projects": [
+        "val-master-fantasia-guardian"
+      ],
+      "registered_at": "2026-12-30T17:50:37.763Z"
+    },
+    {
+      "id": "universe:character:aa12bed0-946e-4424-ac6a-19971c60d5db",
+      "kind": "character_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "11ac7a83d4fc9271f1bccc4a49ba2fe86b6b69fc283b773dd5d4a6ce8c75d363",
+      "resolution": "1080x1920",
+      "categories": [
+        "character",
+        "human",
+        "urban_modern",
+        "cartero jubilado",
+        "emocional"
+      ],
+      "local_path": "characters/aa12bed0-946e-4424-ac6a-19971c60d5db/model.glb",
+      "used_in_projects": [
+        "val-master-emocional-cartas"
+      ],
+      "registered_at": "2026-12-30T17:56:10.829Z"
+    },
+    {
+      "id": "universe:world:7ba82c1b-d206-4966-ad26-6624fe3e4492",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "ae0e2f277c5f967a214a594299164c5f4230feb02863c52c57a89f00b20db62d",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "laboratory",
+        "urban_modern",
+        "clear",
+        "emocional"
+      ],
+      "local_path": "worlds/7ba82c1b-d206-4966-ad26-6624fe3e4492/model.glb",
+      "used_in_projects": [
+        "val-master-emocional-cartas"
+      ],
+      "registered_at": "2026-12-30T17:56:10.845Z"
+    },
+    {
+      "id": "universe:world:c9f78a8a-d823-4226-a2d4-fbd8e61cac5b",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "ffe4f2a208a4199802e4af47be6a0d50374f965b11fdfe619d9b18dc5b5d7e24",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "city",
+        "urban_modern",
+        "clear",
+        "emocional"
+      ],
+      "local_path": "worlds/c9f78a8a-d823-4226-a2d4-fbd8e61cac5b/model.glb",
+      "used_in_projects": [
+        "val-master-emocional-cartas"
+      ],
+      "registered_at": "2026-12-30T17:56:10.860Z"
+    },
+    {
+      "id": "universe:world:e7287c84-6d75-49f6-a8d2-7dfb92dad856",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "53a49680d70892357cdb4eead5bde8e68e8b4b723ef2f26813605cc1d8dff928",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "factory",
+        "urban_modern",
+        "clear",
+        "emocional"
+      ],
+      "local_path": "worlds/e7287c84-6d75-49f6-a8d2-7dfb92dad856/model.glb",
+      "used_in_projects": [
+        "val-master-emocional-cartas"
+      ],
+      "registered_at": "2026-12-30T17:56:10.872Z"
+    },
+    {
+      "id": "universe:object:df5db572-45a7-4b3d-a8b7-552131d690b3",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "ce7b56e19059db59f2c40cb4e8f9057bd18583a61a5fc16d9b2c57e784b6460a",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "furniture",
+        "carved_oak",
+        "static"
+      ],
+      "local_path": "objects/df5db572-45a7-4b3d-a8b7-552131d690b3/model.glb",
+      "used_in_projects": [
+        "val-master-emocional-cartas"
+      ],
+      "registered_at": "2026-12-30T17:56:10.889Z"
+    },
+    {
+      "id": "universe:object:ed6309bd-858e-46e3-a838-4524084b71ae",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "7023165f6d0a216ba355608c34882172522d89e5ad6a357c56c7a6d363e95b9c",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "historical_artifact",
+        "bronze_jade",
+        "hover"
+      ],
+      "local_path": "objects/ed6309bd-858e-46e3-a838-4524084b71ae/model.glb",
+      "used_in_projects": [
+        "val-master-emocional-cartas"
+      ],
+      "registered_at": "2026-12-30T17:56:10.901Z"
+    },
+    {
+      "id": "universe:world:1228c64d-dc8a-4773-a01a-8a80dfd2bd3e",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "da363fbe054b329023d1626fdcb71e0e9f8f127b1737060825c9800335662c21",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "ruins",
+        "fantasy",
+        "rain",
+        "fantasia"
+      ],
+      "local_path": "worlds/1228c64d-dc8a-4773-a01a-8a80dfd2bd3e/model.glb",
+      "used_in_projects": [
+        "val-master-fantasia-secuela"
+      ],
+      "registered_at": "2026-12-30T18:02:35.014Z"
+    },
+    {
+      "id": "universe:world:fa54acdf-9064-47e8-a075-4b40bdcd68df",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "d362318ca0807bc1f4d6fe4a06627bf1b0acd9695e30d4e603d91b7114473d50",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "temple",
+        "fantasy",
+        "rain",
+        "fantasia"
+      ],
+      "local_path": "worlds/fa54acdf-9064-47e8-a075-4b40bdcd68df/model.glb",
+      "used_in_projects": [
+        "val-master-fantasia-secuela"
+      ],
+      "registered_at": "2026-12-30T18:02:35.028Z"
+    },
+    {
+      "id": "universe:object:e1ae0419-b6aa-4b7e-ab77-90aa45fa483e",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "b0e053574f3652e9ddec1966ae290f32c15fd9631ee331fcf06eb419f67f4f73",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "tool",
+        "iron_wood",
+        "rotate"
+      ],
+      "local_path": "objects/e1ae0419-b6aa-4b7e-ab77-90aa45fa483e/model.glb",
+      "used_in_projects": [
+        "val-master-fantasia-secuela"
+      ],
+      "registered_at": "2026-12-30T18:02:35.047Z"
+    },
+    {
+      "id": "universe:object:ec801991-a889-4f19-ac70-df9bb7f6314d",
+      "kind": "object_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "a5d26eb78923c4a5de1ffb97f597d761f12ec137a759505467502ae3eebd35f0",
+      "resolution": "1080x1920",
+      "categories": [
+        "object",
+        "furniture",
+        "carved_oak",
+        "static"
+      ],
+      "local_path": "objects/ec801991-a889-4f19-ac70-df9bb7f6314d/model.glb",
+      "used_in_projects": [
+        "val-master-fantasia-secuela"
+      ],
+      "registered_at": "2026-12-30T18:02:35.059Z"
+    },
+    {
+      "id": "universe:world:009c1b44-2115-49c9-a610-887d961bfe62",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "080dc7d1d52262811a8a461383a7bb0f4d02c17044f724f61c84fd6d058bce61",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "ocean",
+        "medieval_castle",
+        "dust",
+        "historia"
+      ],
+      "local_path": "worlds/009c1b44-2115-49c9-a610-887d961bfe62/model.glb",
+      "used_in_projects": [
+        "val-master-ciudad-oceano"
+      ],
+      "registered_at": "2026-12-30T18:11:54.637Z"
+    },
+    {
+      "id": "universe:world:777bf146-1a50-477b-a5a3-06a8cb5d9d90",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "37d83a0f63fdbcaf7709bee3a4d6f17a21f95f907636480f4f53ae4471425f80",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "ruins",
+        "medieval_castle",
+        "dust",
+        "historia"
+      ],
+      "local_path": "worlds/777bf146-1a50-477b-a5a3-06a8cb5d9d90/model.glb",
+      "used_in_projects": [
+        "val-master-ciudad-oceano"
+      ],
+      "registered_at": "2026-12-30T18:11:54.658Z"
+    },
+    {
+      "id": "universe:world:ed1d8edb-e721-401b-a043-c1287322c6d9",
+      "kind": "world_procedural_3d_synthesis",
+      "source": "IAvideoPlataform Creative Universe 10.0",
+      "license": "Procedural-Original",
+      "attribution_required": false,
+      "attribution_text": "",
+      "sha256": "4eebd1920f33aee43e7fc2e3044d5980644af176edbf8f35c04d1acaba297ebf",
+      "resolution": "1080x1920",
+      "categories": [
+        "world",
+        "temple",
+        "medieval_castle",
+        "dust",
+        "historia"
+      ],
+      "local_path": "worlds/ed1d8edb-e721-401b-a043-c1287322c6d9/model.glb",
+      "used_in_projects": [
+        "val-master-ciudad-oceano"
+      ],
+      "registered_at": "2026-12-30T18:11:54.676Z"
     }
   ]
 }

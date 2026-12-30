@@ -511,6 +511,9 @@ export function inferWorldPoolForTopic(genre = "ciencia", topic = "", era = "") 
   const t = String(topic || "").toLowerCase();
   const e = String(era || "").toLowerCase();
 
+  if (/(oc[eé]ano|sumergid|bajo el agua|bajo el mar|atl[aá]ntida)/.test(t)) {
+    return ["ocean", "ruins", "temple"];
+  }
   if (e === "medieval_castle" || /(castillo|medieval|asedio|fortaleza)/.test(t)) {
     return ["castle", "village", "ruins"];
   }

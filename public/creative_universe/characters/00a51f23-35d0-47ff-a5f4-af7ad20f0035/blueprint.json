@@ -1,0 +1,108 @@
+{
+  "id": "creature_vesper_424",
+  "displayName": "Vesper del Abismo",
+  "species": "creature",
+  "bodyPlan": "quadruped",
+  "role": "dragón de cristal",
+  "era": "fantasy",
+  "genre": "fantasia",
+  "gender": "female",
+  "narrativeAge": 27,
+  "personality": "excéntrico pero brillante",
+  "backstory": "Vesper del Abismo, dragón de cristal (creature) originario del universo 'Un explorador encuentra una biblioteca flotante custodiada por un dragón Un explorador encuentra una biblioteca flotante custodiada por un dragón de cristal'.",
+  "skinTone": "#2DD4BF",
+  "hairColor": "#CBD5E1",
+  "hairStyle": "curly",
+  "headwear": "none",
+  "facialHair": "none",
+  "bodyType": "tall",
+  "facialStructure": {
+    "faceShape": "square",
+    "jawWidth": 0.785,
+    "eyeSpacing": 1.14,
+    "eyeShape": "slanted",
+    "eyeColor": "#78350F",
+    "noseBridge": 0.84,
+    "mouthCurve": 0.008,
+    "browArch": 0.999
+  },
+  "bodyProportions": {
+    "heightScale": 1.117,
+    "shoulderWidth": 0.938,
+    "torsoRatio": 0.974,
+    "limbRatio": 0.987,
+    "headScale": 0.92
+  },
+  "faceSignature": "creature:square:slanted:0.785:1.14",
+  "silhouetteTag": "creature_natural_coat_1.117_0.938",
+  "identityHash": "e3156ff9f4bf636dae812ecb",
+  "garmentTop": "natural_coat",
+  "garmentBottom": "natural_legs",
+  "footwear": "stone_talons",
+  "fabricTexture": "organic_hide",
+  "palette": {
+    "primary": "#6D28D9",
+    "secondary": "#3B0764",
+    "accent": "#F59E0B",
+    "trim": "#FEF08A",
+    "leather": "#2E1065"
+  },
+  "accessories": [
+    "utility_belt"
+  ],
+  "voiceId": "es-MX-DaliaNeural",
+  "expressions": [
+    "neutral",
+    "happy",
+    "angry",
+    "shocked",
+    "scared",
+    "sad",
+    "thinking",
+    "proud",
+    "curious"
+  ],
+  "rigSpec": {
+    "rigType": "quadruped_winged_rig",
+    "bones": [
+      "root",
+      "pelvis",
+      "spine_rear",
+      "spine_front",
+      "neck",
+      "head",
+      "jaw",
+      "tail_01",
+      "tail_02",
+      "wing_L",
+      "wing_R",
+      "front_leg_L",
+      "front_leg_R",
+      "back_leg_L",
+      "back_leg_R"
+    ],
+    "handSockets": [
+      "jaw",
+      "wing_L",
+      "wing_R"
+    ],
+    "ikChains": [
+      "front_legs",
+      "back_legs",
+      "tail"
+    ]
+  },
+  "movementRepertoire": [
+    "idle",
+    "walk_slow",
+    "walk_fast",
+    "run",
+    "look_at_object",
+    "express_emotion",
+    "jump",
+    "react_shock"
+  ],
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1,
+  "createdFromIdea": "Un explorador encuentra una biblioteca flotante custodiada por un dragón Un explorador encuentra una biblioteca flotante custodiada por un dragón de cristal"
+}

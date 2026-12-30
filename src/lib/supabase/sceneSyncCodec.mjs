@@ -150,6 +150,13 @@ export function serializeSceneRowForDb(scene, projectId, idx, opts = {}) {
     ...(Array.isArray(scene.universal_prop_blueprints) && scene.universal_prop_blueprints.length > 0
       ? { universal_prop_blueprints: scene.universal_prop_blueprints }
       : {}),
+    ...(scene.render_lane ? { render_lane: scene.render_lane } : {}),
+    ...(scene.render_engine ? { render_engine: scene.render_engine } : {}),
+    ...(scene.illustrated_spec ? { illustrated_spec: scene.illustrated_spec } : {}),
+    ...(scene.progressive_spec ? { progressive_spec: scene.progressive_spec } : {}),
+    ...(scene.cinematic_profile ? { cinematic_profile: scene.cinematic_profile } : {}),
+    ...(scene.cards_25d_spec ? { cards_25d_spec: scene.cards_25d_spec } : {}),
+    ...(scene.motion_3d_spec ? { motion_3d_spec: scene.motion_3d_spec } : {}),
     ...(scene.era ? { era: scene.era } : {}),
     ...(scene.genre ? { genre: scene.genre } : {}),
     ...(scene.narration_excerpt ? { narration_excerpt: scene.narration_excerpt } : {}),
@@ -248,6 +255,13 @@ export function deserializeSceneRowFromDb(row) {
     ...(meta.universal_prop_blueprints !== undefined
       ? { universal_prop_blueprints: meta.universal_prop_blueprints }
       : {}),
+    ...(meta.render_lane !== undefined ? { render_lane: meta.render_lane } : {}),
+    ...(meta.render_engine !== undefined ? { render_engine: meta.render_engine } : {}),
+    ...(meta.illustrated_spec !== undefined ? { illustrated_spec: meta.illustrated_spec } : {}),
+    ...(meta.progressive_spec !== undefined ? { progressive_spec: meta.progressive_spec } : {}),
+    ...(meta.cinematic_profile !== undefined ? { cinematic_profile: meta.cinematic_profile } : {}),
+    ...(meta.cards_25d_spec !== undefined ? { cards_25d_spec: meta.cards_25d_spec } : {}),
+    ...(meta.motion_3d_spec !== undefined ? { motion_3d_spec: meta.motion_3d_spec } : {}),
     ...(meta.era !== undefined ? { era: meta.era } : {}),
     ...(meta.genre !== undefined ? { genre: meta.genre } : {}),
     ...(meta.narration_excerpt !== undefined ? { narration_excerpt: meta.narration_excerpt } : {}),

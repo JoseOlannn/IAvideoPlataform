@@ -1,0 +1,117 @@
+{
+  "id": "human_toms_361",
+  "displayName": "Tomás del Laboratorio",
+  "species": "human",
+  "bodyPlan": "biped",
+  "role": "oceanógrafa buzo",
+  "era": "medieval_castle",
+  "genre": "historia",
+  "gender": "female",
+  "narrativeAge": 61,
+  "personality": "curioso e impulsivo",
+  "backstory": "Tomás del Laboratorio, oceanógrafa buzo (human) originario del universo 'una civilización que desapareció bajo el océano Crea un video cinematográfico sobre una civilización que desapareció bajo el océano'.",
+  "skinTone": "#C68642",
+  "hairColor": "#9A3412",
+  "hairStyle": "curly",
+  "headwear": "none",
+  "facialHair": "none",
+  "bodyType": "average",
+  "facialStructure": {
+    "faceShape": "diamond",
+    "jawWidth": 0.83,
+    "eyeSpacing": 0.973,
+    "eyeShape": "almond",
+    "eyeColor": "#475569",
+    "noseBridge": 0.887,
+    "mouthCurve": 0.01,
+    "browArch": 0.96
+  },
+  "bodyProportions": {
+    "heightScale": 1.046,
+    "shoulderWidth": 0.914,
+    "torsoRatio": 0.937,
+    "limbRatio": 0.955,
+    "headScale": 0.881
+  },
+  "faceSignature": "human:diamond:almond:0.83:0.973",
+  "silhouetteTag": "human_forged_brigandine_1.046_0.914",
+  "identityHash": "3a763dd0ec10dd5886ad56aa",
+  "garmentTop": "forged_brigandine",
+  "garmentBottom": "wool_hose",
+  "footwear": "leather_greaves",
+  "fabricTexture": "iron_and_linen",
+  "palette": {
+    "primary": "#7C2D12",
+    "secondary": "#292524",
+    "accent": "#38BDF8",
+    "trim": "#E0F2FE",
+    "leather": "#451A03"
+  },
+  "accessories": [
+    "utility_belt"
+  ],
+  "voiceId": "es-ES-ElviraNeural",
+  "expressions": [
+    "neutral",
+    "happy",
+    "angry",
+    "shocked",
+    "scared",
+    "sad",
+    "thinking",
+    "proud",
+    "curious"
+  ],
+  "rigSpec": {
+    "rigType": "biped_humanoid_rig",
+    "bones": [
+      "root",
+      "pelvis",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "shoulder_L",
+      "elbow_L",
+      "hand_L",
+      "shoulder_R",
+      "elbow_R",
+      "hand_R",
+      "hip_L",
+      "knee_L",
+      "foot_L",
+      "hip_R",
+      "knee_R",
+      "foot_R"
+    ],
+    "handSockets": [
+      "hand_L",
+      "hand_R"
+    ],
+    "ikChains": [
+      "arm_L",
+      "arm_R",
+      "leg_L",
+      "leg_R"
+    ]
+  },
+  "movementRepertoire": [
+    "idle",
+    "walk_slow",
+    "walk_fast",
+    "run",
+    "look_at_object",
+    "express_emotion",
+    "manipulate_object",
+    "open_door",
+    "climb_stairs",
+    "point_explain",
+    "converse",
+    "interact_character",
+    "sit",
+    "get_up"
+  ],
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1,
+  "createdFromIdea": "una civilización que desapareció bajo el océano Crea un video cinematográfico sobre una civilización que desapareció bajo el océano"
+}

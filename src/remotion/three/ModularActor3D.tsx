@@ -16,6 +16,7 @@ import {
 import { classifySpanishPhonemeViseme } from "../../lib/animation/facialPerformance.mjs";
 import { classifyMouthViseme } from "../../lib/character/performance.mjs";
 import { buildCharacterBlueprint } from "../../lib/character/characterForge.mjs";
+import { getUniversalPbrMaps } from "../cinematic/pbrMaterialLibrary";
 
 export type ModularActor3DProps = {
   character: SceneCharacter;
@@ -771,6 +772,7 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
     [blueprint.fabricTexture, primaryCol, secondaryCol, trimCol]
   );
   useEffect(() => () => fabricTex?.dispose(), [fabricTex]);
+  const fabricPbr = useMemo(() => getUniversalPbrMaps("fabric_weave", primaryCol, trimCol), [primaryCol, trimCol]);
 
   const nemesTex = useMemo(
     () => (blueprint.headwear === "nemes_cloth" ? buildNemesTexture("#F8F3E6", "#1E3A8A", "#FACC15") : null),
@@ -1235,7 +1237,7 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
           <group position={[0, -0.04, 0]}>
             <mesh position={[0, -0.11, 0]} castShadow receiveShadow={false}>
               <cylinderGeometry args={[metrics.hipR + 0.02, metrics.hipR + 0.08, 0.34, 14]} />
-              <meshStandardMaterial color="#FFFFFF" map={fabricTex ?? undefined} roughness={0.84} />
+              <meshStandardMaterial color="#FFFFFF" map={fabricTex ?? undefined} roughnessMap={fabricPbr?.roughnessMap ?? undefined} bumpMap={fabricPbr?.bumpMap ?? undefined} bumpScale={fabricPbr ? 0.025 : 0} roughness={0.86} />
             </mesh>
             {/* Cinturón dorado/cuero */}
             <mesh position={[0, 0.06, 0]} receiveShadow={false}>
@@ -1252,7 +1254,7 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
           <group>
             <mesh position={[0, -0.22, 0]} castShadow receiveShadow={false}>
               <cylinderGeometry args={[metrics.hipR + 0.02, metrics.hipR + 0.14, 0.52, 16]} />
-              <meshStandardMaterial color="#FFFFFF" map={fabricTex ?? undefined} roughness={0.88} />
+              <meshStandardMaterial color="#FFFFFF" map={fabricTex ?? undefined} roughnessMap={fabricPbr?.roughnessMap ?? undefined} bumpMap={fabricPbr?.bumpMap ?? undefined} bumpScale={fabricPbr ? 0.025 : 0} roughness={0.88} />
             </mesh>
             <mesh position={[0, 0.04, 0]} receiveShadow={false}>
               <cylinderGeometry args={[metrics.hipR + 0.036, metrics.hipR + 0.036, 0.07, 16]} />
@@ -1262,7 +1264,7 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
         ) : hasLongCoat ? (
           <mesh position={[0, -0.18, 0]} rotation={[secondaryMotion.coatSwayX, 0, secondaryMotion.coatSwayZ]} castShadow receiveShadow={false}>
             <cylinderGeometry args={[metrics.hipR + 0.035, metrics.hipR + 0.13, 0.44, Math.min(14, radialSeg)]} />
-            <meshStandardMaterial color="#FFFFFF" map={fabricTex ?? undefined} roughness={0.78} />
+            <meshStandardMaterial color="#FFFFFF" map={fabricTex ?? undefined} roughnessMap={fabricPbr?.roughnessMap ?? undefined} bumpMap={fabricPbr?.bumpMap ?? undefined} bumpScale={fabricPbr ? 0.028 : 0} roughness={0.82} />
           </mesh>
         ) : (
           <mesh position={[0, 0.02, 0]} receiveShadow={false}>
@@ -1391,6 +1393,160 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
             </>
           ) : null}
 
+          {/* Misión Maestra — Piezas 3D esculpidas por rol/época (adiós playera lisa genérica) */}
+          {blueprint.garmentTop === "forged_brigandine" ? (
+            <group>
+              {/* Peto metálico remachado */}
+              <mesh position={[0, torsoLen * 0.56, metrics.chestR * 0.5]} castShadow receiveShadow={false}>
+                <boxGeometry args={[metrics.chestR * 1.65, 0.36, 0.22]} />
+                <meshStandardMaterial color="#475569" metalness={0.78} roughness={0.32} />
+              </mesh>
+              {/* Hombreras medievales biseladas */}
+              {[-1, 1].map((s) => (
+                <mesh key={s} position={[s * (metrics.shoulderW - 0.02), torsoLen - 0.05, 0]} rotation={[0, 0, s * -0.25]} castShadow>
+                  <sphereGeometry args={[0.135, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.65]} />
+                  <meshStandardMaterial color="#64748B" metalness={0.82} roughness={0.28} />
+                </mesh>
+              ))}
+              {/* Capa medieval con movimiento secundario */}
+              <mesh position={[0, torsoLen * 0.22, -metrics.chestR - 0.06]} rotation={[0.16 + secondaryMotion.coatSwayX * 0.9, 0, secondaryMotion.coatSwayZ]} castShadow>
+                <boxGeometry args={[0.48, 0.92, 0.04]} />
+                <meshStandardMaterial color={secondaryCol} roughness={0.86} />
+              </mesh>
+              {/* Cinturón con hebilla de bronce + faldones (tassets) */}
+              <mesh position={[0, 0.11, 0]}>
+                <cylinderGeometry args={[metrics.waistR + 0.045, metrics.waistR + 0.05, 0.09, 14]} />
+                <meshStandardMaterial color={leatherCol} roughness={0.62} />
+              </mesh>
+              <mesh position={[0, 0.11, metrics.waistR + 0.048]}>
+                <boxGeometry args={[0.09, 0.085, 0.025]} />
+                <meshStandardMaterial color={trimCol} metalness={0.82} roughness={0.24} />
+              </mesh>
+            </group>
+          ) : null}
+
+          {blueprint.garmentTop === "runic_cloak_tunic" || blueprint.garmentTop === "expedition_night_cloak" ? (
+            <group>
+              {/* Manto/capa de explorador fantástico con broche metálico */}
+              <mesh position={[0, torsoLen * 0.18, -metrics.chestR - 0.07]} rotation={[0.2 + secondaryMotion.coatSwayX * 1.1, 0, secondaryMotion.coatSwayZ]} castShadow>
+                <boxGeometry args={[0.54, 1.0, 0.04]} />
+                <meshStandardMaterial color={primaryCol} roughness={0.78} />
+              </mesh>
+              {/* Cuello manto / cowl envolvente */}
+              <mesh position={[0, torsoLen - 0.04, 0]} rotation={[0.12, 0, 0]} castShadow>
+                <torusGeometry args={[metrics.chestR + 0.02, 0.072, 10, 22]} />
+                <meshStandardMaterial color={secondaryCol} roughness={0.8} />
+              </mesh>
+              {/* Broche rúnico luminoso al pecho */}
+              <mesh position={[0, torsoLen * 0.78, metrics.chestR * 0.96]}>
+                <octahedronGeometry args={[0.055]} />
+                <meshStandardMaterial color={accentCol} emissive={accentCol} emissiveIntensity={0.65} metalness={0.6} roughness={0.2} />
+              </mesh>
+              {/* Bandolera de cuero + bolsa lateral */}
+              <mesh position={[0, torsoLen * 0.5, 0]} rotation={[0, 0, 0.65]}>
+                <torusGeometry args={[metrics.chestR + 0.032, 0.026, 8, 22]} />
+                <meshStandardMaterial color={leatherCol} roughness={0.66} />
+              </mesh>
+              <mesh position={[-metrics.hipR - 0.04, 0.06, 0.06]} castShadow>
+                <boxGeometry args={[0.11, 0.15, 0.14]} />
+                <meshStandardMaterial color={leatherCol} roughness={0.72} />
+              </mesh>
+            </group>
+          ) : null}
+
+          {blueprint.garmentTop === "explorer_jacket" ||
+          blueprint.garmentTop === "field_vest" ||
+          blueprint.garmentTop === "utility_parka" ||
+          blueprint.garmentTop === "tailored_coat" ? (
+            <group>
+              {/* Cuello elevado + solapas de chaqueta */}
+              <mesh position={[0, torsoLen - 0.01, -0.02]} rotation={[0.18, 0, 0]}>
+                <torusGeometry args={[metrics.chestR * 0.72, 0.048, 8, 16]} />
+                <meshStandardMaterial color={secondaryCol} roughness={0.76} />
+              </mesh>
+              {/* Bolsillos de pecho y correa cruzada */}
+              {[-0.1, 0.1].map((px, i) => (
+                <mesh key={i} position={[px, torsoLen * 0.62, metrics.chestR * 0.9]}>
+                  <boxGeometry args={[0.095, 0.085, 0.026]} />
+                  <meshStandardMaterial color={secondaryCol} roughness={0.8} />
+                </mesh>
+              ))}
+              <mesh position={[0, torsoLen * 0.5, 0]} rotation={[0, 0, -0.64]}>
+                <torusGeometry args={[metrics.chestR + 0.028, 0.022, 6, 20]} />
+                <meshStandardMaterial color={leatherCol} roughness={0.68} />
+              </mesh>
+              {/* Cinturón con hebilla */}
+              <mesh position={[0, 0.1, 0]}>
+                <cylinderGeometry args={[metrics.waistR + 0.036, metrics.waistR + 0.036, 0.075, 14]} />
+                <meshStandardMaterial color={leatherCol} roughness={0.6} />
+              </mesh>
+              <mesh position={[0, 0.1, metrics.waistR + 0.04]}>
+                <boxGeometry args={[0.08, 0.068, 0.022]} />
+                <meshStandardMaterial color={accentCol} metalness={0.72} roughness={0.28} />
+              </mesh>
+            </group>
+          ) : null}
+
+          {blueprint.garmentTop === "ocean_dive_suit" ? (
+            <group>
+              {/* Arnés de buceo + collar metálico hermético + tanque trasero */}
+              <mesh position={[0, torsoLen - 0.01, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[metrics.chestR * 0.78, 0.044, 8, 18]} />
+                <meshStandardMaterial color="#CBD5E1" metalness={0.82} roughness={0.24} />
+              </mesh>
+              <mesh position={[0, torsoLen * 0.55, metrics.chestR * 0.92]}>
+                <boxGeometry args={[0.14, 0.16, 0.04]} />
+                <meshStandardMaterial color="#F59E0B" metalness={0.4} roughness={0.38} />
+              </mesh>
+              <mesh position={[0, torsoLen * 0.52, -metrics.chestR - 0.1]} castShadow>
+                <cylinderGeometry args={[0.09, 0.09, 0.44, 12]} />
+                <meshStandardMaterial color="#FACC15" metalness={0.55} roughness={0.3} />
+              </mesh>
+            </group>
+          ) : null}
+
+          {blueprint.garmentTop === "artisan_apron" ? (
+            <group>
+              {/* Delantal de cuero de herrero/relojero con tirantes y bolsillo frontal */}
+              <mesh position={[0, torsoLen * 0.34, metrics.chestR * 0.78]}>
+                <boxGeometry args={[metrics.chestR * 1.45, 0.52, 0.05]} />
+                <meshStandardMaterial color="#78350F" roughness={0.84} />
+              </mesh>
+              {[-0.1, 0.1].map((sx, i) => (
+                <mesh key={i} position={[sx, torsoLen * 0.76, metrics.chestR * 0.76]}>
+                  <boxGeometry args={[0.045, 0.32, 0.035]} />
+                  <meshStandardMaterial color="#451A03" roughness={0.82} />
+                </mesh>
+              ))}
+              <mesh position={[0, torsoLen * 0.25, metrics.chestR * 0.92]}>
+                <boxGeometry args={[0.2, 0.12, 0.03]} />
+                <meshStandardMaterial color="#92400E" roughness={0.86} />
+              </mesh>
+            </group>
+          ) : null}
+
+          {blueprint.garmentTop === "postal_uniform" ? (
+            <group>
+              {/* Uniforme postal con corbata, insignia dorada y bolso de cartas */}
+              <mesh position={[0, torsoLen * 0.68, metrics.chestR * 0.88]}>
+                <boxGeometry args={[0.12, 0.28, 0.04]} />
+                <meshStandardMaterial color="#F8FAFC" roughness={0.7} />
+              </mesh>
+              <mesh position={[0, torsoLen * 0.64, metrics.chestR * 0.96]}>
+                <boxGeometry args={[0.045, 0.24, 0.022]} />
+                <meshStandardMaterial color={accentCol} roughness={0.55} />
+              </mesh>
+              <mesh position={[0.12, torsoLen * 0.74, metrics.chestR * 0.94]}>
+                <circleGeometry args={[0.04, 12]} />
+                <meshStandardMaterial color="#FACC15" metalness={0.8} roughness={0.22} />
+              </mesh>
+              <mesh position={[-metrics.hipR - 0.06, 0.06, 0.05]} castShadow>
+                <boxGeometry args={[0.13, 0.2, 0.22]} />
+                <meshStandardMaterial color="#78350F" roughness={0.72} />
+              </mesh>
+            </group>
+          ) : null}
+
           {/* Cuello anatómico engrosado y suavizado (adiós cuello de palillo) */}
           <mesh position={[0, torsoLen + 0.05, 0]} castShadow receiveShadow={false}>
             <cylinderGeometry args={[0.118, 0.148, 0.17, 16]} />
@@ -1461,7 +1617,17 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
               </mesh>
             ) : null}
 
-            {/* Lentes 3D (Sofía / Tomás) */}
+            {/* Lentes 3D (Sofía / Tomás) + nariz y orejas esculpidas */}
+            <mesh position={[0, -0.02, 0.282]} rotation={[0.18, 0, 0]} castShadow receiveShadow={false}>
+              <coneGeometry args={[0.036, 0.095, 8]} />
+              <meshStandardMaterial color={skinColor} roughness={0.56} />
+            </mesh>
+            {[-1, 1].map((side) => (
+              <mesh key={`ear-${side}`} position={[side * 0.288, -0.008, -0.01]} scale={[0.45, 0.85, 0.65]}>
+                <sphereGeometry args={[0.068, 10, 8]} />
+                <meshStandardMaterial color={skinColor} roughness={0.56} />
+              </mesh>
+            ))}
             {hasGlasses ? (
               <group position={[0, 0.018, 0.278]}>
                 {[-0.088, 0.088].map((gx, i) => (
@@ -1614,6 +1780,36 @@ export const ModularActor3D: React.FC<ModularActor3DProps> = ({
                       </mesh>
                     ))}
                   </>
+                ) : null}
+                {blueprint.hairStyle === "long" ? (
+                  <group position={[0, -0.1, -0.16]} rotation={[0.08 + secondaryMotion.hairLagX * 0.6, 0, secondaryMotion.hairLagZ * 0.5]}>
+                    <mesh castShadow>
+                      <boxGeometry args={[0.48, 0.44, 0.16]} />
+                      <meshStandardMaterial color={hairCol} roughness={0.82} />
+                    </mesh>
+                  </group>
+                ) : null}
+                {blueprint.hairStyle === "braided" ? (
+                  <group>
+                    {[-0.18, 0.18].map((bx, bi) => (
+                      <mesh key={bi} position={[bx, -0.1, -0.16]} rotation={[0.12 + secondaryMotion.hairLagX * 0.5, 0, bx > 0 ? 0.12 : -0.12]} castShadow>
+                        <capsuleGeometry args={[0.055, 0.34, 6, 8]} />
+                        <meshStandardMaterial color={hairCol} roughness={0.84} />
+                      </mesh>
+                    ))}
+                  </group>
+                ) : null}
+                {blueprint.hairStyle === "mohawk" ? (
+                  <mesh position={[0, 0.31, -0.02]} castShadow>
+                    <boxGeometry args={[0.09, 0.18, 0.38]} />
+                    <meshStandardMaterial color={hairCol} roughness={0.82} />
+                  </mesh>
+                ) : null}
+                {blueprint.hairStyle === "short" ? (
+                  <mesh position={[0, 0.17, 0.14]} rotation={[0.28, 0, 0]} castShadow>
+                    <boxGeometry args={[0.38, 0.08, 0.18]} />
+                    <meshStandardMaterial color={hairCol} roughness={0.82} />
+                  </mesh>
                 ) : null}
               </group>
             )}

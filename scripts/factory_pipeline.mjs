@@ -37,8 +37,25 @@ import { optimizeRetentionPacing } from "../src/lib/retention/pacingEngine.mjs";
 import { evaluateRetentionQc } from "../src/lib/retention/retentionQc.mjs";
 import { analyzeScriptNarrative } from "../src/lib/retention/scriptAnalyzer.mjs";
 import { buildStorytellingArc } from "../src/lib/retention/storytellingEngine.mjs";
-import { writeOrRewriteViralShortScript } from "../src/lib/retention/viralScriptWriter.mjs";
+import { writeOrRewriteViralShortScript, writeViral5StepStory } from "../src/lib/retention/viralScriptWriter.mjs";
+import { forgeOrReuseCard25DWorld } from "../src/lib/stylePacks/cards25dWorldForge.mjs";
+import { buildCards25DTimeline } from "../src/lib/stylePacks/cards25dTimelineBuilder.mjs";
+import { buildMotion3DStoryboardAndScene } from "../src/lib/motion3d/motion3dDirector.mjs";
+import {
+  extractMotion3DPreviewFrame,
+  registerMotion3DSceneInLibrary,
+  runMotion3DMeasure,
+  runMotion3DRender,
+} from "./motion3dBridge.mjs";
 import { architectAssetsForProject } from "../src/lib/assets/assetArchitect.mjs";
+import { forgeIllustratedPackForProject } from "../src/lib/illustrated/illustratedAssetForge.mjs";
+import { resolveVisualLane } from "../src/lib/visualStyleRouter.mjs";
+import { resolveCinematicProfile } from "../src/lib/cinematic/cinematicProfileResolver.mjs";
+import { planProgressiveTransformation } from "../src/lib/progressive/progressiveDirector.mjs";
+import {
+  HARBOR_EDUCATIONAL_SCRIPT,
+  buildProgressiveEducationalScenes,
+} from "../src/lib/progressive/progressiveTimelineBuilder.mjs";
 import {
   BANNED_PLACEHOLDER_BANNERS,
   generateSpanishNaturalHeadline,
@@ -337,8 +354,29 @@ export function runFactoryPipeline(flags) {
   // 2. Creative Plan (AI Script Analyzer 9.0 + Viral Script Writer 10.0 + Storytelling Arc + Director v6)
   execStage("creative_plan", () => {
     const rawWords = scriptText.trim().split(/\s+/).filter(Boolean).length;
+    const isProgressiveMode =
+      String(cfg.formatMode || "").toUpperCase() === "PROGRESSIVE_TRANSFORMATION" ||
+      cfg.progressiveTransformation === true;
+    const isStory5ActsMode =
+      String(cfg.formatMode || "").toUpperCase() === "STORY_5_ACTS_VIRAL" ||
+      cfg.renderLane === "illustrated_25d_cards";
     let workingScript = scriptText;
-    if (cfg.autoWriteViralScript === true || rawWords < 25) {
+    if (isStory5ActsMode) {
+      const s5 = writeViral5StepStory({ topic: cfg.topic || title, rawScript: rawWords >= 75 ? scriptText : "" });
+      workingScript = s5.script;
+      fs.writeFileSync(viralScriptPath, workingScript, "utf8");
+      fs.writeFileSync(viralReportPath, JSON.stringify(s5, null, 2), "utf8");
+    } else if (isProgressiveMode) {
+      if (rawWords < 35) {
+        workingScript = HARBOR_EDUCATIONAL_SCRIPT;
+      }
+      fs.writeFileSync(viralScriptPath, workingScript, "utf8");
+      fs.writeFileSync(
+        viralReportPath,
+        JSON.stringify({ mode: "PROGRESSIVE_TRANSFORMATION", rewritten: rawWords < 35, wordCount: workingScript.trim().split(/\s+/).length }, null, 2),
+        "utf8"
+      );
+    } else if (cfg.autoWriteViralScript === true || rawWords < 25) {
       const viralRes = writeOrRewriteViralShortScript({
         topic: cfg.topic || title || scriptText.trim(),
         rawScript: rawWords >= 25 ? scriptText : "",
@@ -371,24 +409,36 @@ export function runFactoryPipeline(flags) {
     }
 
     if (cfg.universeMode === true) {
-      const universeManifest = runAutonomousVisualDirector({
-        slug,
-        title,
-        topic,
-        scriptText,
+      const prelimLane = resolveVisualLane({
         genre: cfg.genre || cfg.musicMood || scriptAnalysis.genre,
-        artStyle: cfg.artStyle || cfg.visualStyle || "",
-        scriptAnalysis,
-        storytellingArc,
-        projectDir: dir,
-        reuseConfig: cfg.reuseConfig || null,
-        persist: true,
+        topic,
+        scriptText: workingScript,
+        renderLane: cfg.renderLane || "",
+        visualStyle,
+        assetLibraryMode: Boolean(cfg.assetLibraryMode),
       });
-      console.log(
-        `🌌 Creative Universe 10.0: ${universeManifest.characters.length} personaje(s), ` +
-          `${universeManifest.worlds.length} mundo(s) (${universeManifest.worlds[0]?.archetype}), ` +
-          `${universeManifest.objects.length} objeto(s), estilo='${universeManifest.artStyleDirection}'.`
-      );
+      if (prelimLane === "illustrated_25d") {
+        console.log(`🎨 Dual-Lane Router v10.1: Carril A (illustrated_25d) seleccionado para '${slug}' (omitidos rigs primitivos Universe 10.0).`);
+      } else {
+        const universeManifest = runAutonomousVisualDirector({
+          slug,
+          title,
+          topic,
+          scriptText: workingScript,
+          genre: cfg.genre || cfg.musicMood || scriptAnalysis.genre,
+          artStyle: cfg.artStyle || cfg.visualStyle || "",
+          scriptAnalysis,
+          storytellingArc,
+          projectDir: dir,
+          reuseConfig: cfg.reuseConfig || null,
+          persist: true,
+        });
+        console.log(
+          `🌌 Creative Universe 10.0: ${universeManifest.characters.length} personaje(s), ` +
+            `${universeManifest.worlds.length} mundo(s) (${universeManifest.worlds[0]?.archetype}), ` +
+            `${universeManifest.objects.length} objeto(s), estilo='${universeManifest.artStyleDirection}'.`
+        );
+      }
     }
 
     const audioMemory = new AudioMemory(audioMemoryPath);
@@ -528,9 +578,281 @@ export function runFactoryPipeline(flags) {
       console.log(`🛡 Auto-Placement Solver reubicó ${totalAdjustments} posición(es) de actor fuera de obstáculos.`);
     }
 
-    // 10.0 — AI Reusable Asset Factory (Reuse-First → Variant → Forge-on-Miss)
+    // 10.1 / 10.2 / 11.1 — Dual-Lane + Progressive + Illustrated 2.5D Cards Router
+    const activeLane = resolveVisualLane({
+      genre,
+      topic: cfg.topic || title,
+      scriptText: effectiveScript,
+      renderLane: cfg.renderLane || "",
+      renderEngine: cfg.renderEngine || "",
+      motion3dStyle: cfg.motion3dStyle || "",
+      allowMotion3dAuto: Boolean(cfg.allowMotion3dAuto),
+      formatMode: cfg.formatMode || (cfg.progressiveTransformation ? "PROGRESSIVE_TRANSFORMATION" : ""),
+      stylePack: cfg.stylePack || "",
+      visualStyle,
+      assetLibraryMode: Boolean(cfg.assetLibraryMode),
+    });
+    console.log(`🛤 Render Lane: '${slug}' → ${activeLane}`);
+
     let finalScenes = solvedScenes;
-    if (cfg.assetLibraryMode === true || (cfg.reuseAssets && typeof cfg.reuseAssets === "object")) {
+    if (activeLane === "motion_3d_studio") {
+      const m3dQuality = cfg.motion3dQuality === "boceto" ? "boceto" : "final";
+      const m3dBuilt = buildMotion3DStoryboardAndScene({
+        slug,
+        projectDir: dir,
+        styleId: cfg.motion3dStyle || "",
+        topic: cfg.topic || title,
+        title,
+        genre,
+        scriptText: effectiveScript,
+        words: ts.words || [],
+        durationMs: Number(ts.durationMs || 28000),
+        quality: m3dQuality,
+      });
+      finalScenes = m3dBuilt.scenes;
+      const baseMp4Path = path.join(dir, "motion3d", "base_3d.mp4");
+      const escenaHash = sha256Text(fs.readFileSync(m3dBuilt.escenaPath, "utf8"));
+      const m3dReportPath = path.join(dir, "motion3d_report.json");
+      const prevM3d = readJsonIfExists(m3dReportPath, null);
+      let renderInfo = null;
+      if (force || !fs.existsSync(baseMp4Path) || prevM3d?.escenaHash !== escenaHash || prevM3d?.quality !== m3dQuality) {
+        renderInfo = runMotion3DRender({
+          escenaPath: m3dBuilt.escenaPath,
+          outputMp4: baseMp4Path,
+          calidad: m3dQuality,
+          formato: aspectRatio,
+          fps: 30,
+          pestanas: Number(cfg.motion3dTabs || 2),
+        });
+      } else {
+        console.log("⏭ [motion_3d_studio] base_3d.mp4 reutilizado (mismo hash de escena.js).");
+        renderInfo = { outputMp4: baseMp4Path, wallSec: 0, informe: prevM3d?.renderInforme || null };
+      }
+      const medidasOut = runMotion3DMeasure({
+        videoPath: baseMp4Path,
+        outDir: path.join(dir, "motion3d", "medidas"),
+      });
+      const previewPng = extractMotion3DPreviewFrame({
+        videoPath: baseMp4Path,
+        outPngPath: path.join(dir, "motion3d", "preview.png"),
+        atSec: Math.min(2.2, Math.max(0.5, m3dBuilt.durationSec * 0.25)),
+      });
+      const libReg = registerMotion3DSceneInLibrary({
+        slug,
+        styleId: m3dBuilt.styleId,
+        topic: cfg.topic || title,
+        title,
+        escenaPath: m3dBuilt.escenaPath,
+        fichaPath: m3dBuilt.fichaPath,
+        previewPngPath: previewPng,
+        palette: m3dBuilt.palette,
+      });
+      fs.writeFileSync(
+        m3dReportPath,
+        JSON.stringify(
+          {
+            engine: "motion_3d_studio",
+            styleId: m3dBuilt.styleId,
+            label: m3dBuilt.label,
+            quality: m3dQuality,
+            durationSec: m3dBuilt.durationSec,
+            escenaHash,
+            baseVideoPath: `/proyectos/${slug}/motion3d/base_3d.mp4`,
+            renderWallSec: renderInfo.wallSec,
+            renderInforme: renderInfo.informe,
+            medidas: medidasOut.medidas,
+            libraryAssetId: libReg.assetId,
+            externalCostUsd: 0,
+          },
+          null,
+          2
+        ),
+        "utf8"
+      );
+      console.log(
+        `🎥 motion_3d_studio (${m3dBuilt.styleId}, ${m3dQuality}): base_3d.mp4 listo en ${renderInfo.wallSec}s | library=${libReg.assetId}`
+      );
+    } else if (activeLane === "illustrated_25d_cards") {
+      const worldAssets = {
+        lab_office_1974: forgeOrReuseCard25DWorld({ worldKind: "lab_office_1974", projectSlug: slug, topic: cfg.topic || title }),
+        boardroom_1977: forgeOrReuseCard25DWorld({ worldKind: "boardroom_1977", projectSlug: slug, topic: cfg.topic || title }),
+        church_choir_hall: forgeOrReuseCard25DWorld({ worldKind: "church_choir_hall", projectSlug: slug, topic: cfg.topic || title }),
+      };
+      finalScenes = buildCards25DTimeline({
+        words: ts.words || [],
+        durationMs: Number(ts.durationMs || 42000),
+        worldAssets,
+      });
+      console.log(
+        `🃏 Illustrated 2.5D Cards Pack: ${finalScenes.length} planos | mundos=` +
+          Object.values(worldAssets).map((w) => `${w.entry.id}(${w.action},u=${w.entry.usageCount})`).join(", ")
+      );
+    } else if (activeLane === "progressive_3d") {
+      const progPlan = planProgressiveTransformation({
+        topic: cfg.topic || title,
+        scriptText: effectiveScript,
+        archetype: cfg.progressiveArchetype || "",
+        mode: "PROGRESSIVE_TRANSFORMATION",
+      });
+      finalScenes = buildProgressiveEducationalScenes({
+        plan: progPlan,
+        words: ts.words || [],
+        durationMs: Number(ts.durationMs || 32000),
+      });
+      fs.writeFileSync(
+        path.join(dir, "progressive_transformation_report.json"),
+        JSON.stringify(progPlan, null, 2),
+        "utf8"
+      );
+      fs.writeFileSync(
+        path.join(dir, "transformation_params_report.json"),
+        JSON.stringify(
+          {
+            version: progPlan.version,
+            archetype: progPlan.archetype,
+            sceneIdentityHash: progPlan.sceneIdentityHash,
+            honestyDisclosure: progPlan.honestyDisclosure,
+            stages: progPlan.stageSpecs.map((st) => ({
+              stageIndex: st.stageIndex,
+              stageId: st.stageId,
+              label: st.label,
+              progressPct: st.progressPct,
+              deltaFromPrevious: st.deltaFromPrevious,
+              params: st.params,
+            })),
+          },
+          null,
+          2
+        ),
+        "utf8"
+      );
+      console.log(
+        `🎬 Progressive Transformation Engine: ${finalScenes.length} escenas bloqueadas | hash=${progPlan.sceneIdentityHash.slice(0, 12)}`
+      );
+    } else if (activeLane === "illustrated_25d") {
+      const pack = forgeIllustratedPackForProject({
+        slug,
+        topic: cfg.topic || title,
+        scriptText: effectiveScript,
+        genre,
+        reuseAssets: cfg.reuseAssets || {},
+        projectDir: dir,
+      });
+      console.log(
+        `🎨 Illustrated Asset Forge 2.5D: ${pack.reusedCount} reutilizado(s), ${pack.createdCount} creado(s) ` +
+          `[${pack.assets.map((a) => `${a.role}:${a.assetId}(${a.action},u=${a.usageCount})`).join(", ")}]`
+      );
+      const wb = pack.worldBlueprint;
+      const cb = pack.characterBlueprint;
+      const pb = pack.propBlueprint;
+      const compB = pack.companionBlueprint;
+      const hasGlasses = Array.isArray(cb.accessories) && cb.accessories.includes("glasses");
+      const total = solvedScenes.length;
+
+      finalScenes = solvedScenes.map((sc, idx) => {
+        const isWatchmaker = cb.archetype === "elder_watchmaker";
+        const isFantasyLane = wb.theme === "lost_city_temple";
+        let scTheme = wb.theme;
+        const ratio = idx / Math.max(1, total);
+        if (isWatchmaker) {
+          scTheme =
+            idx === 1 || (ratio >= 0.36 && ratio < 0.56) || idx === total - 2
+              ? "watchmaker_gears_macro"
+              : ratio >= 0.56
+                ? wb.altTheme || "mountain_sunset_summit"
+                : wb.theme;
+        } else if (isFantasyLane) {
+          scTheme =
+            idx === 1 || (ratio >= 0.58 && ratio < 0.78)
+              ? "seal_activation_chamber"
+              : (ratio >= 0.38 && ratio < 0.58) || idx === total - 2
+                ? wb.altTheme || "mystical_sanctum"
+                : wb.theme;
+        } else if (idx >= Math.floor(total * 0.48) && idx < Math.floor(total * 0.8) && wb.altTheme && wb.altTheme !== wb.theme) {
+          scTheme = wb.altTheme;
+        }
+        const isMacroScene = scTheme === "watchmaker_gears_macro" || scTheme === "seal_activation_chamber";
+        const isReaching = idx >= Math.floor(total * 0.45);
+        const ignite = Math.min(1, 0.35 + (idx / Math.max(1, total - 1)) * 0.65);
+        const isSeated = isWatchmaker && !isMacroScene && Boolean(wb.hasSeat) && (scTheme === "watchmaker_workshop" || scTheme === "mountain_sunset_summit");
+
+        const chars = [
+          {
+            id: cb.id,
+            name: cb.name,
+            species: "human",
+            body_plan: "biped",
+            rig_type: "illustrated_25d",
+            hair_style: isWatchmaker ? "short" : "long",
+            headwear: "none",
+            outfit: isWatchmaker ? "artisan_apron" : "explorer_cloak",
+            outfit_color: cb.palette?.mid30 || "#0E7490",
+            accessory: hasGlasses ? "glasses" : "none",
+            accessories: cb.accessories || [],
+            held_prop: "none",
+            hand_socket_offset: 0,
+            x: 34,
+            y: 0,
+            z_depth: 0,
+            scale: 1.0,
+            speaking: true,
+            expression: idx === 0 ? "surprised" : idx === total - 1 ? "proud" : "thinking",
+            action_name: isSeated ? "sit" : isReaching ? "point_explain" : "converse",
+          },
+        ];
+        if (compB) {
+          chars.push({
+            id: compB.id,
+            name: compB.name,
+            species: "creature",
+            body_plan: "quadruped",
+            rig_type: "illustrated_25d",
+            hair_style: "none",
+            headwear: "none",
+            outfit: "natural_coat",
+            outfit_color: compB.palette?.mid30 || "#155E75",
+            accessory: "none",
+            accessories: compB.accessories || [],
+            held_prop: "none",
+            hand_socket_offset: 0,
+            x: 74,
+            y: 0,
+            z_depth: 0,
+            scale: 1.0,
+            speaking: false,
+            expression: "neutral",
+            action_name: "hover",
+          });
+        }
+
+        return {
+          ...sc,
+          render_lane: "illustrated_25d",
+          background_id: `illustrated_25d_${scTheme}`,
+          shot_type: isMacroScene ? "prop_focus" : sc.shot_type,
+          visual_subject_spec: null,
+          universe_objects_3d: [],
+          universal_world_blueprint: null,
+          universal_prop_blueprints: [],
+          illustrated_spec: {
+            theme: scTheme,
+            propKind: pb.kind || "antique_pocket_watch",
+            characterArchetype: cb.archetype || "elder_watchmaker",
+            companionArchetype: compB ? "winged_mystic_creature" : null,
+            lightingMood: wb.lightingMood || "warm_sunset",
+            palette: wb.palette,
+            hasGlasses,
+            hasSeat: Boolean(wb.hasSeat),
+            isSeated,
+            isReaching,
+            sealIgniteProgress: Number(ignite.toFixed(2)),
+            particles: isFantasyLane ? "turquoise_spores" : "warm_dust",
+          },
+          characters_json: chars,
+          scene_actions: chars.map((c) => ({ actorId: c.id, action: c.action_name })),
+        };
+      });
+    } else if (cfg.assetLibraryMode === true || (cfg.reuseAssets && typeof cfg.reuseAssets === "object")) {
       const assetReport = architectAssetsForProject({
         slug,
         topic: cfg.topic || title,
@@ -546,56 +868,82 @@ export function runFactoryPipeline(flags) {
       );
       const isHumanWorld = assetReport.worldBlueprint && !assetReport.worldBlueprint.tags?.includes("avion");
       const charBp = assetReport.characterBlueprint;
+      const isEgypt = /egipto|guiza|faraon/i.test(`${cfg.topic || ""} ${effectiveScript}`);
       finalScenes = solvedScenes.map((sc, idx) => {
-        const next = { ...sc };
+        const next = { ...sc, render_lane: "clean_3d" };
         if (!next.visual_subject_spec && isHumanWorld) {
+          const actRatio = idx / Math.max(1, solvedScenes.length);
+          next.background_id =
+            actRatio < 0.36
+              ? "stage3d_world_ruins"
+              : actRatio < 0.70
+                ? "stage3d_world_canal_zone"
+                : "stage3d_world_plaza_zone";
           next.universal_world_blueprint = assetReport.worldBlueprint;
           next.universal_prop_blueprints = assetReport.propBlueprint ? [assetReport.propBlueprint] : [];
-          // Usar un personaje catalogado persistente en escenas de mundo real
-          if (!Array.isArray(next.characters_json) || next.characters_json.length === 0) {
-            next.characters_json = [
-              {
-                id: charBp.id,
-                x: idx % 2 === 0 ? 44 : 56,
-                y: 78,
-                z_depth: 0.25,
-                scale: 1.0,
-                speaking: true,
-                expression: idx === 0 ? "surprised" : idx % 3 === 0 ? "determined" : "focused",
-                action_name: idx === 0 ? "point_explain" : idx % 2 === 0 ? "walk" : "discover_eureka",
-                rig_type: "modular_forge_3d",
-                hand_socket_offset: 0,
-                held_prop: "none",
-                character_blueprint: charBp,
-              },
-            ];
-          } else {
-            next.characters_json = next.characters_json.map((ch, cIdx) => ({
+          // Lock de consistencia temporal para TODOS los personajes (cero nemes fuera de Egipto, cero mutación)
+          const rawChars =
+            Array.isArray(next.characters_json) && next.characters_json.length > 0
+              ? next.characters_json
+              : [{ id: charBp.id, x: 44, y: 78, z_depth: 0.25, scale: 1.0, speaking: true }];
+          next.characters_json = rawChars.map((ch, cIdx) => {
+            const safeHair = !isEgypt && ch.hair_style === "nemes" ? "headband" : ch.hair_style || "headband";
+            const safeHeadwear = !isEgypt ? "linen_headband" : charBp.headwear || "none";
+            return {
               ...ch,
+              id: cIdx === 0 ? charBp.id : `${charBp.id}_helper_${cIdx}`,
               rig_type: "modular_forge_3d",
               hand_socket_offset: 0,
-              ...(cIdx === 0 && charBp ? { id: charBp.id, character_blueprint: charBp } : {}),
-            }));
-          }
+              held_prop: "none",
+              gender: cIdx === 0 ? charBp.gender || "male" : "male",
+              skin_tone: cIdx === 0 ? charBp.skinTone || "#8D5524" : "#A96E38",
+              hair_style: safeHair,
+              outfit: "egyptian_worker",
+              outfit_color: cIdx === 0 ? charBp.palette.primary : "#B89B72",
+              accessory: "none",
+              character_blueprint: {
+                ...charBp,
+                id: cIdx === 0 ? charBp.id : `${charBp.id}_helper_${cIdx}`,
+                headwear: safeHeadwear,
+                hairStyle: safeHair,
+                palette:
+                  cIdx === 0
+                    ? charBp.palette
+                    : { ...charBp.palette, primary: "#C8A97E", secondary: "#78350F" },
+              },
+            };
+          });
         }
         return next;
       });
     }
 
-    // 10.0 — Deduplicar banners repetidos y prohibir placeholders ("DATO CLAVE", "INFO", "HECHO", etc.)
+    // 10.1 — Deduplicar banners repetidos y prohibir placeholders y clichés ("¿CÓMO ES POSIBLE?", "VERDADERO FINAL", "DATO CLAVE")
     const usedBanners = new Set();
+    const isStoryWatchmaker = /relojero|reloj antiguo|engranaje/i.test(`${cfg.topic || ""} ${effectiveScript}`);
+    const isStoryFantasySeal = /sello.*turquesa|ciudad perdida|santuario oculto/i.test(`${cfg.topic || ""} ${effectiveScript}`);
     finalScenes = finalScenes.map((sc, idx) => {
       const next = { ...sc };
       const rawBanner = String(next.banner_text || "").trim();
       const normBanner = rawBanner.toUpperCase().replace(/[¿?¡!.,]/g, "").trim();
-      const isBanned = !normBanner || BANNED_PLACEHOLDER_BANNERS?.has(normBanner);
+      const isBanned =
+        !normBanner ||
+        BANNED_PLACEHOLDER_BANNERS?.has(normBanner) ||
+        normBanner === "COMO ES POSIBLE" ||
+        normBanner === "CÓMO ES POSIBLE" ||
+        normBanner === "VERDADERO FINAL" ||
+        /^(REPARABA MEDIR|ENGRANAJE VOLVIO|ENGRANAJE VOLVIÓ|DORADO DEL TEMPLO|ACERCAR MANO|MANO SELLO)$/.test(normBanner);
       const isRepeated = usedBanners.has(normBanner) && !next.continue_from_prev;
       if (isBanned || isRepeated) {
-        let candidate = generateSpanishNaturalHeadline(next.narration_excerpt || topic, {
-          genre,
-          sceneIndex: idx,
-          usedHeadlines: usedBanners,
-        });
+        let candidate = isStoryWatchmaker
+          ? ["EL RELOJ GUARDADO", "CUMBRE SILENCIOSA", "PIEZAS DE BRONCE", "NO MEDÍA EL TIEMPO", "PROMESA ETERNA", "LUZ DEL ATARDECER", "LATIDO EN BRONCE", "UNA SOLA PROMESA", "TIEMPO DETENIDO", "MEMORIA VIVA"][idx % 10]
+          : isStoryFantasySeal
+            ? ["CIUDAD PERDIDA", "ESCALERAS DE PIEDRA", "CRIATURA GUARDIANA", "RELIQUIA ANTIGUA", "ARCO DEL TEMPLO", "SELLO DE PIEDRA", "LUZ TURQUESA", "SANTUARIO OCULTO", "SIGLOS ESPERANDO", "SANTUARIO DESPIERTA"][idx % 10]
+            : generateSpanishNaturalHeadline(next.narration_excerpt || topic, {
+                genre,
+                sceneIndex: idx,
+                usedHeadlines: usedBanners,
+              });
         const candNorm = String(candidate || "").toUpperCase().replace(/[¿?¡!.,]/g, "").trim();
         if (usedBanners.has(candNorm) || BANNED_PLACEHOLDER_BANNERS?.has(candNorm)) {
           const fallbackPool = [
@@ -605,12 +953,12 @@ export function runFactoryPipeline(flags) {
             "CAMBIO RADICAL",
             "VERDAD OCULTA",
             "INGENIO PURO",
-            "FÍSICA EXACTA",
             "PRUEBA VISUAL",
             "MOMENTO DECISIVO",
-            "DISEÑO GENIAL",
-            "CLAVE HISTÓRICA",
-            "SOLUCIÓN REAL",
+            "CLAVE DEL MISTERIO",
+            "HALLAZGO ÚNICO",
+            "EL DESENLACE",
+            "ORIGEN REAL",
           ];
           candidate = fallbackPool.find((b) => !usedBanners.has(b)) || `BLOQUE ${idx + 1}`;
         }
@@ -638,13 +986,46 @@ export function runFactoryPipeline(flags) {
       });
     }
 
+    // v11.0 — Inyectar perfil cinematográfico universal de 6 capas por defecto en escenas 3D
+    finalScenes = finalScenes.map((sc) => {
+      if (
+        sc.render_lane === "illustrated_25d" ||
+        sc.render_lane === "progressive_3d" ||
+        sc.render_lane === "illustrated_25d_cards" ||
+        sc.render_lane === "motion_3d_studio"
+      ) {
+        return sc;
+      }
+      if (sc.cinematic_profile) return sc;
+      return {
+        ...sc,
+        cinematic_profile: resolveCinematicProfile({
+          genre: sc.genre || genre,
+          era: sc.era || "",
+          lighting: sc.lighting || "neutral",
+          renderMode: sc.render_mode || "",
+          backgroundId: sc.background_id || "",
+          worldSpec: sc.world_spec || null,
+        }),
+      };
+    });
+
     fs.writeFileSync(scenesPath, JSON.stringify(finalScenes, null, 2), "utf8");
 
-    // Asegurar character_blueprints.json consistente (soporta modo subject_demo_3d / diagram_3d sin humanos)
+    // Asegurar character_blueprints.json consistente (soporta modo subject_demo_3d / diagram_3d / progressive_3d sin humanos)
     const bible = readJsonIfExists(biblePath, {});
     const isSubjectOnly =
       finalScenes.length > 0 &&
-      finalScenes.every((s) => Boolean(s.visual_subject_spec) && (!Array.isArray(s.characters_json) || s.characters_json.length === 0));
+      finalScenes.every(
+        (s) =>
+          (Boolean(s.visual_subject_spec) ||
+            s.render_lane === "progressive_3d" ||
+            s.render_lane === "illustrated_25d_cards" ||
+            s.render_lane === "motion_3d_studio") &&
+          (!Array.isArray(s.characters_json) ||
+            s.characters_json.length === 0 ||
+            s.render_lane === "illustrated_25d_cards")
+      );
     const blueprints = isSubjectOnly
       ? {
           version: "character-blueprints-9.0-subject-only",
@@ -854,6 +1235,7 @@ export function runFactoryPipeline(flags) {
         audioTimeline: readJsonIfExists(timelinePath, null),
         audioReport,
       });
+    const motion3dMedidas = readJsonIfExists(path.join(dir, "motion3d", "medidas", "medidas.json"), null);
     const master = {
       version: "qc-master-v9",
       slug,
@@ -870,6 +1252,7 @@ export function runFactoryPipeline(flags) {
       retentionMetricsIsEstimate: true,
       universePassed: universeQc ? universeQc.passed : null,
       universeChecksPassed: universeQc ? universeQc.checksPassed : null,
+      motion3dMeasured: motion3dMedidas ?? null,
       realPlatformMetrics: retentionReport?.realPlatformMetrics ?? null,
       hookStrategy: retentionReport?.hookStrategy ?? null,
       zoomOnlySuspected: qcVideo?.visual?.zoomOnlySuspected ?? null,

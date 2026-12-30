@@ -3,6 +3,7 @@ import {
   AbsoluteFill,
   Audio,
   interpolate,
+  OffthreadVideo,
   Sequence,
   staticFile,
   useCurrentFrame,
@@ -32,6 +33,16 @@ import { StoryWidgets } from "./components/StoryWidgets";
 import { TopBanner } from "./components/TopBanner";
 import { isStage3DBackground } from "./three/DioramaSets3D";
 import { Stage3D } from "./three/Stage3D";
+import { IllustratedCinema25D, type IllustratedSceneSpec } from "./IllustratedCinema25D";
+import { Illustrated25DPack } from "./stylePacks/Illustrated25DPack";
+import { ProgressiveScene3D } from "./three/ProgressiveScene3D";
+import { ProgressiveHudOverlay } from "./components/ProgressiveHudOverlay";
+import {
+  CinematicPostGradeOverlay,
+  getCinematicFilterCss,
+} from "./cinematic/CinematicPostGradeOverlay";
+import { resolveCinematicProfile } from "../lib/cinematic/cinematicProfileResolver.mjs";
+import type { Card25DSceneContract, CinematicProfileSpec, ProgressiveTransformationSpec } from "../types/video";
 import { computeCharacterRigPose } from "../lib/animation/ikRig.mjs";
 import { evaluateSceneInteractions } from "../lib/animation/interactions.mjs";
 import {
@@ -185,6 +196,132 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
     };
   }
 
+  if (scene.render_lane === "motion_3d_studio") {
+    return (
+      <AbsoluteFill style={{ overflow: "hidden", pointerEvents: "none" }}>
+        <TopBanner
+          text={scene.banner_text}
+          sceneFrame={localFrame}
+          sceneDurationFrames={sceneDurationFrames}
+          bannerStyle={scene.banner_style}
+          continuesFromPrev={bannerContinuesFromPrev}
+          continuesToNext={bannerContinuesToNext}
+          isHardCut={true}
+          isHookBanner={isFirst}
+        />
+      </AbsoluteFill>
+    );
+  }
+
+  if (scene.render_lane === "illustrated_25d_cards" && scene.cards_25d_spec) {
+    return (
+      <AbsoluteFill style={{ overflow: "hidden", backgroundColor: "#f2d6a2" }}>
+        <Illustrated25DPack
+          spec={scene.cards_25d_spec as Card25DSceneContract}
+          sceneFrame={localFrame}
+          sceneDurationFrames={sceneDurationFrames}
+          isSpeaking={isAnyWordActive}
+          activeWord={activeWordObj?.word ?? null}
+          wordProgress={activeWordProgress}
+        />
+      </AbsoluteFill>
+    );
+  }
+
+  if (scene.render_lane === "progressive_3d" && scene.progressive_spec) {
+    const pSpec = scene.progressive_spec as ProgressiveTransformationSpec;
+    // En la escena final (splitCompareBaseline), alterna 00 Baseline (frames 0..26) → barrido → 06 Final
+    // usando un solo contexto WebGL (estable en CPU/ANGLE, cero píxeles simulados).
+    const isCompareFinale = Boolean(pSpec.splitCompareBaseline);
+    const showBaselinePhase = isCompareFinale && localFrame < 26;
+    const activeSpec: ProgressiveTransformationSpec = showBaselinePhase
+      ? {
+          ...pSpec,
+          stageIndex: 0,
+          stageId: "stage_00_baseline",
+          label: "Baseline 3D",
+          shortDelta: "Geometría base plana",
+          progressPct: 0,
+          isFinalShowcase: false,
+          params: {
+            motion: { enabled: false, waves: false, boatBuoyancy: false, radarAndBeaconSpin: false, particles: false },
+            pbr: { enabled: false },
+            reflections: { enabled: false },
+            lighting: { enabled: false },
+            volumetrics: { enabled: false },
+            colorGrading: { enabled: false },
+          },
+        }
+      : isCompareFinale && localFrame >= 26 && localFrame < 40
+        ? { ...pSpec, transitionFromStage: 0 }
+        : pSpec;
+
+    return (
+      <AbsoluteFill style={{ overflow: "hidden", backgroundColor: "#081224" }}>
+        <ProgressiveScene3D
+          spec={activeSpec}
+          sceneFrame={localFrame}
+          globalFrame={scene.start_ms ? Math.round((scene.start_ms / 1000) * fps) + localFrame : localFrame}
+        />
+        <ProgressiveHudOverlay
+          spec={activeSpec}
+          sceneFrame={isCompareFinale && localFrame >= 26 ? localFrame - 26 : localFrame}
+        />
+        <TopBanner
+          text={showBaselinePhase ? "ANTES · BASELINE" : scene.banner_text}
+          sceneFrame={localFrame}
+          sceneDurationFrames={sceneDurationFrames}
+          bannerStyle={showBaselinePhase ? "ribbon_blue" : scene.banner_style}
+          continuesFromPrev={bannerContinuesFromPrev}
+          continuesToNext={bannerContinuesToNext}
+          isHardCut={true}
+          isHookBanner={Boolean(pSpec.isHookPreview)}
+        />
+      </AbsoluteFill>
+    );
+  }
+
+  if (scene.render_lane === "illustrated_25d" && scene.illustrated_spec) {
+    return (
+      <AbsoluteFill
+        style={{
+          opacity: isFlashWhite ? 1 : t,
+          transform: layerTransform,
+          overflow: "hidden",
+        }}
+      >
+        <AbsoluteFill style={v8TransitionStyle}>
+          <IllustratedCinema25D
+            spec={scene.illustrated_spec as IllustratedSceneSpec}
+            sceneFrame={localFrame}
+            sceneDurationFrames={sceneDurationFrames}
+            shotType={scene.shot_type}
+            cameraMotion={scene.camera_motion}
+            isSpeaking={isAnyWordActive}
+            activeWord={activeWordObj?.word ?? null}
+            wordProgress={activeWordProgress}
+          />
+        </AbsoluteFill>
+        <KineticStageOverlay scene={scene} sceneFrame={localFrame} sceneDurationFrames={sceneDurationFrames} />
+        <TopBanner
+          text={scene.banner_text}
+          sceneFrame={localFrame}
+          sceneDurationFrames={sceneDurationFrames}
+          bannerStyle={scene.banner_style}
+          continuesFromPrev={bannerContinuesFromPrev}
+          continuesToNext={bannerContinuesToNext}
+          isHardCut={isHardCut}
+          isHookBanner={Boolean(scene.retention_meta?.isHookWindow)}
+        />
+        <ColorGradeLayer grade={scene.color_grade} />
+        <CinematicTransitionOverlay transition={transition} isFirst={isFirst} sceneFrame={localFrame} accentColor="#2DD4BF" />
+        {flashOpacity > 0 ? (
+          <AbsoluteFill style={{ backgroundColor: "#FFFFFF", opacity: flashOpacity, pointerEvents: "none" }} />
+        ) : null}
+      </AbsoluteFill>
+    );
+  }
+
   if (isStage3DBackground(scene.background_id)) {
     const autoGrade =
       scene.color_grade ||
@@ -215,13 +352,24 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
               : scene.art_style_direction === "cinematic"
                 ? "contrast(1.1) saturate(1.06)"
                 : undefined;
+    const cinematicProfile = (scene.cinematic_profile ||
+      resolveCinematicProfile({
+        genre: scene.genre,
+        era: scene.era,
+        lighting: scene.lighting,
+        renderMode: scene.render_mode,
+        backgroundId: scene.background_id,
+        worldSpec: scene.world_spec,
+      })) as CinematicProfileSpec;
+    const cinFilter = getCinematicFilterCss(cinematicProfile);
+    const combinedFilter = [artFilter, cinFilter].filter(Boolean).join(" ") || undefined;
     return (
       <AbsoluteFill
         style={{
           opacity: isFlashWhite ? 1 : t,
           transform: layerTransform,
           overflow: "hidden",
-          filter: artFilter,
+          filter: combinedFilter,
         }}
       >
         <AbsoluteFill style={v8TransitionStyle}>
@@ -254,8 +402,13 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
             universeObjects3d={scene.universe_objects_3d ?? []}
             universalWorldBlueprint={(scene.universal_world_blueprint as any) ?? null}
             universalPropBlueprints={(scene.universal_prop_blueprints as any) ?? []}
+            cinematicProfile={cinematicProfile}
           />
         </AbsoluteFill>
+        <CinematicPostGradeOverlay
+          profile={cinematicProfile}
+          frame={Math.round((scene.start_ms / 1000) * fps) + localFrame}
+        />
 
         <KineticStageOverlay
           scene={scene}
@@ -516,10 +669,22 @@ export const MainVideo: React.FC<MainVideoProps> = ({
 
   const totalFrames = Math.max(1, Math.round(durationInFrames));
   const bannerFlags = computeBannerContinuityFlags(sortedScenes);
+  const motion3dBaseVideo =
+    sortedScenes.find(
+      (s) => s.render_lane === "motion_3d_studio" && s.motion_3d_spec?.baseVideoPath
+    )?.motion_3d_spec?.baseVideoPath ?? null;
+  const resolvedMotion3dUrl = resolveMediaUrl(motion3dBaseVideo);
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#0f172a" }}>
       {resolvedAudioUrl ? <Audio src={resolvedAudioUrl} /> : null}
+      {resolvedMotion3dUrl ? (
+        <OffthreadVideo
+          src={resolvedMotion3dUrl}
+          muted
+          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+        />
+      ) : null}
 
       <AbsoluteFill style={getVisualStyleFilter(visualStylePreset)}>
         {sortedScenes.map((scene, index) => {

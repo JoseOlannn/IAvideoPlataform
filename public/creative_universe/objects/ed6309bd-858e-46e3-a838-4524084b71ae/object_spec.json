@@ -1,0 +1,31 @@
+{
+  "id": "obj_historical_artifact_56845f01",
+  "name": "HISTORICAL ARTIFACT · val-master-emocional-cartas",
+  "category": "historical_artifact",
+  "description": "HISTORICAL ARTIFACT · val-master-emocional-cartas: Un cartero jubilado encontró una carta sin entregar de hace cuarenta año Un cartero jubilado encontró una carta sin entregar de hace cuarenta años",
+  "materialType": "bronze_jade",
+  "materials": {
+    "primary": "#92400E",
+    "accent": "#2DD4BF",
+    "roughness": 0.65,
+    "metalness": 0.15
+  },
+  "scale": 1,
+  "position": [
+    -1.7,
+    0,
+    -1.55
+  ],
+  "behavior": "hover",
+  "collisionAabb": {
+    "minX": -2.08,
+    "maxX": -1.32,
+    "minY": 0,
+    "maxY": 0.96,
+    "minZ": -1.93,
+    "maxZ": -1.17
+  },
+  "identityHash": "56845f01f929559b3548208b",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

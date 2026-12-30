@@ -19,7 +19,14 @@ def hex_rgb(value: str, fallback=(56, 189, 248)):
 
 
 def load_font(size: int):
-    for p in ("C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/segoeui.ttf"):
+    for p in (
+        "C:/Windows/Fonts/segoeuib.ttf",
+        "C:/Windows/Fonts/arialbd.ttf",
+        "C:/Windows/Fonts/segoeui.ttf",
+        "C:/Windows/Fonts/arial.ttf",
+        "C:/Windows/Fonts/calibrib.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    ):
         if Path(p).exists():
             return ImageFont.truetype(p, size)
     return ImageFont.load_default()

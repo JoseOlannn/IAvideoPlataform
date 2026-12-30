@@ -146,13 +146,21 @@ function pickVoiceForSpecies(species, gender, rng) {
   return candidates[idx]?.id || "es-MX-JorgeNeural";
 }
 
-function buildOutfitForSpecies(species, era, rng) {
+function buildOutfitForSpecies(species, era, rng, role = "") {
+  const r = String(role || "").toLowerCase();
   if (species === "robot") return { top: "armored_chassis", bottom: "servo_legs", material: "brushed_alloy", footwear: FOOTWEAR_BY_SPECIES.robot };
   if (species === "alien") return { top: "bio_suit", bottom: "streamlined_greaves", material: "iridescent_synth", footwear: FOOTWEAR_BY_SPECIES.alien };
   if (species === "animal" || species === "creature") return { top: "natural_coat", bottom: "natural_legs", material: "organic_hide", footwear: FOOTWEAR_BY_SPECIES[species] };
   if (species === "fantasy") return { top: "runic_cloak_tunic", bottom: "explorer_trousers", material: "woven_runic_cloth", footwear: FOOTWEAR_BY_SPECIES.fantasy };
-  if (species === "historical" || /medieval|castillo/.test(String(era))) return { top: "forged_brigandine", bottom: "wool_hose", material: "iron_and_linen", footwear: FOOTWEAR_BY_SPECIES.historical };
-  const tops = ["explorer_jacket", "lab_coat", "field_vest", "utility_parka", "tailored_coat"];
+  if (species === "historical" || /medieval|castillo/.test(String(era))) {
+    if (/herrero|artesano/.test(r)) return { top: "artisan_apron", bottom: "wool_hose", material: "leather_and_linen", footwear: FOOTWEAR_BY_SPECIES.historical };
+    return { top: "forged_brigandine", bottom: "wool_hose", material: "iron_and_linen", footwear: FOOTWEAR_BY_SPECIES.historical };
+  }
+  if (/ocean|buzo|submarin|mar/.test(r)) return { top: "ocean_dive_suit", bottom: "tailored_trousers", material: "neoprene_alloy", footwear: "mag_lock_boots" };
+  if (/cartero|postal/.test(r)) return { top: "postal_uniform", bottom: "tailored_trousers", material: "wool_twill", footwear: "hiking_boots" };
+  if (/f[ií]sica|cient|laborator|investigad/.test(r)) return { top: "lab_coat", bottom: "tailored_trousers", material: "cotton_canvas", footwear: "hiking_boots" };
+  if (/artesano|relojero/.test(r)) return { top: "artisan_apron", bottom: "tailored_trousers", material: "leather_and_linen", footwear: "hiking_boots" };
+  const tops = ["explorer_jacket", "field_vest", "utility_parka", "tailored_coat"];
   return {
     top: tops[Math.floor(rng(11) * tops.length) % tops.length],
     bottom: "tailored_trousers",
@@ -240,8 +248,14 @@ export function forgeAutonomousCharacter({
   const skinTone = skinList[Math.floor(rng(21) * skinList.length) % skinList.length];
   const hairColors = ["#111827", "#3B1D0E", "#78350F", "#CBD5E1", "#9A3412", "#1E293B"];
   const hairColor = hairColors[Math.floor(rng(22) * hairColors.length) % hairColors.length];
-  const hairStyle = sp === "robot" || sp === "alien" ? "none" : HAIR_STYLES[Math.floor(rng(23) * HAIR_STYLES.length) % HAIR_STYLES.length];
-  const outfit = buildOutfitForSpecies(sp, era, rng);
+  const nonEgyptHairStyles = HAIR_STYLES.filter((h) => h !== "nemes");
+  const hairStyle =
+    sp === "robot" || sp === "alien"
+      ? "none"
+      : /egypt/.test(String(era))
+        ? HAIR_STYLES[Math.floor(rng(23) * HAIR_STYLES.length) % HAIR_STYLES.length]
+        : nonEgyptHairStyles[Math.floor(rng(23) * nonEgyptHairStyles.length) % nonEgyptHairStyles.length];
+  const outfit = buildOutfitForSpecies(sp, era, rng, role);
   const voiceId = pickVoiceForSpecies(sp, chosenGender, rng);
 
   const faceSignature = `${sp}:${faceShape}:${eyeShape}:${facialStructure.jawWidth}:${facialStructure.eyeSpacing}`;
@@ -253,6 +267,7 @@ export function forgeAutonomousCharacter({
     .slice(0, 24);
 
   const isQuadOrWinged = sp === "animal" || sp === "creature";
+  const bodyPlan = isQuadOrWinged ? "quadruped" : "biped";
   const rigSpec = {
     rigType: isQuadOrWinged ? "quadruped_winged_rig" : "biped_humanoid_rig",
     bones: isQuadOrWinged ? RIG_BONES_CREATURE : RIG_BONES_HUMAN,
@@ -274,6 +289,7 @@ export function forgeAutonomousCharacter({
     id: safeId,
     displayName,
     species: sp,
+    bodyPlan,
     role,
     era,
     genre,

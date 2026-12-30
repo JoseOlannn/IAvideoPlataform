@@ -1,0 +1,30 @@
+{
+  "slug": "val-motion3d-reloj-mecanico",
+  "styleId": "04-vista-explotada",
+  "label": "Vista explotada",
+  "title": "Cómo funciona un reloj mecánico sin pilas",
+  "topic": "Cómo funciona un reloj mecánico por dentro (vista explotada de 28.800 latidos/hora)",
+  "genre": "ciencia",
+  "format": "9:16",
+  "fps": 30,
+  "durationSec": 20.53,
+  "quality": "boceto",
+  "palette": {
+    "bg60": "#d6bb98",
+    "mid30": "#28262b",
+    "accent10": "#ff6a2b"
+  },
+  "beatMarkersSec": [
+    0,
+    1.23,
+    2.46,
+    5.86,
+    9.26,
+    12.66,
+    16.06,
+    19.46,
+    22.86
+  ],
+  "engineLocked": "motor/pagina/motor.js",
+  "createdAt": "2026-12-30T21:33:37.132Z"
+}

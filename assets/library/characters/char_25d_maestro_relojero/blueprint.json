@@ -1,0 +1,39 @@
+{
+  "id": "char_25d_maestro_relojero",
+  "type": "character",
+  "lane": "illustrated_25d",
+  "species": "human",
+  "archetype": "elder_watchmaker",
+  "name": "Maestro relojero Mateo",
+  "tags": [
+    "relojero",
+    "artesano",
+    "emocional",
+    "lentes",
+    "montana"
+  ],
+  "era": "timeless_craft",
+  "style": "illustrated_25d",
+  "skinTone": "#E0B38A",
+  "hairColor": "#E2E8F0",
+  "accessories": [
+    "glasses",
+    "leather_apron"
+  ],
+  "palette": {
+    "bg60": "#2D1E3E",
+    "mid30": "#78350F",
+    "accent10": "#F59E0B"
+  },
+  "colliders": [
+    {
+      "id": "char_box",
+      "minX": -0.4,
+      "maxX": 0.4,
+      "minY": 0,
+      "maxY": 1.8,
+      "minZ": -0.4,
+      "maxZ": 0.4
+    }
+  ]
+}

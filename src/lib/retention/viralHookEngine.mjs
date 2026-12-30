@@ -389,8 +389,10 @@ export function buildComplementaryHookBanner(firstSentence, topic = "", strategy
     return "DATO IMPOSIBLE";
   }
   if (strategyId === "emotional_hook") {
-    if (/\b(?:reloj|tiempo|esper|anos|años|noche)\b/.test(norm)) return "20 AÑOS ESPERANDO";
-    if (/\b(?:carta|recuerdo|familia|hija|padre|madre)\b/.test(norm)) return "GIRO INESPERADO";
+    if (/\b(?:veinte\s+a[ñn]os|relojero)\b/.test(norm)) return "20 AÑOS ESPERANDO";
+    if (/\b(?:cuarenta\s+a[ñn]os|40\s+a[ñn]os)\b/.test(norm)) return "40 AÑOS DESPUÉS";
+    if (/\b(?:carta|cartero|sobre)\b/.test(norm)) return "CARTA OLVIDADA";
+    if (/\b(?:recuerdo|familia|hija|padre|madre)\b/.test(norm)) return "GIRO INESPERADO";
     return "HISTORIA INESPERADA";
   }
   if (strategyId === "action_hook") {

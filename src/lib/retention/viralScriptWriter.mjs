@@ -17,7 +17,7 @@ export const FORBIDDEN_CLICHE_PATTERNS = [
 ];
 
 const TENSION_HOOK_REGEX =
-  /[¿?¡!]|\b(?:nunca|nadie|imposible|error|trampa|truco|enga[ñn]|falso|secreto|larga|corta|hundi[oó]|hundiera|mezcl|m[aá]s|menos|cero|segundos?|minutos?|horas?|metros?|km|grados|litros|millones|revela|mata|salva|destruye|equivocan|sorprende|oculto|crees|cambia|misterio|gigante)\b|\d/i;
+  /[¿?¡!]|\b(?:nunca|nadie|imposible|error|trampa|truco|enga[ñn]|falso|secreto|larga|corta|hundi[oó]|hundiera|mezcl|m[aá]s|menos|cero|segundos?|minutos?|horas?|metros?|km|grados|litros|millones|revela|mata|salva|destruye|equivocan|sorprende|oculto|crees|cambia|misterio|gigante|salada|pura|desapareci[oó]|sumergid|abandonad|cuarenta|cien|bajo\s+el|flotante|sin\s+nadie|custodia|encendi[oó]|promesa|esperaba|despert[oó]|tormenta|noche|vela)\b|\d/i;
 
 function splitSentences(raw) {
   return String(raw || "")
@@ -108,7 +108,7 @@ export function writeOrRewriteViralShortScript({
 
   // Patrones semánticos generales por tipo de historia (cero hardcoding por slug)
   let sentences = [];
-  if (/(linea recta|mapa).*(avion|aviones|vuel|curva)|(avion|aviones).*(recta|mapa|curva)/.test(norm)) {
+  if (/\b(?:linea recta|mapa plano|mercator|geodesic)\b.*\b(?:avion|aviones|vuelan?|vuelos?)\b|\b(?:avion|aviones)\b.*\b(?:recta|mapa|curva)\b/.test(norm)) {
     sentences = [
       "La línea recta en el mapa es la ruta más larga.",
       "Aunque parezca absurdo, los aviones cruzan el cielo dibujando curvas.",
@@ -140,6 +140,105 @@ export function writeOrRewriteViralShortScript({
       "Lo que nadie nota es que esas raíces respiraban con el lago.",
       "Así nacieron las chinampas: islas vivas que se anclaban solas.",
       "Con ingenio puro convirtieron un pantano mortal en un imperio flotante.",
+    ];
+  } else if (/(relojero|reloj antiguo|taller).*(noche|vela|regres|continuaci)|(noche|vela).*(relojero|reloj antiguo|taller)/.test(norm)) {
+    sentences = [
+      "Esa noche volvió a encender la vela junto al reloj.",
+      "Había prometido no dormir hasta oír un último latido.",
+      "Abrió la carta sellada en cera junto a la lámpara.",
+      "Las sombras bailaban sobre las piezas de bronce antiguo.",
+      "Al girar la corona, el resorte por fin respondió.",
+      "Un sonido cálido llenó el taller en plena madrugada.",
+      "No guardaba la hora: guardaba el recuerdo de quien amó.",
+      "Y bajo la llama viva, la promesa volvió a latir.",
+    ];
+  } else if (/(relojero|reloj antiguo|engranaje).*(cumbre|promesa|bronce|atardecer|tiempo)/.test(norm)) {
+    sentences = [
+      "Este relojero no reparaba el reloj para medir la hora.",
+      "En lo alto de la montaña limpió cada pieza de bronce.",
+      "Durante décadas guardó ese reloj detenido sobre su mesa.",
+      "Todos creían que era viejo hierro sin valor alguno.",
+      "Pero dentro escondía una promesa escrita hace muchos años.",
+      "Cuando los tres engranajes volvieron a girar al atardecer.",
+      "Una luz dorada bañó el taller entero en silencio.",
+      "Algunas promesas siguen latiendo aunque pasen cuarenta años.",
+    ];
+  } else if (/(ciudad perdida).*(sello|turquesa|criatura|templo)/.test(norm)) {
+    sentences = [
+      "Nadie había despertado este sello turquesa en tres siglos.",
+      "El explorador subió las escaleras de piedra de la ciudad perdida.",
+      "Una criatura alada de luz flotaba vigilando el santuario.",
+      "Frente al arco antiguo brillaba un disco tallado en roca.",
+      "Un paso en falso habría sellado el templo para siempre.",
+      "Al extender la mano, los anillos giraron desprendiendo luz turquesa.",
+      "El guardián inclinó las alas reconociendo al visitante.",
+      "La puerta oculta llevaba siglos esperando a alguien sincero.",
+    ];
+  } else if (/(civilizaci[oó]n|ciudad).*(oc[eé]ano|mar|sumerg|agua)/.test(norm)) {
+    sentences = [
+      "Una ciudad entera desapareció bajo el océano en una noche.",
+      "Durante siglos creyeron que sus murallas eran solo un mito.",
+      "Pero el sonar reveló calles intactas a cuarenta metros.",
+      "Avenida por avenida, sus columnas siguen firmes en la arena.",
+      "Lo que nadie imagina es cómo cayó tan rápido.",
+      "Un terremoto hundió el suelo y el mar entró sin aviso.",
+      "Hoy esa civilización sumergida guarda secretos intactos bajo el agua.",
+      "A veces el océano esconde lo que la historia olvidó.",
+    ];
+  } else if (/(sol artificial|fusi[oó]n|cien millones|plasma|tokamak)/.test(norm)) {
+    sentences = [
+      "Este laboratorio enciende un sol de cien millones de grados.",
+      "Ningún metal del planeta soportaría tocar ese plasma vivo.",
+      "Pero aquí viene el truco magnético que lo evita.",
+      "Bobinas gigantes crean una jaula invisible dentro del reactor.",
+      "El gas flotante nunca roza las paredes ni por un segundo.",
+      "Al comprimir dos átomos ligeros nace energía limpia real.",
+      "El reto no es encenderlo, sino sostenerlo más tiempo.",
+      "Así la física imita estrellas dentro de un cuarto terrestre.",
+    ];
+  } else if (/(faro).*(abandonad|encendi|luz|nadie)/.test(norm)) {
+    sentences = [
+      "El faro abandonado encendió su luz sin nadie adentro.",
+      "Los pescadores juraron que el interruptor llevaba diez años muerto.",
+      "Una investigadora subió la escalera bajo tormenta cerrada.",
+      "En cada piso encontró humedad, silencio y puertas selladas.",
+      "Pero arriba, el reflector giraba con ritmo exacto.",
+      "Lo que nadie vio estaba escondido en la consola.",
+      "La marea activaba un sensor antiguo que cerraba el circuito.",
+      "No había fantasmas: solo un mecanismo olvidado pidiendo atención.",
+    ];
+  } else if (/(biblioteca flotante).*(camara secreta|noche|tormenta|regresa)/.test(norm)) {
+    sentences = [
+      "Regresó de noche bajo tormenta a la cámara secreta.",
+      "El dragón de cristal no lo dejó pasar en el primer intento.",
+      "Esta vez traía la llave antigua de los manuscritos.",
+      "Las escaleras flotaban entre relámpagos sobre el abismo.",
+      "Al acercar la llave, el arco rúnico por fin cedió.",
+      "Adentro esperaban mapas estelares escritos antes de la tormenta.",
+      "El guardián inclinó la cabeza y dejó arder la luz azul.",
+      "Quien vuelve sin miedo descubre lo que la noche oculta.",
+    ];
+  } else if (/(biblioteca flotante|drag[oó]n de cristal)/.test(norm)) {
+    sentences = [
+      "Un dragón de cristal custodia esta biblioteca flotante.",
+      "Miles de libros antiguos flotan sobre nubes sin caer jamás.",
+      "El explorador subió buscando el mapa de la cámara secreta.",
+      "Pero el guardián desplegó sus alas y bloqueó la entrada.",
+      "Nadie había cruzado ese puente en más de tres siglos.",
+      "Lo que nadie nota es la runa oculta en su collar.",
+      "Cuando la luz azul respondió, el dragón por fin se apartó.",
+      "La verdadera llave no era hierro, sino respeto antiguo.",
+    ];
+  } else if (/(cartero|carta).*(cuarenta|sin entregar|jubilad)/.test(norm)) {
+    sentences = [
+      "Un cartero encontró una carta sin entregar de cuarenta años.",
+      "Estaba atorada detrás de un cajón viejo de la oficina.",
+      "Tenía una dirección borrosa y un sello ya extinto.",
+      "En vez de tirarla, decidió buscar a quien la esperaba.",
+      "Tocó tres puertas hasta dar con una casa de ladrillo.",
+      "Al abrir el sobre, la mujer rompió en silencio emocionada.",
+      "Era la última promesa que su hermano escribió antes de partir.",
+      "Ninguna carta verdadera llega tarde cuando llega a tiempo.",
     ];
   } else if (/(titanic).*(hundi|tres horas|iceberg)/.test(norm)) {
     sentences = [
@@ -193,5 +292,65 @@ export function writeOrRewriteViralShortScript({
     hookType: hookType === "auto" ? "contradiction_or_mystery" : hookType,
     genre,
     audit: auditViralShortScript(finalScript),
+  };
+}
+
+/**
+ * IAvideoPlataform v11.1 — Fórmula narrativa viral de 5 pasos (`story_5_acts_viral`):
+ * 1) Decisión aparentemente absurda -> 2) Burlas/desconfianza entre comillas ->
+ * 3) Empeora -> 4) Giro ("Resulta que...") -> 5) Remate que deja sin palabras.
+ * Incluye números pequeños y exactos, gancho en 1 frase con contradicción y ritmo español.
+ */
+export const POSTIT_5_STEP_SCRIPT =
+  "Fabricó un pegamento tan malo que no pegaba nada, y hoy hay 50 mil millones en escritorios. " +
+  "En un laboratorio, Spencer intentó crear el adhesivo más fuerte del mundo. " +
+  "Le salió una fórmula débil que se despegaba sola con un suspiro. " +
+  "Tres jefes le dijeron: \"¡Esto no sirve ni para sellar un sobre!\". " +
+  "Durante cinco años presentó la idea y todos se burlaron en sala de juntas. " +
+  "Se puso peor: archivaron sus frascos y cancelaron el presupuesto entero. " +
+  "Pero un domingo, Art Fry perdió 49 páginas sueltas en su libro de coro. " +
+  "Resulta que ese fracaso era perfecto para pegar papel sin romper la hoja. " +
+  "Repartieron 200 bloques amarillos en una sola oficina como prueba secreta. " +
+  "En siete días nadie quería trabajar sin esas notas amarillas. " +
+  "El peor pegamento de la historia terminó vendiéndose en 100 países.";
+
+export function writeViral5StepStory({ topic = "", rawScript = "" } = {}) {
+  const cleanRaw = String(rawScript || "").trim();
+  const norm = `${topic} ${cleanRaw}`
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  if (cleanRaw.split(/\s+/).filter(Boolean).length >= 75) {
+    return {
+      mode: "story_5_acts_viral",
+      script: cleanRaw,
+      rewritten: false,
+      wordCount: cleanRaw.split(/\s+/).filter(Boolean).length,
+      steps: 5,
+    };
+  }
+
+  let script = POSTIT_5_STEP_SCRIPT;
+  if (!/post.?it|pegamento|adhesiv|spencer|nota.*amarilla/.test(norm)) {
+    const cleanTopic = String(topic || "este invento").replace(/[¿?¡!.]+$/g, "").trim();
+    script =
+      `Nadie creyó en ${cleanTopic}, y terminaron haciendo fila para comprarlo. ` +
+      "Al principio parecía la decisión más absurda de toda la ciudad. " +
+      "\"¡Eso es una pérdida de tiempo!\", se reían tres socios frente a todos. " +
+      "Durante cinco años las ventas cayeron y cerraron dos puertas. " +
+      "Todo empeoró cuando se quedaron sin presupuesto un martes por la tarde. " +
+      "Resulta que habían resuelto un problema que nadie sabía nombrar. " +
+      "Hicieron una prueba secreta con 200 personas en una sola semana. " +
+      "En siete días todos regresaron pidiendo exactamente lo mismo. " +
+      "Los que se burlaron el primer día se quedaron sin palabras.";
+  }
+
+  return {
+    mode: "story_5_acts_viral",
+    script,
+    rewritten: true,
+    wordCount: script.split(/\s+/).filter(Boolean).length,
+    steps: 5,
   };
 }

@@ -1,0 +1,31 @@
+{
+  "id": "obj_machine_8cde69c5",
+  "name": "MACHINE · val-master-ciencia-fusion",
+  "category": "machine",
+  "description": "MACHINE · val-master-ciencia-fusion: Cómo un sol artificial en un laboratorio alcanza cien millones de grados Cómo un sol artificial en un laboratorio alcanza cien millones de grados",
+  "materialType": "industrial_brass",
+  "materials": {
+    "primary": "#475569",
+    "accent": "#F97316",
+    "roughness": 0.65,
+    "metalness": 0.72
+  },
+  "scale": 1.1,
+  "position": [
+    1.65,
+    0,
+    -1.75
+  ],
+  "behavior": "pulse_energy",
+  "collisionAabb": {
+    "minX": 1.045,
+    "maxX": 2.255,
+    "minY": 0,
+    "maxY": 1.43,
+    "minZ": -2.355,
+    "maxZ": -1.145
+  },
+  "identityHash": "8cde69c546ce20b3995e0d54",
+  "generationMethod": "procedural_3d_synthesis",
+  "version": 1
+}

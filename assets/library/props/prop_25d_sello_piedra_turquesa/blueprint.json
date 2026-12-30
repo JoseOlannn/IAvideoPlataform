@@ -1,0 +1,35 @@
+{
+  "id": "prop_25d_sello_piedra_turquesa",
+  "type": "prop_subject",
+  "lane": "illustrated_25d",
+  "kind": "turquoise_stone_seal",
+  "name": "Sello circular de piedra turquesa",
+  "tags": [
+    "sello",
+    "turquesa",
+    "templo",
+    "ciudad perdida",
+    "fantasia"
+  ],
+  "era": "mythic_ancient",
+  "style": "illustrated_25d",
+  "palette": {
+    "bg60": "#0F2938",
+    "mid30": "#3B372F",
+    "accent10": "#2DD4BF",
+    "skyTop": "#081C2E",
+    "skyHorizon": "#F59E0B",
+    "fog": "#155E75"
+  },
+  "colliders": [
+    {
+      "id": "seal_box",
+      "minX": -0.8,
+      "maxX": 0.8,
+      "minY": 0,
+      "maxY": 1.6,
+      "minZ": -0.3,
+      "maxZ": 0.3
+    }
+  ]
+}

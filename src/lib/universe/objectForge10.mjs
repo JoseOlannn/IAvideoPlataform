@@ -58,25 +58,26 @@ export function inferStoryObjectCategories(scriptText = "", genre = "ciencia") {
   if (/(espada|hoja|acero|duelo)/.test(txt)) out.add("sword");
   if (/(herramienta|martillo|cincel|llave)/.test(txt)) out.add("tool");
   if (/(veh[ií]culo|nave|submarino|rover|auto|tren)/.test(txt)) out.add("vehicle");
-  if (/(m[aá]quina|engranaje|invento|reactor|taller|fabrica|fábrica)/.test(txt)) out.add("machine");
-  if (/(mesa|silla|escritorio|armario|banco)/.test(txt)) out.add("furniture");
+  if (/(m[aá]quina|engranaje|invento|reactor|taller|fabrica|fábrica|fusi[oó]n|tokamak|plasma)/.test(txt)) out.add("machine");
+  if (/(mesa|silla|escritorio|armario|banco|biblioteca|estante)/.test(txt)) out.add("furniture");
   if (/(arma|l[aá]ser|bl[aá]ster|ca[ñn][oó]n)/.test(txt)) out.add("scifi_weapon");
-  if (/(dispositivo|radar|esc[aá]ner|detector|sensor|pantalla)/.test(txt)) out.add("tech_device");
+  if (/(dispositivo|radar|esc[aá]ner|detector|sensor|pantalla|faro|linterna)/.test(txt)) out.add("tech_device");
   if (/(gato|lobo|perro|ave|animal|zorro|b[uú]ho)/.test(txt)) out.add("animal");
   if (/(criatura|drag[oó]n|guardi[aá]n|esp[ií]ritu|f[eé]nix|grifo)/.test(txt)) out.add("fantasy_creature");
   if (/(planta|flor|[aá]rbol|semilla|flora|bosque)/.test(txt)) out.add("plant");
-  if (/(puerta|portal|compuerta|entrada monumental|port[oó]n)/.test(txt)) out.add("monumental_door");
-  if (/(reliquia|artefacto|amuleto|c[oó]dice|reloj antiguo|corona|vasija)/.test(txt)) out.add("historical_artifact");
-  if (/(cu[aá]ntico|holograma|n[uú]cleo|estaci[oó]n|portal espacial|energ[ií]a)/.test(txt)) out.add("futuristic_tech");
+  // Solo invocar monumental_door cuando el guion trata explícitamente de una puerta/cámara/portal
+  if (/(puerta\s+monumental|c[aá]mara\s+secreta|portal\s+antiguo|port[oó]n|compuerta\s+sellada)/.test(txt)) out.add("monumental_door");
+  if (/(reliquia|artefacto|amuleto|c[oó]dice|reloj antiguo|corona|vasija|carta|sobre)/.test(txt)) out.add("historical_artifact");
+  if (/(cu[aá]ntico|holograma|n[uú]cleo|estaci[oó]n|sol\s+artificial|cristal)/.test(txt)) out.add("futuristic_tech");
 
   if (out.size === 0) {
     if (genre === "historia") out.add("historical_artifact");
-    else if (genre === "fantasia" || genre === "fantasy") out.add("monumental_door");
+    else if (genre === "fantasia" || genre === "fantasy") out.add("historical_artifact");
     else if (genre === "scifi") out.add("futuristic_tech");
     else if (genre === "comedia") out.add("machine");
     else out.add("tech_device");
   }
-  return [...out];
+  return [...out].slice(0, 2);
 }
 
 /**
