@@ -16,9 +16,34 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "IAvideo Studio — Fábrica Local de Videos ($0)",
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || "https://iavideo-plataform.vercel.app"
+  ),
+  applicationName: "IAvideoPlataform",
+  title: {
+    default: "IAvideoPlataform — Estudio Audiovisual Local ($0)",
+    template: "%s · IAvideo Studio",
+  },
   description:
-    "Plataforma local de producción de videos narrativos con Next.js, Remotion, Supabase y edge-tts.",
+    "Estudio audiovisual local ($0.00 en APIs externas) con 5 carriles 3D/2.5D, Remotion, audio BS.1770, QC bloqueante y Agente Canal.",
+  icons: {
+    icon: [{ url: "/logo.svg", type: "image/svg+xml" }],
+  },
+  openGraph: {
+    type: "website",
+    locale: "es_MX",
+    siteName: "IAvideoPlataform Studio",
+    title: "IAvideoPlataform — Estudio Audiovisual Local ($0)",
+    description:
+      "Estudio audiovisual local ($0.00 en APIs externas) con 5 carriles 3D/2.5D, Remotion, audio BS.1770, QC bloqueante y Agente Canal.",
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "IAvideoPlataform — Estudio Audiovisual Local ($0)",
+    description:
+      "Estudio audiovisual local ($0.00 en APIs externas) con 5 carriles 3D/2.5D, Remotion, audio BS.1770, QC bloqueante y Agente Canal.",
+  },
 };
 
 export default function RootLayout({

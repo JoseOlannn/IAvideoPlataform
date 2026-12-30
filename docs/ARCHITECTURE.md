@@ -67,7 +67,7 @@ Todos los SVG de `SceneEnvironment.tsx` usan `preserveAspectRatio="xMidYMid slic
 - **Biblioteca Audiovisual (`/biblioteca`) y Project Studio de 12 secciones:** Resumen, Guion, Storyboard, Escenas, Recursos, Audio, Subtítulos, Video, Portadas, Revisión QC (12 dimensiones), Notas IA y Paquete.
 - **Documentación relacionada:** [AUDIT_4_0.md](AUDIT_4_0.md) y [THUMBNAIL_STUDIO_GUIDE.md](THUMBNAIL_STUDIO_GUIDE.md).
 
-## 4. Fronteras de seguridad y datos
+## 5. Fronteras de seguridad y datos
 
 - **Navegador (Client Components)**: nunca recibe `SUPABASE_SERVICE_ROLE_KEY`, tokens OAuth ni secretos. Toda mutación pasa por Route Handlers de Next.js.
 - **Servidor (Next.js Route Handlers + scripts CLI)**: utiliza `SUPABASE_SERVICE_ROLE_KEY` con `persistSession: false` y `auth.autoRefreshToken: false`.
@@ -77,14 +77,14 @@ Todos los SVG de `SceneEnvironment.tsx` usan `preserveAspectRatio="xMidYMid slic
 
 ---
 
-## 5. Estrategia de almacenamiento
+## 6. Estrategia de almacenamiento
 
 - **Por defecto (Costo $0)**: activos pesados (`.mp3`, `.mp4`, `thumbnail.png`, `timestamps.json`, `subtitles.srt`, `qc_report.json`) viven en `public/proyectos/<slug>/` (ignorado en Git).
 - **Opcional persistente**: `src/lib/supabase/storage.ts` permite subir activos a un bucket privado de Supabase Storage (`SUPABASE_STORAGE_BUCKET`, ej. `iavideo-assets`) y generar URLs firmadas cuando el usuario decida habilitarlo.
 
 ---
 
-## 6. Evolución IAvideoPlataform 9.0 — AI Viral Hook & Audience Retention Engine
+## 7. Evolución IAvideoPlataform 9.0 — AI Viral Hook & Audience Retention Engine
 
 Evolución universal (costo **`$0.00`**, 100% local, determinista, retrocompatible con v1–v8) integrada dentro de `scripts/factory_pipeline.mjs`:
 
@@ -93,7 +93,7 @@ Evolución universal (costo **`$0.00`**, 100% local, determinista, retrocompatib
 - **Intelligent Storytelling Engine (`src/lib/retention/storytellingEngine.mjs`)**: genera `storytelling_arc.json` implementando los 6 mecanismos psicológicos (`openLoops` cerrados, `patternInterrupts`, `informationGaps`, `visualPayoffs`, `narrativeTensionCurve`, `delayedReveal`) e inyecta `retention_meta` en cada escena (preservado sin pérdida en `src/lib/supabase/sceneSyncCodec.mjs`).
 - **Retention Pacing Engine (`src/lib/retention/pacingEngine.mjs`)**: audita y optimiza ritmo (`retention_pacing_report.json`) garantizando >=2–3 beats visuales distintos en los primeros 5 s, cortes anclados a frontera de palabra (`alignScenesToTimestamps` con expansión de tokens multipalabra como `"las 3"`), cero cámaras estáticas y cero actores pasivos.
 - **Visual Storytelling & Audio 9.0**: 4 nuevas acciones 3D expresivas en `actionEngine3d.mjs` (`react_fear`, `discover_eureka`, `duck_explosion`, `heartfelt_gesture`) con Foley diegético, soporte de primera clase para géneros `curiosidades` y `emocional`, familia musical `emotional_cinematic` en `scripts/audio/music_composer.py`, `classifySpanishPhonemeViseme` + micro-señales faciales en `ModularActor3D.tsx`, pulso de iluminación por tensión/impacto en `Stage3D.tsx`, `TopBanner` con acento `isHookBanner` y `AnimatedCaptions` con zona segura móvil (`paddingRight: 108` en `9:16`) y resaltado de palabras clave.
-- **Retention Quality Control (`src/lib/retention/retentionQc.mjs` + `scripts/qc_retention.mjs`)**: 9 checks bloqueantes (`slow_opening_check`, `first_3s_action_check`, `hook_content_relevance_check`, `repetitive_scenes_check`, `narration_visual_representation_check`, `narrative_progression_check`, `mobile_subtitles_readability_check`, `audio_music_sfx_sync_check`, `hook_promise_fulfillment_check`) que escriben `retention_qc_report.json`.
+- **Retention Quality Control (`src/lib/retention/retentionQc.mjs` + `scripts/qc_retention.mjs`)**: **11 checks bloqueantes** (`slow_opening_check`, `first_3s_action_check`, `hook_content_relevance_check`, `repetitive_scenes_check`, `narration_visual_representation_check`, `narrative_progression_check`, `mobile_subtitles_readability_check`, `audio_music_sfx_sync_check`, `hook_promise_fulfillment_check`, `thematic_visual_coherence_check` / guarda anti-Egipto y consistencia de sujeto) que escriben `retention_qc_report.json`.
 - **Política estricta de honestidad de métricas**: `estimatedMetrics` siempre lleva `isEstimate: true` y `provenance` explícita; `realPlatformMetrics` (`tiktok`, `youtubeShorts`, `instagramReels`) permanece estrictamente en `null` (`isEstimate: false`) hasta conectar métricas reales.
 
 ## 7. AI Creative Universe 10.0 (Generación, Memoria Persistente y Reuso Fiel)
@@ -106,3 +106,16 @@ Extiende el motor 9.0 sin duplicar el pipeline (`scripts/factory_pipeline.mjs`),
 - **Forjas 10.0**: `characterForge10.mjs` (**7 especies**), `worldForge10.mjs` + `worldGenerator.mjs` (**21 arquetipos** con zonas, `navPoints`, `cameraAnchors`, clima y AABB) y `objectForge10.mjs` (**13 categorías** con comportamiento animado).
 - **Dirección y animación**: `animationDirector10.mjs` (+8 estados en `actionEngine3d.mjs`), `autonomousVisualDirector.mjs` (puente con Guionista 9.0, 7 estilos artísticos y pool de 3 locaciones) y renderizadores `UniverseActor3D.tsx` / `UniverseObjects3D.tsx`.
 - **QC 10.0 (`src/lib/universe/universeQc.mjs` / `scripts/qc_universe_10.mjs`)**: 7 checks bloqueantes que validan binarios `.glb` reales, consistencia de identidad/rig, colisiones AABB, píxeles/animación del MP4 real, procedencia honesta (`procedural_3d_synthesis` vs `neural_ai_local`) y fidelidad de reuso por UUID.
+
+## 8. Carriles v10.1–v11.1, `motion_3d_studio`, Agente Canal y Portabilidad CPU/8 GB
+
+Arquitectura consolidada sobre el mismo `scripts/factory_pipeline.mjs` (enrutada por `src/lib/visualStyleRouter.mjs` / `video_config.json`):
+
+- **`clean_3d` (`src/remotion/three/Stage3D.tsx` + `src/remotion/cinematic/*`)**: pila cinematográfica universal de 6 capas (movimiento procedural, texturas PBR, reflejos Fresnel, bloom emisivo, luz volumétrica y ACES Filmic + grading) segura para CPU sin VRAM dedicada.
+- **`illustrated_25d` (`src/remotion/IllustratedCinema25D.tsx`)**: 5 capas de paralaje SVG/Canvas para narrativa emocional, fantasía, misterio y biografías.
+- **`progressive_3d` (`src/remotion/three/ProgressiveScene3D.tsx`)**: formato educativo de 7 etapas acumulativas con `sceneIdentityHash`.
+- **`illustrated_25d_cards` (`src/remotion/stylePacks/Illustrated25DPack.tsx`)**: style pack bloqueado de tarjetas pintadas 2.5D (contornos `#241726`, 9 roles, 13 expresiones, lip-sync exacto, guarda anti-cámara trasera y retoque puntual V1→V2 vía `scripts/patch_scene.mjs`).
+- **`motion_3d_studio` (`scripts/motion3dBridge.mjs` + `src/lib/motion3d/motion3dDirector.mjs`)**: puente determinista hacia `taller-3d` / `hacer.py` (opcional, aislado en `assets/kits/taller-3d/`) que inyecta el render base mediante `<OffthreadVideo>` dentro de Remotion.
+- **Agente Canal (`/agente-canal`, `/api/channel-agent`, `src/lib/channelAgent/core.mjs`)**: flujo propio de 5 pasos (Ideas ganadoras · Guion con 5 ganchos · Título + miniatura · Dónde cortar · Retención CSV real) con persistencia en `supabase/migrations/009_channel_agent.sql` (fallback local `channel_agent_state.json`) y exportación directa a proyecto local.
+- **Portabilidad Linux / 8 GB RAM**: `factory_pipeline.mjs` y `motion3dBridge.mjs` resuelven automáticamente `python3` en Linux/macOS, `ffmpeg` empaquetado/sistema, `concurrency=1` y `pestanas=1` cuando la RAM total es `<= 10 GiB`.
+- **Sincronización e identidad de marca**: `scripts/generar_voz.py` incluye fusión de decimales separados (`merge_split_decimal_words`) y sync PCM sample-exacto; el panel web expone `public/logo.svg`, `src/app/icon.svg`, `src/app/apple-icon.tsx`, `src/app/opengraph-image.tsx` y `src/app/manifest.ts`.
