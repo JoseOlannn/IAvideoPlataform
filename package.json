@@ -1,6 +1,7 @@
 {
   "name": "iavideo-studio",
   "version": "0.1.0",
+  "description": "IAvideoPlataform — Estudio audiovisual local ($0.00 en APIs externas): 5 carriles de renderizado (clean_3d, illustrated_25d, progressive_3d, illustrated_25d_cards, motion_3d_studio), audio BS.1770, QC bloqueante y Agente Canal.",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -8,6 +9,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/unit/*.test.mjs",
+    "audit:channel-agent": "node scripts/test_channel_agent_real_video.mjs",
     "remotion:studio": "remotion studio src/remotion/index.ts"
   },
   "dependencies": {

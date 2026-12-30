@@ -446,24 +446,67 @@ export const AgenteCanalClient: React.FC<Props> = ({
                   ))}
                 </div>
                 <div>
-                  <div className="mb-1 flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                  <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
                     <span>Guion editable ({step2.wordCount} palabras · ~{step2.estimatedDurationSec}s / máx 179s)</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        runStep(2, {
-                          topic,
-                          niche,
-                          selectedHookIndex,
-                          targetDurationSec,
-                          tomorrowTopic,
-                          editedScriptText: editedScript,
-                        })
-                      }
-                      className="rounded border border-[var(--accent)] px-2.5 py-1 font-semibold text-[var(--accent)]"
-                    >
-                      Guardar guion editado
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          runStep(2, {
+                            topic,
+                            niche,
+                            selectedHookIndex,
+                            targetDurationSec,
+                            tomorrowTopic,
+                            editedScriptText: editedScript,
+                          })
+                        }
+                        className="rounded border border-[var(--accent)] px-2.5 py-1 font-semibold text-[var(--accent)]"
+                      >
+                        Guardar guion editado
+                      </button>
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={async () => {
+                          setLoading(true);
+                          setNotice(null);
+                          try {
+                            const res = await fetch("/api/channel-agent", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                action: "export_to_production",
+                                targetSlug: agentState.projectSlug,
+                                input: {
+                                  topic,
+                                  title: step3?.titles?.[selectedTitleIndex]?.title || topic,
+                                  niche,
+                                  thumbnailText: step3?.thumbnailText || customThumbText,
+                                  scriptText: editedScript || step2.scriptText,
+                                },
+                              }),
+                            });
+                            const d = await res.json();
+                            if (!res.ok) throw new Error(d.error ?? "No se pudo exportar.");
+                            setNotice({
+                              kind: "ok",
+                              text: `Exportado a ${d.scriptPath}. Ejecuta localmente: ${d.renderCommand}`,
+                            });
+                          } catch (err) {
+                            setNotice({
+                              kind: "error",
+                              text: err instanceof Error ? err.message : "Error exportando a producción.",
+                            });
+                          } finally {
+                            setLoading(false);
+                          }
+                        }}
+                        className="rounded border border-emerald-500/50 bg-emerald-500/10 px-2.5 py-1 font-semibold text-emerald-300"
+                      >
+                        Exportar a proyecto local (Remotion)
+                      </button>
+                    </div>
                   </div>
                   <textarea
                     rows={6}

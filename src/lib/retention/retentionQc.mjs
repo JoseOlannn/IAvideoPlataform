@@ -278,6 +278,34 @@ export function evaluateRetentionQc({
           : viralAudit.issues.join(" ")
       );
     }
+
+    // 11. thematic_visual_coherence_check (anti-Egipto ajeno en guiones no egipcios)
+    const fullCtxNorm = `${effectiveScript} ${ordered.map((s) => s.narration_excerpt || "").join(" ")}`
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+    const mentionsEgypt = /\b(egipto|guiza|giza|faraon|piramide|hemiunu|nilo|esfinge|cleopatra)\b/.test(fullCtxNorm);
+    const foreignEgyptScenes = !mentionsEgypt
+      ? ordered.filter((s) => {
+          const bgLow = String(s.background_id || "").toLowerCase();
+          if (bgLow.includes("stage3d_egypt")) return true;
+          const chars = Array.isArray(s.characters_json) ? s.characters_json : [];
+          return chars.some((c) => {
+            const cid = String(c?.id || "").toLowerCase();
+            const outfit = String(c?.outfit || "").toLowerCase();
+            const hs = String(c?.hair_style || "").toLowerCase();
+            return ["hemiunu", "khepri", "nefer"].includes(cid) || outfit.startsWith("egyptian_") || hs === "nemes";
+          });
+        })
+      : [];
+    recordCheck(
+      "thematic_visual_coherence_check",
+      foreignEgyptScenes.length === 0,
+      "critical",
+      foreignEgyptScenes.length === 0
+        ? "Sin escenarios ni roles egipcios ajenos al guion."
+        : `${foreignEgyptScenes.length} escena(s) usan fondos/roles egipcios ajenos al guion.`
+    );
   }
 
   const passed = blockingDefects.length === 0;

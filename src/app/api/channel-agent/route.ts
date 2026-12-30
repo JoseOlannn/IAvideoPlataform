@@ -320,12 +320,61 @@ export async function POST(req: Request) {
 
   try {
     const body = (await req.json()) as {
+      action?: string;
       projectSlug?: string;
+      targetSlug?: string;
       projectId?: string | null;
       step?: number;
       input?: Record<string, unknown>;
       save?: boolean;
     };
+
+    if (body.action === "export_to_production") {
+      const targetSlug = sanitizeSlug(body.targetSlug || body.projectSlug);
+      if (!targetSlug) {
+        return NextResponse.json({ error: "targetSlug inválido para exportar a producción." }, { status: 400 });
+      }
+      const inp = (body.input && typeof body.input === "object" ? body.input : {}) as Record<string, unknown>;
+      const scriptOut = String(inp.scriptText || "").trim();
+      const titleOut = String(inp.title || targetSlug).trim();
+      const topicOut = String(inp.topic || titleOut).trim();
+      const nicheOut = String(inp.niche || "que_pasaria_si").trim();
+      if (!scriptOut || scriptOut.split(/\s+/).filter(Boolean).length < 12) {
+        return NextResponse.json({ error: "El guion debe tener al menos 12 palabras para exportar a Remotion." }, { status: 400 });
+      }
+      const outDir = path.resolve(/*turbopackIgnore: true*/ PROJECTS_ROOT, targetSlug);
+      if (!outDir.startsWith(PROJECTS_ROOT + path.sep)) {
+        return NextResponse.json({ error: "Ruta de proyecto inválida." }, { status: 400 });
+      }
+      fs.mkdirSync(/*turbopackIgnore: true*/ outDir, { recursive: true });
+      const genreMap: Record<string, string> = {
+        misterio: "misterio",
+        dato_animal: "ciencia",
+        stickman: "educacion",
+        que_pasaria_si: "ciencia",
+      };
+      const videoConfig = {
+        slug: targetSlug,
+        title: titleOut,
+        topic: topicOut,
+        format: "short",
+        aspectRatio: "9:16",
+        genre: genreMap[nicheOut] || "ciencia",
+        subtitleStyle: "viral_yellow",
+        thumbnailText: String(inp.thumbnailText || "").trim() || undefined,
+        sourceModule: "agente_canal",
+        externalCostUsd: 0,
+      };
+      fs.writeFileSync(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ outDir, "script.txt"), scriptOut + "\n", "utf8");
+      fs.writeFileSync(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ outDir, "video_config.json"), JSON.stringify(videoConfig, null, 2), "utf8");
+      return NextResponse.json({
+        exported: true,
+        targetSlug,
+        scriptPath: `public/proyectos/${targetSlug}/script.txt`,
+        configPath: `public/proyectos/${targetSlug}/video_config.json`,
+        renderCommand: `node scripts/factory_pipeline.mjs --slug ${targetSlug} --clean`,
+      });
+    }
 
     const projectSlug = sanitizeSlug(body.projectSlug);
     const stepNumber = Number(body.step) as ChannelAgentStepNumber;

@@ -22,6 +22,7 @@
 import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AudioMemory, computeProjectAudioDiversity } from "../src/lib/audiovisual/audioMemory.mjs";
@@ -150,10 +151,19 @@ function runSubprocess(cmd, args, label, { allowNonZero = false } = {}) {
   return res.status ?? 0;
 }
 
-function loadOrCreateState(dir, slug, inputHash) {
+function resolvePythonBin() {
+  if (process.platform !== "win32") {
+    const check = spawnSync("python3", ["--version"], { stdio: "ignore" });
+    if (check.status === 0) return "python3";
+  }
+  return "python";
+}
+
+function loadOrCreateState(dir, slug, inputHash, { preserveCompletedForResume = false } = {}) {
   const statePath = path.join(dir, "pipeline_state.json");
   const existing = readJsonIfExists(statePath);
-  if (existing && existing.inputHash === inputHash && existing.stages) {
+  if (existing && existing.stages && (existing.inputHash === inputHash || preserveCompletedForResume)) {
+    existing.inputHash = inputHash;
     return { state: existing, statePath };
   }
   /** @type {Record<string, any>} */
@@ -267,16 +277,20 @@ export function runFactoryPipeline(flags) {
     console.log(`♻ script.txt cambió en ${slug}: audio y timestamps regenerándose desde cero.`);
   }
 
-  const { state, statePath } = loadOrCreateState(dir, slug, inputHash);
+  const resumeFrom = typeof flags["resume-from"] === "string" ? flags["resume-from"] : "";
+  const { state, statePath } = loadOrCreateState(dir, slug, inputHash, {
+    preserveCompletedForResume: Boolean(resumeFrom) && !cleanMode,
+  });
   state.scriptHash = scriptHash;
   const force = Boolean(flags.force) || cleanMode;
   const skipRender = Boolean(flags["skip-render"]);
   const syncCloud = Boolean(flags["sync-cloud"]);
   const simulateFail = typeof flags["simulate-fail"] === "string" ? flags["simulate-fail"] : "";
-  const resumeFrom = typeof flags["resume-from"] === "string" ? flags["resume-from"] : "";
   const glMode = typeof flags.gl === "string" ? flags.gl : "angle";
   const crf = Number(flags.crf || 24);
-  const concurrency = Number(flags.concurrency || 2);
+  const lowRamDefaultConcurrency = os.totalmem() <= 10 * 1024 ** 3 ? 1 : 2;
+  const concurrency = Number(flags.concurrency || lowRamDefaultConcurrency);
+  const pythonBin = resolvePythonBin();
   const strictQc = Boolean(flags["strict-qc"]);
   const allow3dFallback = Boolean(flags["skip-validate"]);
 
@@ -522,7 +536,7 @@ export function runFactoryPipeline(flags) {
     if (cfg.allowMultiVoice || cfg.contentType === "podcast") {
       args.push("--allow-multi-voice");
     }
-    runSubprocess("python", args, `Voz edge-tts (${voiceId}, ${rate})`);
+    runSubprocess(pythonBin, args, `Voz edge-tts (${voiceId}, ${rate})`);
     appendCostEntry(costsPath, slug, "voice", `edge-tts:${voiceId}`, 1, 0, false);
   });
 
@@ -1088,7 +1102,7 @@ export function runFactoryPipeline(flags) {
   // 6. Audio Mix (9 géneros + 12 categorías SFX estéreo + QC BS.1770)
   execStage("audio_mix", () => {
     runSubprocess(
-      "python",
+      pythonBin,
       [
         "scripts/audio_engine.py",
         "--slug",
@@ -1188,14 +1202,14 @@ export function runFactoryPipeline(flags) {
       console.log("⏭ QC omitido (sin MP4 renderizado).");
       return;
     }
-    const qcRc = runSubprocess("python", ["scripts/qc_video.py", "--slug", slug], "QC video + pHash + anti-zoom", {
+    const qcRc = runSubprocess(pythonBin, ["scripts/qc_video.py", "--slug", slug], "QC video + pHash + anti-zoom", {
       allowNonZero: !strictQc,
     });
-    runSubprocess("python", ["scripts/qc_animation.py", "--slug", slug], "QC animación por región", {
+    runSubprocess(pythonBin, ["scripts/qc_animation.py", "--slug", slug], "QC animación por región", {
       allowNonZero: true,
     });
     const nvRc = runSubprocess(
-      "python",
+      pythonBin,
       ["scripts/qc_narrative_visual.py", "--slug", slug],
       "QC narrativo-visual anti-clon",
       { allowNonZero: true }

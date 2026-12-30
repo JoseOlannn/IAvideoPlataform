@@ -10,6 +10,9 @@ import {
   generateTitlesAndVerticalCover,
   parseReportedViews,
 } from "../../src/lib/channelAgent/core.mjs";
+import { inferCharacterEra } from "../../src/lib/character/characterForge.mjs";
+import { generateSpanishNaturalHeadline } from "../../src/lib/creative/creativeDirector7.mjs";
+import { evaluateRetentionQc } from "../../src/lib/retention/retentionQc.mjs";
 
 test("Agente Canal Paso 1: analiza 5-10 links/títulos manuales sin inventar vistas ni hacer scraping", () => {
   const res = analyzeWinningIdeas({
@@ -134,4 +137,54 @@ test("Agente Canal Paso 5: parsea CSV YouTube Studio (% y segundos, ES/EN) y da 
   assert.equal(r2.points[1].atSec, 5);
   assert.ok(r2.points[2].spokenText.includes("avenida"));
   assert.equal(r2.fixes.length, 3);
+});
+
+test("Agente Canal & factory_pipeline: endpoint exporta a producción y factory_pipeline soporta Linux/low-RAM/resume-from", () => {
+  const routeSrc = fs.readFileSync(path.resolve(process.cwd(), "src/app/api/channel-agent/route.ts"), "utf8");
+  assert.match(routeSrc, /requireOwnerApiSession/);
+  assert.match(routeSrc, /export_to_production/);
+
+  const fpSrc = fs.readFileSync(path.resolve(process.cwd(), "scripts/factory_pipeline.mjs"), "utf8");
+  assert.match(fpSrc, /resolvePythonBin/);
+  assert.match(fpSrc, /preserveCompletedForResume/);
+  assert.match(fpSrc, /lowRamDefaultConcurrency/);
+});
+
+test("P0 consolidación: sin fallback egipcio en Svalbard, titulares numéricos naturales y guarda anti-Egipto en QC", () => {
+  assert.equal(
+    inferCharacterEra("historia", "Banco Mundial de Semillas de Svalbard bajo el Ártico"),
+    "nature_adventure"
+  );
+  assert.equal(
+    inferCharacterEra("historia", "Construcción de la Gran Pirámide de Guiza en Egipto"),
+    "historical_egypt"
+  );
+  assert.equal(
+    generateSpanishNaturalHeadline("bóveda con 1.3 millones de semillas"),
+    "1.3M SEMILLAS"
+  );
+  assert.equal(
+    generateSpanishNaturalHeadline("el permafrost la mantiene a menos 18 grados"),
+    "-18 °C"
+  );
+  const badQc = evaluateRetentionQc({
+    slug: "test-svalbard-egypt-leak",
+    format: "short",
+    scriptText: "Bajo el hielo ártico existe una bóveda congelada en Svalbard.",
+    scenes: [
+      {
+        scene_order: 1,
+        start_ms: 0,
+        end_ms: 1500,
+        background_id: "stage3d_egypt_pyramid_site",
+        camera_motion: "dolly_in",
+        transition: "hard_cut",
+        narration_excerpt: "Bajo el hielo ártico",
+        characters_json: [{ id: "hemiunu", outfit: "egyptian_architect", hair_style: "nemes", action_name: "point_explain" }],
+      },
+    ],
+    captions: [{ word: "Bajo", startMs: 0, endMs: 250 }],
+  });
+  assert.equal(badQc.passed, false);
+  assert.equal(badQc.checks.thematic_visual_coherence_check.passed, false);
 });

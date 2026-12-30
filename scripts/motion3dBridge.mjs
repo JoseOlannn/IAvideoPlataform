@@ -9,6 +9,7 @@
 
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import {
   DEFAULT_ASSET_LIBRARY_ROOT,
@@ -17,15 +18,25 @@ import {
 } from "../src/lib/assets/assetLibrary.mjs";
 import { resolveMotion3DKitRoot } from "../src/lib/motion3d/motion3dDirector.mjs";
 
-function findFfmpegBinary() {
-  const bundled = path.resolve(
-    process.cwd(),
-    "node_modules",
-    "@remotion",
-    "compositor-win32-x64-msvc",
-    "ffmpeg.exe"
-  );
-  if (fs.existsSync(bundled)) return bundled;
+export function resolvePythonBin() {
+  if (process.platform !== "win32") {
+    const check = spawnSync("python3", ["--version"], { stdio: "ignore" });
+    if (check.status === 0) return "python3";
+  }
+  return "python";
+}
+
+export function findFfmpegBinary() {
+  const base = path.resolve(process.cwd(), "node_modules", "@remotion");
+  if (fs.existsSync(base)) {
+    for (const entry of fs.readdirSync(base)) {
+      if (!entry.startsWith("compositor-")) continue;
+      for (const name of ["ffmpeg", "ffmpeg.exe"]) {
+        const candidate = path.join(base, entry, name);
+        if (fs.existsSync(candidate)) return candidate;
+      }
+    }
+  }
   return "ffmpeg";
 }
 
@@ -43,7 +54,7 @@ export function runMotion3DRender({
   calidad = "final",
   formato = "9:16",
   fps = 30,
-  pestanas = 2,
+  pestanas = os.totalmem() <= 10 * 1024 ** 3 ? 1 : 2,
   kitRoot = resolveMotion3DKitRoot(),
 } = {}) {
   if (!kitRoot) {
@@ -69,7 +80,7 @@ export function runMotion3DRender({
     absOut,
   ];
   const t0 = Date.now();
-  const proc = spawnSync("python", args, {
+  const proc = spawnSync(resolvePythonBin(), args, {
     cwd: process.cwd(),
     stdio: "inherit",
     windowsHide: true,
@@ -106,7 +117,7 @@ export function runMotion3DMeasure({
   const absVideo = path.resolve(videoPath);
   const absOut = path.resolve(outDir);
   fs.mkdirSync(absOut, { recursive: true });
-  const proc = spawnSync("python", [medirPy, absVideo, "--salida", absOut], {
+  const proc = spawnSync(resolvePythonBin(), [medirPy, absVideo, "--salida", absOut], {
     cwd: process.cwd(),
     stdio: "inherit",
     windowsHide: true,

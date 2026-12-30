@@ -15,7 +15,9 @@ import {
   serializeSceneRowForDb,
 } from "../../src/lib/supabase/sceneSyncCodec.mjs";
 import {
+  findFfmpegBinary,
   registerMotion3DSceneInLibrary,
+  resolvePythonBin,
   reuseMotion3DAsset,
 } from "../../scripts/motion3dBridge.mjs";
 
@@ -121,6 +123,42 @@ test("motion_3d_studio: registerMotion3DSceneInLibrary & reuseMotion3DAsset work
     assert.ok(fs.existsSync(reg.fichaPath));
     const reused = reuseMotion3DAsset(reg.assetId, "demo-watch-v2", libRoot);
     assert.equal(reused.usageCount, 2);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("motion_3d_studio: cross-platform bins, CERO PILAS banner, thousands dot & night city generator", () => {
+  assert.ok(typeof resolvePythonBin() === "string" && resolvePythonBin().length > 0);
+  assert.ok(typeof findFfmpegBinary() === "string" && findFfmpegBinary().length > 0);
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "iav-m3d-city-"));
+  try {
+    const watch = buildMotion3DStoryboardAndScene({
+      slug: "watch-check",
+      projectDir: tmpDir,
+      styleId: "04-vista-explotada",
+      topic: "reloj mecánico sin pilas",
+      title: "Reloj",
+      durationMs: 22000,
+    });
+    assert.ok(watch.scenes.some((s) => s.banner_text === "CERO PILAS DENTRO"));
+    assert.ok(watch.scenes.some((s) => s.banner_text.includes("28.800")));
+    assert.ok(watch.scenes.every((s) => !s.banner_text.includes("ZERO")));
+    assert.ok(new Set(watch.scenes.map((s) => s.background_id)).size >= 3);
+    assert.ok(watch.scenes.every((s) => typeof s.retention_meta?.tensionLevel === "number"));
+
+    const city = buildMotion3DStoryboardAndScene({
+      slug: "city-check",
+      projectDir: tmpDir,
+      styleId: "05-datos-en-rascacielos",
+      topic: "crecimiento en millones",
+      title: "Rascacielos",
+      durationMs: 20000,
+    });
+    const cityCode = fs.readFileSync(city.escenaPath, "utf8");
+    assert.match(cityCode, /ctx\.luces\.noche/);
+    assert.match(cityCode, /towerHeights/);
+    assert.match(cityCode, /ctx\.practica/);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

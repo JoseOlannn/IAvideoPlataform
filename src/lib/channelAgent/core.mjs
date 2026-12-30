@@ -444,8 +444,8 @@ export function generateTitlesAndVerticalCover({
     {
       index: 0,
       bigNumber,
-      title: bigNumber.endsWith("X")
-        ? `${bigNumber} más caos: ${shortTopic}`
+      title: /millon|mil|%|x$/i.test(bigNumber)
+        ? `${bigNumber}: ${shortTopic}`
         : `${bigNumber} segundos para entender ${shortTopic}`,
       angle: "velocidad_impacto",
     },

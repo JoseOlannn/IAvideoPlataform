@@ -51,14 +51,17 @@ export function inferCharacterEra(genre = "ciencia", topic = "") {
   if (g === "curiosidades" || g === "curiosidad" || g === "curiosity") {
     return "modern_lab";
   }
-  if (/(bosque|montaña|montana|selva|campamento)/.test(t)) {
+  if (/(bosque|montaña|montana|selva|campamento|artico|ártico|hielo|svalbard|permafrost|boveda|bóveda|glaciar|polo|nieve)/.test(t)) {
     return "nature_adventure";
   }
   if (/(agujero negro|agujeros negros|cosmos|galaxia|órbita|orbita|espacio|estrella|supernova|nasa|astronauta)/.test(t)) {
     return "space_cosmos";
   }
-  if (g === "historia" || /(egipto|guiza|giza|piramide|pirámide|faraon|faraón|hemiunu|nilo|cantera)/.test(t)) {
+  if (/(egipto|guiza|giza|piramide|pirámide|faraon|faraón|hemiunu|nilo|cantera|esfinge|cleopatra)/.test(t)) {
     return "historical_egypt";
+  }
+  if (g === "historia") {
+    return "contemporary";
   }
   if (g === "misterio" || g === "terror" || /(noir|detective|reloj|medianoche|callejon|callejón|3:07)/.test(t)) {
     return "noir_1940s";

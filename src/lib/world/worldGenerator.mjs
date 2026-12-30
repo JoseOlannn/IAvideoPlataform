@@ -532,6 +532,9 @@ export function inferWorldPoolForTopic(genre = "ciencia", topic = "", era = "") 
   if (/(ruinas|abandonad|escalofri)/.test(t)) {
     return ["ruins", "hospital", "street"];
   }
+  if (/(svalbard|artico|ártico|permafrost|boveda|bóveda|hielo|glaciar|semillas)/.test(t)) {
+    return ["mountain", "laboratory", "ocean"];
+  }
   if (/(oc[eé]ano|\bmar\b|submarino|abismo|faro|\bisla\b)/.test(t)) {
     return ["ocean", "laboratory", "mountain"];
   }

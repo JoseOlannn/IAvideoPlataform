@@ -1164,16 +1164,21 @@ def evaluate_v10_blocking_checks(
     if pf_issues:
         defects.append(f"no_primitive_fallback_check FAIL: {'; '.join(pf_issues[:4])}")
 
-    # 9. accessory_temporal_consistency_check
+    # 9. accessory_temporal_consistency_check (+ guarda anti-Egipto ajeno en escenarios/roles)
     acc_issues: list[str] = []
-    is_egypt_proj = bool(re.search(r"\b(egipto|guiza|giza|faraon|piramide de guiza|hemiunu)\b", head_ctx))
+    is_egypt_proj = bool(re.search(r"\b(egipto|guiza|giza|faraon|piramide|hemiunu|nilo|esfinge|cleopatra)\b", head_ctx))
     seen_acc: dict[str, str] = {}
     for s in scenes:
         order = s.get("scene_order", "?")
+        bg_low = str(s.get("background_id") or "").lower()
+        if not is_egypt_proj and "stage3d_egypt" in bg_low:
+            acc_issues.append(f"Escena {order}: fondo egipcio '{bg_low}' ajeno al tema.")
         for ch in s.get("characters_json") or []:
             if not isinstance(ch, dict):
                 continue
             cid = str(ch.get("id") or "")
+            if not is_egypt_proj and (cid.lower() in {"hemiunu", "khepri", "nefer"} or str(ch.get("outfit") or "").lower().startswith("egyptian_")):
+                acc_issues.append(f"Escena {order}: actor/vestuario egipcio ajeno al tema en '{cid}'.")
             hs = str(ch.get("hair_style") or "").lower()
             hw = str((ch.get("character_blueprint") or {}).get("headwear") or "").lower()
             if not is_egypt_proj and (hs == "nemes" or "nemes" in hw):

@@ -228,17 +228,28 @@ export function generateSpanishNaturalHeadline(beatText, opts = {}) {
     if (/(veinte anos|relojero).*(reloj|nadie)/.test(norm)) return "20 AÑOS ESPERANDO";
   }
 
-  // 2. Cifras clave con unidad natural y completa
+  // 2. Cifras clave con unidad natural y completa (temperatura ANTES que rotación; sin inventar "DE KM")
+  const negTempMatch = clean.match(/(?:menos\s+|-)(\d+(?:[.,]\d+)?)\s*grados/i);
+  if (negTempMatch) return `-${negTempMatch[1].replace(",", ".")} °C`;
+  const tempMatch = clean.match(/(\d[\d,.]*)\s*grados(?:\s*(?:celsius|cent[ií]grados|bajo cero))?/i);
+  if (tempMatch && !/(gir|rot|vuelt|angul|180)/.test(norm)) return `${tempMatch[1]} GRADOS`;
   const decSec = clean.match(/(\d+(?:\.\d+)?)\s*(segundos?|seg\.?)/i);
-  if (decSec) return `GIRO EN ${decSec[1]} s`.toUpperCase();
+  if (decSec) {
+    return /(gir|rot|gato|felin)/.test(norm)
+      ? `GIRO EN ${decSec[1]} s`.toUpperCase()
+      : `EN ${decSec[1]} SEG`.toUpperCase();
+  }
   const degMatch = clean.match(/(\d+(?:\.\d+)?)\s*(?:grados|°)/i);
-  if (degMatch) return `ROTACIÓN DE ${degMatch[1]}°`;
+  if (degMatch && /(gir|rot|vuelt|angul|180)/.test(norm)) return `ROTACIÓN DE ${degMatch[1]}°`;
   const monthMatch = clean.match(/(\d+)\s*meses/i);
   if (monthMatch) return `${monthMatch[1]} MESES DE ASEDIO`;
-  const tempMatch = clean.match(/(\d[\d,.]*)\s*grados/i);
-  if (tempMatch) return `${tempMatch[1]} GRADOS`;
-  const milMatch = clean.match(/(\d+)\s*millones/i);
-  if (milMatch) return `${milMatch[1]} MILLONES DE KM`;
+  const milMatch = clean.match(/(\d+(?:[.,]\d+)?)\s*millones(?:\s+de\s+([A-Za-zÁÉÍÓÚáéíóúÑñ]{3,}))?/i);
+  if (milMatch) {
+    const num = milMatch[1].replace(",", ".");
+    const noun = milMatch[2] ? milMatch[2].toUpperCase() : "";
+    if (/(km|kil[oó]metros|distancia)/.test(norm)) return `${num}M DE KM`;
+    return noun && !STOPWORDS_ES.has(noun.toLowerCase()) ? `${num}M ${noun}` : `${num} MILLONES`;
+  }
   const kmMatch = clean.match(/(\d[\d,.]*)\s*(?:km|kil[oó]metros)/i);
   if (kmMatch) return `${kmMatch[1]} KM MENOS`;
 

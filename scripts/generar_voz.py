@@ -465,7 +465,57 @@ async def synthesize(
                     }
                 )
 
-    return words
+    return merge_split_decimal_words(words)
+
+
+def merge_split_decimal_words(words: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Une tokens decimales partidos por edge-tts (ej. ['1', '.', '3'] o ['1', '.3'] -> ['1.3'])."""
+    out: list[dict[str, Any]] = []
+    i = 0
+    while i < len(words):
+        cur = words[i]
+        w_txt = str(cur.get("word") or "")
+        # Caso ['1', '.', '3']
+        if (
+            i + 2 < len(words)
+            and re.fullmatch(r"\d+", w_txt)
+            and str(words[i + 1].get("word") or "") in (".", ",")
+            and re.fullmatch(r"\d+", str(words[i + 2].get("word") or ""))
+        ):
+            sep = str(words[i + 1]["word"])
+            out.append({
+                "word": f"{w_txt}{sep}{words[i + 2]['word']}",
+                "startMs": int(cur.get("startMs") or 0),
+                "endMs": int(words[i + 2].get("endMs") or cur.get("endMs") or 0),
+            })
+            i += 3
+            continue
+        # Caso ['1', '.3']
+        if (
+            i + 1 < len(words)
+            and re.fullmatch(r"\d+", w_txt)
+            and re.fullmatch(r"[.,]\d+", str(words[i + 1].get("word") or ""))
+        ):
+            out.append({
+                "word": f"{w_txt}{words[i + 1]['word']}",
+                "startMs": int(cur.get("startMs") or 0),
+                "endMs": int(words[i + 1].get("endMs") or cur.get("endMs") or 0),
+            })
+            i += 2
+            continue
+        # Caso ['.3'] huérfano tras dígito previo ya emitido
+        if (
+            out
+            and re.fullmatch(r"\d+", str(out[-1].get("word") or ""))
+            and re.fullmatch(r"[.,]\d+", w_txt)
+        ):
+            out[-1]["word"] = f"{out[-1]['word']}{w_txt}"
+            out[-1]["endMs"] = int(cur.get("endMs") or out[-1]["endMs"])
+            i += 1
+            continue
+        out.append(cur)
+        i += 1
+    return out
 
 
 def detect_pcm_speech_bounds_samples(
@@ -689,7 +739,7 @@ def synthesize_with_directives(
             "lockedVoiceAttempts": locked_voice_attempts,
             "honestEdgeTtsNote": HONEST_EDGE_TTS_LIMITATION,
         }
-        return words, cues, 0, default_music_mood, normalized, perf
+        return merge_split_decimal_words(words), cues, 0, default_music_mood, normalized, perf
 
     ffmpeg_bin = find_ffmpeg_binary()
     if not ffmpeg_bin:

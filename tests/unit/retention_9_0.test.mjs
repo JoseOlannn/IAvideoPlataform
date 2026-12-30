@@ -136,7 +136,7 @@ test("v9.0 retentionDirector: enforces >=2 cuts in 0-3s, 4 acts and zero stage p
   assert.equal(retQc.passed, true, `Expected retention QC 9/9 PASS, got ${retQc.checksPassed}: ${retQc.blockingDefects.join(" | ")}`);
   assert.equal(retQc.checks.first_3s_action_check.passed, true);
   assert.equal(retQc.checks.narration_visual_representation_check.passed, true);
-  assert.equal(retQc.checksPassed, "10/10");
+  assert.equal(retQc.checksPassed, "11/11");
 });
 
 test("v9.0 rigging: clampArmAnglesSafe & verifyArmAndSocketClearance lock handSocket and clear torso", () => {

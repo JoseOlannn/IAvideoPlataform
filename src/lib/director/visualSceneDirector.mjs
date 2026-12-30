@@ -312,8 +312,10 @@ export function directNarrativeScenes({
 }) {
   const bible = castBible || buildCastBible(genre, topic);
   const members = bible.members;
+  const beatsText = Array.isArray(beats) ? beats.map((b) => b?.narration_excerpt || b?.text || "").join(" ") : "";
+  const isEgyptTopic = /(egipto|piramid|faraon|giza|guiza|nilo|hemiunu|esfinge|cleopatra)/i.test(`${topic || ""} ${beatsText}`);
   const stagePool =
-    genre === "historia"
+    genre === "historia" && isEgyptTopic
       ? ["stage3d_egypt_pyramid_site", "stage3d_egypt_quarry_workshop", "stage3d_egypt_palace_hall", "stage3d_egypt_village"]
       : genre === "misterio" || genre === "terror"
         ? ["stage3d_noir_rainy_alley", "stage3d_noir_archive_room", "stage3d_noir_corridor", "stage3d_hospital_night"]
@@ -830,6 +832,13 @@ export function generateScenesFromScriptAndTimestamps({
     defaultRenderMode = "motion_graphics";
     defaultLighting = "cold";
     bannerStyle = "ribbon_blue";
+  } else if (era === "nature_adventure") {
+    stagePool = inferWorldPoolForTopic(genre, topic, era).map((a) => `stage3d_world_${a}`);
+    memberIds = ["curioso_alex", "dra_iris"];
+    defaultRenderMode = "3d_cartoon";
+    defaultLighting = "cold";
+    bannerStyle = "ribbon_blue";
+    useWorldGenerator = true;
   } else if (era === "historical_egypt") {
     stagePool = [
       "stage3d_egypt_pyramid_site",

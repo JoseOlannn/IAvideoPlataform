@@ -217,7 +217,9 @@ export function pickRealStory({ category = "", query = "", limit = 5, kitRoot } 
 function sanitizeSpanishBanner(text, fallback = "PIEZA CLAVE") {
   const banned = new Set(["DATO CLAVE", "INFO", "HECHO", "DATOS", "CURIOSIDAD"]);
   const words = String(text || "")
+    .replace(/(\d)\.(\d{3})\b/g, "$1\u0000$2")
     .replace(/[.,;:!?¿¡"()]+/g, " ")
+    .replace(/\u0000/g, ".")
     .trim()
     .split(/\s+/)
     .filter(Boolean);
@@ -237,7 +239,7 @@ function buildBeatSegments(words = [], durationMs = 28000, styleId = "04-vista-e
 
   const watchBeats = [
     { targetMs: 0, endMs: 1450, banner: "28.800 LATIDOS/HORA", shot: "closeup", camera: "push_in_lento" },
-    { targetMs: 1450, endMs: 2850, banner: "ZERO PILAS DENTRO", shot: "detail", camera: "orbit_hero" },
+    { targetMs: 1450, endMs: 2850, banner: "CERO PILAS DENTRO", shot: "detail", camera: "orbit_hero" },
     { targetMs: 2850, endMs: 6200, banner: "RESORTE EN TENSIÓN", shot: "medium", camera: "dolly_out" },
     { targetMs: 6200, endMs: 9600, banner: "ENGRANAJES DE PRECISIÓN", shot: "wide", camera: "arc_low" },
     { targetMs: 9600, endMs: 13200, banner: "RUEDA DE ESCAPE", shot: "closeup", camera: "orbit_drift" },
@@ -275,10 +277,10 @@ function buildBeatSegments(words = [], durationMs = 28000, styleId = "04-vista-e
           ? Math.min(2850, Math.round(durMs * 0.12))
           : Math.round(tpl.endMs * scale);
 
-    // Ajustar ligeramente el corte al límite de palabra más cercano si está dentro de +-280 ms
-    if (i > 1 && i < rawTemplate.length - 1 && words.length > 0) {
+    // Ajustar el corte al límite real de palabra más cercano (ventana +-550 ms para evitar cortes a mitad de palabra)
+    if (i > 0 && i < rawTemplate.length - 1 && words.length > 0) {
       let bestW = null;
-      let bestDist = 280;
+      let bestDist = i === 1 ? 260 : 550;
       for (const w of words) {
         const d = Math.abs(Number(w.endMs || 0) - endMs);
         if (d < bestDist) {
@@ -286,7 +288,7 @@ function buildBeatSegments(words = [], durationMs = 28000, styleId = "04-vista-e
           bestW = w;
         }
       }
-      if (bestW && Number(bestW.endMs) > startMs + 900 && Number(bestW.endMs) < durMs - 800) {
+      if (bestW && Number(bestW.endMs) > startMs + 750 && Number(bestW.endMs) < durMs - 700) {
         endMs = Math.round(bestW.endMs);
       }
     }
@@ -770,6 +772,111 @@ export function crear(THREE, ctx) {
 `;
 }
 
+function buildNightCityEscenaJs({ durationSec, beats, title, topic, palette, styleId }) {
+  const bJson = JSON.stringify(beats.map((b) => Number(Number(b).toFixed(2))));
+  const safeTitle = JSON.stringify(String(title || "Ciudad Nocturna").slice(0, 48));
+  const safeTopic = JSON.stringify(String(topic || styleId).slice(0, 120));
+  return `// IAvideoPlataform · motion_3d_studio · Arquetipo ${styleId}
+// Tema: ${safeTopic}
+const DURACION = ${durationSec.toFixed(2)};
+const BEATS = ${bJson};
+
+export const ajustes = {
+  duracion: DURACION,
+  formato: '9:16',
+  fps: 30,
+  titulo: ${safeTitle},
+  post: {
+    tonemap: 'aces',
+    exposicion: 1.08,
+    bloom: { fuerza: 0.48, radio: 0.58, umbral: 1.35 },
+    ao: { fuerza: 1.1, radio: 0.35 },
+    dof: { apertura: 0.35, foco: null, max: 14 },
+    maqueta: { fuerza: ${styleId === "07-maqueta-nocturna" ? "0.65" : "0.18"}, foco: 0.52, ancho: 0.22 },
+    grano: 0.036,
+    vineta: 0.38,
+    aberracion: 0.85,
+    grado: { contraste: 1.08, saturacion: 1.1, temperatura: -0.05, sombras: '#12203e', luces: '#ffca8a', mezcla: 0.16 },
+  },
+};
+
+export function crear(THREE, ctx) {
+  const { escena } = ctx;
+  const BG = ${JSON.stringify(palette.bg60)}, ACC = ${JSON.stringify(palette.accent10)};
+  ctx.fondo({ tipo: 'radial', centro: '#1e315c', medio: BG, borde: '#050812', y: 0.44, radio: 0.92 });
+  ctx.niebla('#0b1428', 9, 26);
+  ctx.luces.noche({ luna: 2.2, ambiente: 0.35, cielo: '#4668a8', tierra: '#0e1320', direccion: [-4, 7, 3] });
+  ctx.entornoEstudio({
+    fondo: '#0d1730', suelo: '#080c16', intensidad: 0.9,
+    paneles: [
+      { pos: [-6, 2.5, -5], tam: [6, 3], color: '#ff9e64', fuerza: 2.8 },
+      { pos: [6, 4, 4], tam: [3, 6], color: '#6ec6ff', fuerza: 2.4 },
+    ],
+  });
+  ctx.suelo({ material: ctx.superficie('asfalto', { color: '#171c29', repetir: [6, 6], semilla: 3, material: { roughness: 0.42 } }) });
+
+  const winTex = ctx.textura2d(128, 256, (g, w, h) => {
+    g.fillStyle = '#070b14'; g.fillRect(0, 0, w, h);
+    const rnd = ctx.azar(19);
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 4; x++) {
+      if (rnd() < 0.58) {
+        g.fillStyle = rnd() < 0.2 ? '#8ad8ff' : '#ffd28e';
+        g.fillRect(x * 32 + 6, y * 21 + 4, 20, 13);
+      }
+    }
+  });
+  const towerHeights = [0.95, 1.55, 2.3, 3.15, 4.2];
+  const towers = [];
+  towerHeights.forEach((th, i) => {
+    const grp = new THREE.Group();
+    const isHero = i === towerHeights.length - 1;
+    const matT = new THREE.MeshPhysicalMaterial({
+      color: '#1b2a4a', emissiveMap: winTex, emissive: '#ffffff', emissiveIntensity: isHero ? 1.5 : 1.0,
+      metalness: 0.6, roughness: 0.22, clearcoat: 0.7,
+    });
+    const body = ctx.caja(0.92, th, 0.92, matT, 0.04);
+    body.position.y = th / 2;
+    const crown = ctx.caja(0.98, 0.06, 0.98, ctx.mat.luz(isHero ? ACC : '#46e2ff', isHero ? 3.2 : 2.1), 0.015);
+    crown.position.y = th + 0.03;
+    grp.add(body, crown);
+    grp.position.set(-2.4 + i * 1.2, 0, -0.4 + (i % 2) * 0.35);
+    escena.add(grp);
+    towers.push({ grp, th, delay: i * 0.45 });
+  });
+
+  // Farolas prácticas con bombillas cálidas
+  for (let i = -2; i <= 2; i++) {
+    ctx.practica([i * 1.4, 0.85, 1.45], { color: '#ffc987', intensidad: 1.8, distancia: 4.2, bombilla: true, radio: 0.06, brillo: 4 });
+  }
+  const motas = ctx.particulas({ tipo: 'motas', cantidad: 44, centro: [0, 2.2, -1], zona: [7, 5, 4], color: ACC, tam: 0.06, velocidad: 0.14, intensidad: 1.7, semilla: 12 });
+
+  const cam = ctx.camaraPorClaves([
+    { t: 0, pos: [2.8, 1.6, 5.8], mira: [0, 1.6, 0], fov: 36, apertura: 0.3 },
+    { t: BEATS[1] ?? 1.45, pos: [-3.2, 2.2, 5.6], mira: [0.3, 1.7, 0], fov: 35, apertura: 0.38 },
+    { t: DURACION * 0.52, pos: [4.2, 2.8, 4.9], mira: [1.1, 2.2, -0.2], fov: 34, apertura: 0.46 },
+    { t: DURACION, pos: [-1.8, 2.5, 6.2], mira: [0.5, 2.0, 0], fov: 36, apertura: 0.3 },
+  ], { deriva: 0.04, continuo: false });
+
+  return {
+    momentos: [
+      { t: 0.4, nombre: 'Horizonte inicial' },
+      { t: DURACION * 0.35, nombre: 'Torre en ascenso' },
+      { t: DURACION * 0.7, nombre: 'Skyline iluminado' },
+      { t: Math.max(0.5, DURACION - 0.6), nombre: 'Cierre nocturno' },
+    ],
+    pintar(t) {
+      towers.forEach(({ grp, delay }) => {
+        const s = Math.max(0.08, ctx.muelle(t, 0.2 + delay, { frecuencia: 1.8, amortigua: 6 }));
+        grp.scale.y = s;
+      });
+      motas.pintar(t, 1);
+      cam(t);
+    },
+  };
+}
+`;
+}
+
 /**
  * Construye `motion3d/escena.js`, `motion3d/ficha.json` y el array `scenes` de Remotion
  * alineados al milisegundo con `timestamps.json`.
@@ -795,17 +902,20 @@ export function buildMotion3DStoryboardAndScene({
   const beatMarkersSec = segments.map((s) => Number((s.start_ms / 1000).toFixed(2)));
 
   const isWatch = /reloj|latid|volante|escape|resorte|mecanico/.test(normalizeText(`${topic} ${title} ${scriptText}`));
+  const isNightCity = chosen.styleId === "05-datos-en-rascacielos" || chosen.styleId === "07-maqueta-nocturna";
   const escenaCode =
     chosen.styleId === "04-vista-explotada" && isWatch
       ? buildWatchExplodedEscenaJs({ durationSec, beats: beatMarkersSec, title, topic })
-      : buildGenericMotion3DEscenaJs({
-          durationSec,
-          beats: beatMarkersSec,
-          title,
-          topic,
-          palette: chosen.palette,
-          styleId: chosen.styleId,
-        });
+      : isNightCity
+        ? buildNightCityEscenaJs({ durationSec, beats: beatMarkersSec, title, topic, palette: chosen.palette, styleId: chosen.styleId })
+        : buildGenericMotion3DEscenaJs({
+            durationSec,
+            beats: beatMarkersSec,
+            title,
+            topic,
+            palette: chosen.palette,
+            styleId: chosen.styleId,
+          });
 
   const escenaPath = path.join(outDir, "escena.js");
   const fichaPath = path.join(outDir, "ficha.json");
@@ -832,35 +942,44 @@ export function buildMotion3DStoryboardAndScene({
   fs.writeFileSync(escenaPath, escenaCode, "utf8");
   fs.writeFileSync(fichaPath, JSON.stringify(fichaData, null, 2), "utf8");
 
-  const scenes = segments.map((seg, idx) => ({
-    scene_order: seg.scene_order,
-    start_ms: seg.start_ms,
-    end_ms: seg.end_ms,
-    render_lane: "motion_3d_studio",
-    render_engine: "motion_3d_studio",
-    background_id: `motion3d_${chosen.styleId}`,
-    camera_motion: seg.camera_motion,
-    shot_type: seg.shot_type,
-    lighting: chosen.styleId.includes("nocturn") || chosen.styleId.includes("rascacielos") ? "night" : "studio",
-    transition: seg.transition,
-    banner_text: seg.banner_text,
-    banner_style: idx === 0 ? "ribbon_yellow" : idx % 2 === 0 ? "ribbon_orange" : "ribbon_blue",
-    sfx_cue: seg.sfx_cue,
-    narration_excerpt: seg.narration_excerpt,
-    is_approved: true,
-    characters_json: [],
-    motion_3d_spec: {
-      styleId: MOTION3D_STYLE_IDS.has(chosen.styleId) ? chosen.styleId : "04-vista-explotada",
-      baseVideoPath: baseVideoRel,
-      escenaPath: `/proyectos/${slug}/motion3d/escena.js`,
-      fichaPath: `/proyectos/${slug}/motion3d/ficha.json`,
-      assetId: `motion3d_${slug}`,
-      quality,
-      durationSec,
-      beatMarkersSec,
-      medirSummaryPath: medirSummaryRel,
-    },
-  }));
+  const scenes = segments.map((seg, idx) => {
+    const progress = segments.length > 1 ? idx / (segments.length - 1) : 1;
+    const zoneTag =
+      idx <= 1 ? "hero" : progress < 0.45 ? "exploded" : progress < 0.8 ? "macro" : "finale";
+    const narrativeRole =
+      idx === 0 ? "hook" : idx === 1 ? "hook_escalate" : idx === segments.length - 1 ? "payoff" : progress > 0.65 ? "climax" : "build";
+    const tensionLevel = Number((0.68 + Math.sin(progress * Math.PI * 0.85) * 0.28).toFixed(2));
+    return {
+      scene_order: seg.scene_order,
+      start_ms: seg.start_ms,
+      end_ms: seg.end_ms,
+      render_lane: "motion_3d_studio",
+      render_engine: "motion_3d_studio",
+      background_id: `motion3d_${chosen.styleId}_${zoneTag}`,
+      camera_motion: seg.camera_motion,
+      shot_type: seg.shot_type,
+      lighting: chosen.styleId.includes("nocturn") || chosen.styleId.includes("rascacielos") ? "night" : "studio",
+      transition: seg.transition,
+      banner_text: seg.banner_text,
+      banner_style: idx === 0 ? "ribbon_yellow" : idx % 2 === 0 ? "ribbon_orange" : "ribbon_blue",
+      sfx_cue: seg.sfx_cue,
+      narration_excerpt: seg.narration_excerpt,
+      retention_meta: { narrativeRole, tensionLevel },
+      is_approved: true,
+      characters_json: [],
+      motion_3d_spec: {
+        styleId: MOTION3D_STYLE_IDS.has(chosen.styleId) ? chosen.styleId : "04-vista-explotada",
+        baseVideoPath: baseVideoRel,
+        escenaPath: `/proyectos/${slug}/motion3d/escena.js`,
+        fichaPath: `/proyectos/${slug}/motion3d/ficha.json`,
+        assetId: `motion3d_${slug}`,
+        quality,
+        durationSec,
+        beatMarkersSec,
+        medirSummaryPath: medirSummaryRel,
+      },
+    };
+  });
 
   return {
     styleId: chosen.styleId,
