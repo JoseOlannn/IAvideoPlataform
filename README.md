@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/Remotion-4.0.551-1E5BFF?style=for-the-badge&logo=react&logoColor=white" alt="Remotion 4.0.551" />
   <img src="https://img.shields.io/badge/Three.js-0.188-0F172A?style=for-the-badge&logo=threedotjs&logoColor=white" alt="Three.js 0.188" />
   <img src="https://img.shields.io/badge/Supabase-Postgres_%2B_Storage-166534?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase" />
-  <img src="https://img.shields.io/badge/Tests-180%2F180_pass-16A34A?style=for-the-badge" alt="Tests 180/180 pass" />
+  <img src="https://img.shields.io/badge/Tests-185%2F185_pass-16A34A?style=for-the-badge" alt="Tests 185/185 pass" />
   <img src="https://img.shields.io/badge/Carriles-5_motores-1E5BFF?style=for-the-badge" alt="5 carriles" />
   <img src="https://img.shields.io/badge/Costo_APIs-%240.00-B9FF66?style=for-the-badge&labelColor=191A23" alt="Costo APIs $0.00" />
 </p>
@@ -30,7 +30,7 @@ Plataforma full-stack para planificar, producir, auditar con **QC bloqueante** y
 
 - **Repositorio:** https://github.com/JoseOlannn/IAvideoPlataform
 - **Panel web (Vercel):** https://iavideo-plataform.vercel.app/
-- **Estado consolidado (`a2c0ff2` + P0 rescue):** [docs/INFORME_CONSOLIDACION_POST_PUSH.md](docs/INFORME_CONSOLIDACION_POST_PUSH.md)
+- **Estado consolidado (`b992251` + cierre P0/P1/P2 local):** [docs/INFORME_CONSOLIDACION_POST_PUSH.md](docs/INFORME_CONSOLIDACION_POST_PUSH.md)
 - **Arquitectura técnica:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · **Contrato visual:** [STYLE.md](STYLE.md)
 - **Auditorías por motor:** [docs/AUDITORIA_TALLER_3D.md](docs/AUDITORIA_TALLER_3D.md) · [docs/AUDITORIA_KIT_ILLUSTRATED_25D.md](docs/AUDITORIA_KIT_ILLUSTRATED_25D.md) · [docs/AUDIT_MAESTRA.md](docs/AUDIT_MAESTRA.md) · [docs/PRUEBA_AGENTE_CANAL_FRICCION.md](docs/PRUEBA_AGENTE_CANAL_FRICCION.md)
 
@@ -69,12 +69,12 @@ Métricas locales/QC medidas sobre MP4 reales (`1080×1920`, H.264/AAC). No se i
 
 | Proyecto | Carril | Duración | Tamaño (local / web) | QC Video · Audio · Anim | Sync / Retención | Supabase `iavideo-media` |
 | --- | --- | --- | --- | --- | --- | --- |
-| `val-consolidacion-svalbard` | `clean_3d` (rescate P0) | `21.63 s` | `9.13 MB` / `7.18 MB` | `100 · 100 · 97` | Retención `11/11 PASS` · `realAnim 93.1` | Sincronizado + escenas |
-| `val-motion3d-reloj-mecanico` | `motion_3d_studio` | `20.53 s` | `13.89 MB` / `10.11 MB` | `97 · 100 · 97` | `+10 / +22 ms` | Medios sincronizados |
-| `val-v11-1-postit-cards` | `illustrated_25d_cards` | `43.37 s` | `11.60 MB` / `8.49 MB` | `97 · 100 · 86` | `10 / 18 ms` | Sincronizado + escenas |
+| `val-consolidacion-svalbard` | `clean_3d` (`clean_3d_strict`) | `23.20 s` | `9.13 MB` / `7.18 MB` *(web ant.)* | `100 · 100 · PASS` | `10 / 2 ms` · Ret. `11/11` · NV `86` *(1 pausa TTS 331 ms)* | Registrado en Supabase |
+| `val-motion3d-reloj-mecanico` | `motion_3d_studio` (`cyclorama`) | `20.53 s` | `13.89 MB` / `10.11 MB` | `97 · 100 · 97` | `10 / 22 ms` · NV `86` *(corte/audio 840 ms ant.)* | Medios sincronizados |
+| `val-v11-1-postit-cards` | `illustrated_25d_cards` | `43.37 s` | `11.60 MB` / `8.49 MB` | `97 · 100 · 86` | `10 / 18 ms` · NV `58` *(gancho 17 pal. ant.)* | Sincronizado + escenas |
 | `val-v10-tenochtitlan-lago` | `clean_3d` | — | `12.59 MB` | `100 · 100 · 100` | `10 / 8 ms` · `10/10` | Referencia local |
-| `val-v10-emocional` | `illustrated_25d` | `19.57 s` | `4.86 MB` | `100 · 100 · 97` | `10 / 2 ms` · `10/10` | Referencia local |
-| `val-progressive-barco-puerto` | `progressive_3d` | `29.20 s` | `6.51 MB` | `89 · 100 · 97` | `10 / 7 ms` | Referencia local |
+| `val-v10-emocional` | `illustrated_25d` (`parallax`) | `19.57 s` | `4.86 MB` | `100 · 100 · 97` | `10 / 2 ms` · NV **`100 PASS`** · `10/10` | Referencia local |
+| `val-progressive-barco-puerto` | `progressive_3d` (`identity_locked`) | `29.20 s` | `6.51 MB` | `89 · 100 · 97` | `10 / 7 ms` · NV `86` *(frase 1 ant.)* | Referencia local |
 
 ---
 
@@ -129,6 +129,9 @@ node scripts/patch_scene.mjs --slug mi-video --at 8.5 --note "ajustar encuadre" 
 # Registrar proyecto y sincronizar medios optimizados a Supabase Storage (iavideo-media)
 node scripts/db_helper.mjs upsert-project --slug mi-video --title "Mi Video" --topic "Tema" --format short --status en_revision
 node scripts/sync_media.mjs --slug mi-video
+
+# Preflight de portabilidad para motion_3d_studio (verifica kit local, Python, FFmpeg, Playwright y RAM)
+node scripts/motion3dBridge.mjs --check
 ```
 
 ---
@@ -142,7 +145,7 @@ node scripts/sync_media.mjs --slug mi-video
 | Gráficos 3D / 2.5D | Three.js `0.188`, React Three Fiber `9.8.2`, SVG/Canvas procedural, `taller-3d` opcional (Three.js r170 local) |
 | Base de datos / Auth / Storage | Supabase PostgreSQL + Supabase Auth (solo dueño) + Storage (`iavideo-media`) |
 | Audio y QC local | Python `3` (`edge-tts`, `numpy`, `Pillow`) + FFmpeg/FFprobe empaquetado por Remotion |
-| Pruebas | **180 pruebas unitarias** (`180/180 pass`, `node --test tests/unit/*.test.mjs`) |
+| Pruebas | **185 pruebas unitarias** (`185/185 pass`, `node --test tests/unit/*.test.mjs`) · CI ejecuta `npm ci`, `npm run typecheck`, `npm test` y `npm run build` |
 
 ---
 

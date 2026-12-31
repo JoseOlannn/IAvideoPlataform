@@ -22,8 +22,17 @@ import {
   extractPrimarySubject,
 } from "./subjectDirector.mjs";
 
+const EGYPT_TOPIC_RE = /(egipto|piramid|faraon|giza|guiza|nilo|hemiunu|esfinge|cleopatra)/i;
+
+function isEgyptTopicText(text = "") {
+  const normalized = String(text || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  return EGYPT_TOPIC_RE.test(normalized);
+}
+
 const CAST_TEMPLATES = {
-  historia: [
+  historia_egipto: [
     {
       id: "hemiunu",
       role: "arquitecto real",
@@ -71,6 +80,106 @@ const CAST_TEMPLATES = {
       outfit_color: "#8D5524",
       accessory: "none",
       held_prop: "rope",
+    },
+  ],
+  historia: [
+    {
+      id: "elena_cronista",
+      role: "historiadora",
+      archetype: "cartoon_capsule",
+      gender: "female",
+      age_stage: "adult",
+      body_type: "average",
+      skin_tone: "#E8BEAC",
+      hair_color: "#3B1D0E",
+      hair_style: "bun",
+      facial_hair: "none",
+      outfit: "suit",
+      outfit_color: "#334155",
+      accessory: "glasses",
+      held_prop: "tablet",
+    },
+    {
+      id: "tomas_archivista",
+      role: "archivista",
+      archetype: "cartoon_capsule",
+      gender: "male",
+      age_stage: "senior",
+      body_type: "elder",
+      skin_tone: "#D4A373",
+      hair_color: "#CBD5E1",
+      hair_style: "short",
+      facial_hair: "mustache",
+      outfit: "engineer",
+      outfit_color: "#1E3A8A",
+      accessory: "none",
+      held_prop: "magnifying_glass",
+    },
+    {
+      id: "lucas_explorador",
+      role: "investigador de campo",
+      archetype: "cartoon_capsule",
+      gender: "male",
+      age_stage: "young",
+      body_type: "slim",
+      skin_tone: "#C68642",
+      hair_color: "#1F1612",
+      hair_style: "curly",
+      facial_hair: "none",
+      outfit: "street",
+      outfit_color: "#0F766E",
+      accessory: "none",
+      held_prop: "pointer",
+    },
+  ],
+  naturaleza: [
+    {
+      id: "dra_iris",
+      role: "investigadora polar",
+      archetype: "cartoon_capsule",
+      gender: "female",
+      age_stage: "adult",
+      body_type: "average",
+      skin_tone: "#E8B896",
+      hair_color: "#2C1B10",
+      hair_style: "ponytail",
+      facial_hair: "none",
+      outfit: "scientist",
+      outfit_color: "#E0F2FE",
+      accessory: "glasses",
+      held_prop: "tablet",
+    },
+    {
+      id: "curioso_alex",
+      role: "divulgador de campo",
+      archetype: "cartoon_capsule",
+      gender: "male",
+      age_stage: "young",
+      body_type: "average",
+      skin_tone: "#E8B896",
+      hair_color: "#2C1B10",
+      hair_style: "curly",
+      facial_hair: "none",
+      outfit: "engineer",
+      outfit_color: "#0284C7",
+      accessory: "none",
+      held_prop: "magnifying_glass",
+    },
+    {
+      id: "guia_mateo",
+      role: "guía de expedición",
+      archetype: "cartoon_capsule",
+      gender: "male",
+      age_stage: "adult",
+      body_type: "stocky",
+      skin_tone: "#C68642",
+      hair_color: "#111827",
+      hair_style: "short",
+      facial_hair: "beard",
+      outfit: "street",
+      outfit_color: "#1E293B",
+      accessory: "none",
+      held_prop: "flashlight",
     },
   ],
   misterio: [
@@ -217,7 +326,7 @@ const CAST_TEMPLATES = {
       hair_color: "#E2E8F0",
       hair_style: "curly",
       facial_hair: "beard",
-      outfit: "egyptian_architect",
+      outfit: "suit",
       outfit_color: "#F8FAFC",
       accessory: "none",
       held_prop: "papyrus_scroll",
@@ -281,11 +390,22 @@ const CAST_TEMPLATES = {
  * @param {string} [topic]
  */
 export function buildCastBible(genre = "ciencia", topic = "") {
-  const key = CAST_TEMPLATES[genre] ? genre : "ciencia";
+  let key = CAST_TEMPLATES[genre] ? genre : "ciencia";
+  if (genre === "historia") {
+    if (isEgyptTopicText(topic)) {
+      key = "historia_egipto";
+    } else if (inferCharacterEra(genre, topic) === "nature_adventure") {
+      key = "naturaleza";
+    } else {
+      key = "historia";
+    }
+  } else if (inferCharacterEra(genre, topic) === "nature_adventure" && genre !== "misterio" && genre !== "terror") {
+    key = "naturaleza";
+  }
   const members = CAST_TEMPLATES[key].map((m) => ({ ...m }));
   return {
     version: "cast-bible-v6",
-    genre: key,
+    genre: key === "historia_egipto" ? "historia" : key,
     topic,
     allowCostumeMutation: false,
     members,
@@ -310,16 +430,20 @@ export function directNarrativeScenes({
   castBible,
   renderMode,
 }) {
-  const bible = castBible || buildCastBible(genre, topic);
-  const members = bible.members;
   const beatsText = Array.isArray(beats) ? beats.map((b) => b?.narration_excerpt || b?.text || "").join(" ") : "";
-  const isEgyptTopic = /(egipto|piramid|faraon|giza|guiza|nilo|hemiunu|esfinge|cleopatra)/i.test(`${topic || ""} ${beatsText}`);
+  const combinedTopic = `${topic || ""} ${beatsText}`;
+  const isEgyptTopic = isEgyptTopicText(combinedTopic);
+  const era = inferCharacterEra(genre, combinedTopic);
+  const bible = castBible || buildCastBible(genre, combinedTopic);
+  const members = bible.members;
   const stagePool =
     genre === "historia" && isEgyptTopic
       ? ["stage3d_egypt_pyramid_site", "stage3d_egypt_quarry_workshop", "stage3d_egypt_palace_hall", "stage3d_egypt_village"]
-      : genre === "misterio" || genre === "terror"
-        ? ["stage3d_noir_rainy_alley", "stage3d_noir_archive_room", "stage3d_noir_corridor", "stage3d_hospital_night"]
-        : ["stage3d_edu_physics_lab", "stage3d_edu_hologram_stage", "stage3d_edu_workshop_studio", "stage3d_lab_tech"];
+      : genre === "historia"
+        ? inferWorldPoolForTopic(genre, topic || beatsText, era).map((a) => `stage3d_world_${a}`)
+        : genre === "misterio" || genre === "terror"
+          ? ["stage3d_noir_rainy_alley", "stage3d_noir_archive_room", "stage3d_noir_corridor", "stage3d_hospital_night"]
+          : ["stage3d_edu_physics_lab", "stage3d_edu_hologram_stage", "stage3d_edu_workshop_studio", "stage3d_lab_tech"];
 
   const defaultMode =
     renderMode ||
@@ -330,15 +454,17 @@ export function directNarrativeScenes({
         : "3d_cartoon");
 
   const lightingPool =
-    genre === "historia"
-      ? ["golden_hour", "warm", "warm_torch", "golden_hour"]
-      : genre === "misterio" || genre === "terror"
-        ? ["noir_rim", "dramatic", "cold", "noir_rim"]
-        : ["studio_clean", "cold", "warm", "studio_clean"];
+    genre === "historia" && !isEgyptTopic && era === "nature_adventure"
+      ? ["cold", "studio_clean", "dramatic", "cold"]
+      : genre === "historia"
+        ? ["golden_hour", "warm", "warm_torch", "golden_hour"]
+        : genre === "misterio" || genre === "terror"
+          ? ["noir_rim", "dramatic", "cold", "noir_rim"]
+          : ["studio_clean", "cold", "warm", "studio_clean"];
 
   const pattern = [
-    { shot: "establishing", cam: "dolly_in", action: "haul_rope", two: true, propOnly: false },
-    { shot: "medium", cam: "tracking", action: "build_chisel", two: false, propOnly: false },
+    { shot: "establishing", cam: "dolly_in", action: isEgyptTopic ? "haul_rope" : "point_explain", two: true, propOnly: false },
+    { shot: "medium", cam: "tracking", action: isEgyptTopic ? "build_chisel" : "converse", two: false, propOnly: false },
     { shot: "prop_focus", cam: "orbit_drift", action: "idle", two: false, propOnly: true },
     { shot: "over_the_shoulder", cam: "pan_right", action: "converse", two: true, propOnly: false },
     { shot: "low_angle", cam: "tilt_up", action: "point_explain", two: false, propOnly: false },
@@ -360,13 +486,17 @@ export function directNarrativeScenes({
           : slot.action === "lift_heavy"
             ? "open_door"
             : slot.action
-        : genre === "educacion" || genre === "ciencia"
+        : !isEgyptTopic && (slot.action === "haul_rope" || slot.action === "build_chisel")
           ? slot.action === "haul_rope"
             ? "point_explain"
-            : slot.action === "build_chisel"
-              ? "converse"
-              : slot.action
-          : slot.action;
+            : "converse"
+          : genre === "educacion" || genre === "ciencia"
+            ? slot.action === "haul_rope"
+              ? "point_explain"
+              : slot.action === "build_chisel"
+                ? "converse"
+                : slot.action
+            : slot.action;
 
     const chars = slot.propOnly
       ? []
@@ -434,11 +564,11 @@ export function directNarrativeScenes({
         ? [
             {
               id: `hero-prop-${idx + 1}`,
-              type: genre === "historia" ? "pyramid_model" : genre === "misterio" || genre === "terror" ? "gear_cluster" : "lever_rig",
+              type: isEgyptTopic ? "pyramid_model" : genre === "misterio" || genre === "terror" ? "gear_cluster" : "lever_rig",
               x: 0,
               z: -0.6,
               scale: 1.05,
-              animate: genre === "historia" ? "spin" : genre === "misterio" || genre === "terror" ? "spin" : "lever_tilt",
+              animate: isEgyptTopic ? "spin" : genre === "misterio" || genre === "terror" ? "spin" : "lever_tilt",
             },
           ]
         : [],
@@ -1050,6 +1180,20 @@ export function generateScenesFromScriptAndTimestamps({
         ];
 
     const firstWords = text.split(/\s+/).slice(0, 3).join(" ");
+    const bannerText = generateSmartBanner(text, genre, {
+      isHook: idx === 0,
+      topic,
+      hookStrategy: hookStrategyId,
+    });
+    let kineticOverlay = framing.kinetic_overlay ? { ...framing.kinetic_overlay } : null;
+    if (kineticOverlay?.counter?.value && bannerText) {
+      const bNums = new Set(String(bannerText).match(/\d+(?:[.,]\d+)?/g) || []);
+      const cNums = String(kineticOverlay.counter.value).match(/\d+(?:[.,]\d+)?/g) || [];
+      if (bNums.size > 0 && cNums.some((n) => bNums.has(n))) {
+        const { counter: _dropped, ...rest } = kineticOverlay;
+        kineticOverlay = Object.keys(rest).length > 0 ? rest : null;
+      }
+    }
     const scene = {
       scene_order: idx + 1,
       background_id: bg,
@@ -1059,14 +1203,10 @@ export function generateScenesFromScriptAndTimestamps({
       lighting: framing.lighting || defaultLighting,
       depth_of_field: Boolean(framing.depth_of_field),
       render_mode: framing.render_mode || defaultRenderMode,
-      ...(framing.kinetic_overlay ? { kinetic_overlay: framing.kinetic_overlay } : {}),
+      ...(kineticOverlay ? { kinetic_overlay: kineticOverlay } : {}),
       genre,
       era,
-      banner_text: generateSmartBanner(text, genre, {
-        isHook: idx === 0,
-        topic,
-        hookStrategy: hookStrategyId,
-      }),
+      banner_text: bannerText,
       banner_style: bannerStyle,
       anchor_phrase: firstWords,
       narrative_goal: `Beat ${idx + 1}: ${seq.phases.start} -> ${seq.phases.develop} -> ${seq.phases.end}`,
@@ -1109,6 +1249,41 @@ export function generateScenesFromScriptAndTimestamps({
     return sc;
   });
 
+  const breakBackgroundPingPong = (list) => {
+    if (stagePool.length < 3 || list.length < 4) return list;
+    const out = list.map((sc) => ({ ...sc }));
+    for (let i = 3; i < out.length; i += 1) {
+      const b0 = String(out[i - 3].background_id || "");
+      const b1 = String(out[i - 2].background_id || "");
+      const b2 = String(out[i - 1].background_id || "");
+      const b3 = String(out[i].background_id || "");
+      if (b0 && b1 && b0 !== b1 && b0 === b2 && b1 === b3) {
+        const nextBg = i + 1 < out.length ? String(out[i + 1].background_id || "") : "";
+        const altBg = stagePool.find(
+          (candidate) => candidate !== b0 && candidate !== b1 && candidate !== nextBg
+        );
+        if (altBg) {
+          out[i] = { ...out[i], background_id: altBg };
+          if (altBg.startsWith("stage3d_world_")) {
+            const arch = altBg.replace(/^stage3d_world_/, "");
+            out[i].world_spec = generateWorldSpec({
+              archetype: arch,
+              mood: genre,
+              seed: `${slug}|${i}|antipingpong`,
+              topic,
+              crowdCount: Number(out[i].crowd_count || 0),
+            });
+          } else {
+            delete out[i].world_spec;
+          }
+        }
+      }
+    }
+    return out;
+  };
+
+  finalized = breakBackgroundPingPong(finalized);
+
   // 9.0 — Storytelling psicológico + optimización de ritmo de retención (0–5 s incluidos)
   // Se activa cuando se provee scriptAnalysis/storytellingArc (siempre activo en factory_pipeline 9.0),
   // preservando 100% retrocompatibilidad de cortes con consumidores directos v7.0.
@@ -1122,7 +1297,7 @@ export function generateScenesFromScriptAndTimestamps({
       scriptAnalysis,
       format,
     });
-    return paced.scenes;
+    return breakBackgroundPingPong(paced.scenes);
   }
   return finalized;
 }

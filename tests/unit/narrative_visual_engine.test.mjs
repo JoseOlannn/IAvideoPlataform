@@ -377,10 +377,55 @@ test("qc_narrative_visual.py v4 bloquea Barbarian/gltf_cc0 en género historia",
     );
     assert.equal(proc.status, 2, `Esperaba FAIL (2), obtuve ${proc.status}`);
     const parsed = JSON.parse(proc.stdout);
-    assert.ok(["narrative-visual-qc-v6", "narrative-visual-qc-v7", "narrative-visual-qc-v9", "narrative-visual-qc-v10"].includes(parsed.version));
+    assert.ok(["narrative-visual-qc-v6", "narrative-visual-qc-v7", "narrative-visual-qc-v9", "narrative-visual-qc-v10", "narrative-visual-qc-v11-multilane"].includes(parsed.version));
     assert.equal(parsed.layers.visualQc.passed, false);
     assert.equal(parsed.metrics.noRpgModelsInNonFantasyPassed, false);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test("buildCastBible y directNarrativeScenes eliminan fallback egipcio fuera de temas de Egipto", () => {
+  const egyptIds = new Set(["hemiunu", "nefer", "khepri"]);
+  for (const topic of ["La imprenta de Gutenberg", "Banco Mundial de Semillas de Svalbard"]) {
+    const bible = buildCastBible("historia", topic);
+    for (const m of bible.members) {
+      assert.equal(egyptIds.has(m.id), false, `Actor egipcio '${m.id}' fugado en '${topic}'`);
+      assert.notEqual(m.hair_style, "nemes", `Tocado nemes fugado en '${topic}'`);
+      assert.equal(String(m.outfit || "").startsWith("egyptian_"), false, `Vestuario egipcio '${m.outfit}' fugado en '${topic}'`);
+      assert.notEqual(m.held_prop, "rope", `Prop rope fugado en '${topic}'`);
+    }
+    const beats = [0, 1, 2, 3].map((idx) => ({
+      text: `Bloque ${idx + 1} sobre ${topic}.`,
+      start_ms: idx * 2500,
+      end_ms: (idx + 1) * 2500,
+    }));
+    const scenes = directNarrativeScenes({ slug: `non-egypt`, topic, genre: "historia", beats, castBible: bible });
+    for (const sc of scenes) {
+      assert.equal(String(sc.background_id || "").includes("stage3d_egypt"), false, `Set egipcio '${sc.background_id}' fugado en '${topic}'`);
+      for (const p of sc.interactive_props_3d || []) {
+        assert.notEqual(p.type, "pyramid_model", `Prop pyramid_model fugado en '${topic}'`);
+      }
+      for (const ch of sc.characters_json || []) {
+        assert.notEqual(ch.action_name, "haul_rope", `Acción haul_rope fugada en '${topic}'`);
+        assert.notEqual(ch.action_name, "build_chisel", `Acción build_chisel fugada en '${topic}'`);
+        assert.equal(egyptIds.has(ch.id), false, `Actor egipcio '${ch.id}' en escena de '${topic}'`);
+      }
+    }
+  }
+
+  // Verificar que temas reales de Egipto conservan elenco y sets auténticos
+  const gizaBible = buildCastBible("historia", "Gran Pirámide de Guiza");
+  assert.ok(gizaBible.members.some((m) => egyptIds.has(m.id)));
+  const gizaScenes = directNarrativeScenes({
+    slug: "giza-ok",
+    topic: "Gran Pirámide de Guiza",
+    genre: "historia",
+    beats: [
+      { text: "La Gran Pirámide de Guiza fue construida en Egipto.", start_ms: 0, end_ms: 2500 },
+      { text: "Los obreros arrastraban bloques por rampas.", start_ms: 2500, end_ms: 5000 },
+    ],
+    castBible: gizaBible,
+  });
+  assert.ok(gizaScenes.some((sc) => String(sc.background_id || "").startsWith("stage3d_egypt_")));
 });

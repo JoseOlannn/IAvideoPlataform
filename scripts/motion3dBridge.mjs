@@ -203,6 +203,70 @@ export function registerMotion3DSceneInLibrary({
   return { assetId, entry, assetDir, escenaPath: destEscena, fichaPath: destFicha, previewPath: fs.existsSync(destPreview) ? destPreview : null };
 }
 
+export function checkMotion3DEnvironment({ kitRoot = resolveMotion3DKitRoot() } = {}) {
+  const pythonBin = resolvePythonBin();
+  const pyCheck = spawnSync(pythonBin, ["--version"], { encoding: "utf8", windowsHide: true });
+  const pythonAvailable = pyCheck.status === 0;
+  const pythonVersion = ((pyCheck.stdout || pyCheck.stderr || "").trim()) || null;
+
+  const ffmpegBin = findFfmpegBinary();
+  const ffCheck = spawnSync(ffmpegBin, ["-version"], { encoding: "utf8", windowsHide: true });
+  const ffmpegAvailable = ffCheck.status === 0;
+
+  let playwrightAvailable = false;
+  if (pythonAvailable) {
+    const pwCheck = spawnSync(pythonBin, ["-c", "import playwright"], {
+      encoding: "utf8",
+      windowsHide: true,
+    });
+    playwrightAvailable = pwCheck.status === 0;
+  }
+
+  const hacerPyPath = kitRoot ? path.join(kitRoot, "motor", "hacer.py") : null;
+  const medirPyPath = kitRoot ? path.join(kitRoot, "motor", "medir.py") : null;
+  const kitPresent = Boolean(kitRoot && fs.existsSync(kitRoot));
+  const hacerPyExists = Boolean(hacerPyPath && fs.existsSync(hacerPyPath));
+  const medirPyExists = Boolean(medirPyPath && fs.existsSync(medirPyPath));
+
+  const totalRamGb = Number((os.totalmem() / 1024 ** 3).toFixed(2));
+  const lowRam = os.totalmem() <= 10 * 1024 ** 3;
+  const remediation = [];
+  if (!kitPresent) {
+    remediation.push("Coloca el kit local `taller-3d` en `assets/kits/taller-3d/` (está ignorado por Git).");
+  } else {
+    if (!hacerPyExists) remediation.push("Falta `motor/hacer.py` dentro de `assets/kits/taller-3d/`.");
+    if (!medirPyExists) remediation.push("Falta `motor/medir.py` dentro de `assets/kits/taller-3d/`.");
+  }
+  if (!pythonAvailable) {
+    remediation.push("Instala Python 3 (`python3` en Fedora/Linux o `python` en Windows).");
+  }
+  if (!playwrightAvailable) {
+    remediation.push(`Instala Playwright y Chromium: \`${pythonBin} -m pip install playwright && ${pythonBin} -m playwright install chromium\`.`);
+  }
+  if (!ffmpegAvailable) {
+    remediation.push("Instala FFmpeg o asegúrate de ejecutar `npm install` para usar el binario de `@remotion/compositor-*`.");
+  }
+
+  return {
+    ready: kitPresent && hacerPyExists && medirPyExists && pythonAvailable && playwrightAvailable && ffmpegAvailable,
+    kitRoot: kitRoot || null,
+    kitPresent,
+    hacerPyExists,
+    medirPyExists,
+    pythonBin,
+    pythonAvailable,
+    pythonVersion,
+    ffmpegBin,
+    ffmpegAvailable,
+    playwrightAvailable,
+    totalRamGb,
+    recommendedPestanas: lowRam ? 1 : 2,
+    recommendedConcurrency: lowRam ? 1 : 2,
+    platform: process.platform,
+    remediation,
+  };
+}
+
 export function reuseMotion3DAsset(assetId, projectSlug = "", libraryRoot = DEFAULT_ASSET_LIBRARY_ROOT) {
   return incrementAssetUsage(assetId, projectSlug, libraryRoot);
 }
@@ -215,7 +279,11 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, "/")}`) {
     return i >= 0 && i + 1 < args.length ? args[i + 1] : def;
   };
   const cmd = args[0] || "help";
-  if (cmd === "render") {
+  if (cmd === "--check" || cmd === "check") {
+    const status = checkMotion3DEnvironment();
+    console.log(JSON.stringify(status, null, 2));
+    if (!status.ready) process.exitCode = 1;
+  } else if (cmd === "render") {
     const res = runMotion3DRender({
       escenaPath: getFlag("escena"),
       outputMp4: getFlag("out"),
@@ -232,6 +300,6 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, "/")}`) {
     const res = reuseMotion3DAsset(getFlag("id"), getFlag("slug"));
     console.log(JSON.stringify(res, null, 2));
   } else {
-    console.log("Uso: node scripts/motion3dBridge.mjs <render|measure|reuse-asset> [flags]");
+    console.log("Uso: node scripts/motion3dBridge.mjs <--check|render|measure|reuse-asset> [flags]");
   }
 }

@@ -67,11 +67,32 @@ def norm_text(raw: str) -> str:
 def extract_numbers(raw: str) -> list[float]:
     txt = norm_text(raw)
     found: set[float] = set()
-    for m in re.finditer(r"\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b|\b\d+(?:\.\d+)?\b", txt):
+    # 1) Miles con espacio, punto o coma (ej. "28 800", "28.800", "28,800", "1,250,000")
+    consumed_spans: list[tuple[int, int]] = []
+    for m in re.finditer(r"(?<!\d)(\d{1,3}(?:[.,\s]\d{3})+)(?!\d)", txt):
+        raw_tok = m.group(1)
+        cleaned = re.sub(r"[.,\s]", "", raw_tok)
         try:
-            found.add(float(m.group(0).replace(",", "")))
+            found.add(float(cleaned))
+            consumed_spans.append(m.span(1))
         except ValueError:
             pass
+
+    def _inside_consumed(start: int, end: int) -> bool:
+        return any(s <= start and end <= e for s, e in consumed_spans)
+
+    # 2) Decimales / enteros con sufijos pegados (ej. "1.3M", "1.3K", "-18°C", "180°", "0.3s")
+    for m in re.finditer(r"(?<![a-z0-9])[-+]?(\d+(?:[.,]\d+)?)(?=[a-z°%℃\s.,;:!?)}\]/]|$)", txt):
+        if _inside_consumed(*m.span(1)):
+            continue
+        num_str = m.group(1).replace(",", ".")
+        try:
+            val = float(num_str)
+            # Evitar -18 -> -18.0 vs guion 18.0; comparamos magnitud numérica positiva
+            found.add(abs(val))
+        except ValueError:
+            pass
+
     phrases = [
         (r"\bveinte\s+mil\b", 20000.0),
         (r"\bcuatro\s+mil\s+quinientos\b", 4500.0),
@@ -90,6 +111,97 @@ def extract_numbers(raw: str) -> list[float]:
         found.add(3.0)
         found.add(7.0)
     return sorted(found)
+
+
+QC_LANE_PROFILES: dict[str, dict[str, Any]] = {
+    "clean_3d": {
+        "name": "clean_3d_strict",
+        "minShots": 3,
+        "minBackgrounds": 3,
+        "minActionCoverage": 0.85,
+        "maxCutSec": 3.5,
+        "maxBgShare": 0.58,
+        "minCameraDiversity": 3,
+        "requireCharacterBlueprints": True,
+        "checkConsecutiveDups": True,
+        "checkHookCameraVariety": True,
+        "checkFlatBgPixels": True,
+        "checkTopEmptyWallPixels": True,
+        "maxPhashDuplicatePairs": 2,
+    },
+    "progressive_3d": {
+        "name": "progressive_3d_identity_locked",
+        "minShots": 1,
+        "minBackgrounds": 1,
+        "minActionCoverage": 0.0,
+        "maxCutSec": 4.5,
+        "maxBgShare": 1.0,
+        "minCameraDiversity": 1,
+        "requireCharacterBlueprints": False,
+        "checkConsecutiveDups": False,
+        "checkHookCameraVariety": False,
+        "checkFlatBgPixels": False,
+        "checkTopEmptyWallPixels": False,
+        "maxPhashDuplicatePairs": 999,
+    },
+    "motion_3d_studio": {
+        "name": "motion_3d_studio_cyclorama",
+        "minShots": 2,
+        "minBackgrounds": 1,
+        "minActionCoverage": 0.0,
+        "maxCutSec": 4.0,
+        "maxBgShare": 1.0,
+        "minCameraDiversity": 2,
+        "requireCharacterBlueprints": False,
+        "checkConsecutiveDups": True,
+        "checkHookCameraVariety": True,
+        "checkFlatBgPixels": False,
+        "checkTopEmptyWallPixels": False,
+        "maxPhashDuplicatePairs": 2,
+    },
+    "illustrated_25d_cards": {
+        "name": "illustrated_25d_cards_narrative",
+        "minShots": 2,
+        "minBackgrounds": 2,
+        "minActionCoverage": 0.0,
+        "maxCutSec": 5.5,
+        "maxBgShare": 0.70,
+        "minCameraDiversity": 2,
+        "requireCharacterBlueprints": False,
+        "checkConsecutiveDups": True,
+        "checkHookCameraVariety": True,
+        "checkFlatBgPixels": False,
+        "checkTopEmptyWallPixels": False,
+        "maxPhashDuplicatePairs": 3,
+    },
+    "illustrated_25d": {
+        "name": "illustrated_25d_parallax",
+        "minShots": 2,
+        "minBackgrounds": 2,
+        "minActionCoverage": 0.80,
+        "maxCutSec": 3.8,
+        "maxBgShare": 0.65,
+        "minCameraDiversity": 2,
+        "requireCharacterBlueprints": False,
+        "checkConsecutiveDups": True,
+        "checkHookCameraVariety": True,
+        "checkFlatBgPixels": False,
+        "checkTopEmptyWallPixels": False,
+        "maxPhashDuplicatePairs": 4,
+    },
+}
+
+
+def detect_render_lane(scenes: list[dict[str, Any]]) -> str:
+    if not scenes:
+        return "clean_3d"
+    counts: dict[str, int] = {}
+    for sc in scenes:
+        lane = str(sc.get("render_lane") or "clean_3d").strip()
+        if lane not in QC_LANE_PROFILES:
+            lane = "clean_3d"
+        counts[lane] = counts.get(lane, 0) + 1
+    return max(counts.items(), key=lambda kv: kv[1])[0]
 
 
 def probe_video_info(ffprobe_bin: str, mp4_path: Path) -> dict[str, Any]:
@@ -257,12 +369,13 @@ def audit_scenes_json(
     crowd_re = re.compile(r"\b(\d{2,3}(?:,\d{3})+|[5-9]\d|\d{3,}|miles|millones|cientos|multitud|ejercito|obreros|trabajadores|legiones|ciudad|romanos|equipo)\b")
     prev_key = ""
 
-    is_motion3d_no_actors = bool(scenes) and all(
-        s.get("render_lane") == "motion_3d_studio" and len(s.get("characters_json") or []) == 0
-        for s in scenes
+    render_lane = detect_render_lane(scenes)
+    profile = QC_LANE_PROFILES[render_lane]
+    is_motion3d_no_actors = render_lane == "motion_3d_studio" and all(
+        len(s.get("characters_json") or []) == 0 for s in scenes
     )
     bp_map = (blueprints or {}).get("characters") if isinstance(blueprints, dict) else None
-    if is_motion3d_no_actors:
+    if not profile["requireCharacterBlueprints"] or is_motion3d_no_actors:
         pass
     elif blueprints is None:
         blueprint_violations.append("Falta character_blueprints.json en el directorio del proyecto.")
@@ -370,7 +483,7 @@ def audit_scenes_json(
                     f"Escena {order}: actor '{cid}' usa rig_type='{rig_type}' / gltf_model='{gltf_model}' prohibido en género '{eff_genre or 'non-fantasy'}'."
                 )
 
-            if isinstance(bp_map, dict) and cid not in bp_map:
+            if profile["requireCharacterBlueprints"] and isinstance(bp_map, dict) and cid not in bp_map:
                 blueprint_violations.append(f"Escena {order}: actor '{cid}' sin entrada en character_blueprints.json.")
 
             if c.get("allow_costume_change"):
@@ -419,11 +532,12 @@ def audit_scenes_json(
             if re.search(r"\b4[,.]?000\s+anos\b|\bcuatro\s+mil\s+anos\b", ne + " " + nb):
                 fact_errors.append(f"Escena {order}: cifra inexacta (~4,000 años); la Gran Pirámide tiene ~4,500 años")
 
-        # Duración de corte <= 3.5s
+        # Duración de corte según perfil del carril
         s_ms = int(sc.get("start_ms", 0) or 0)
         e_ms = int(sc.get("end_ms", 0) or 0)
-        if max(0, e_ms - s_ms) > 3500:
-            long_cuts.append(f"Escena {order}: {max(0, e_ms - s_ms) / 1000.0:.2f}s (>3.50s)")
+        max_cut_ms = int(round(float(profile["maxCutSec"]) * 1000))
+        if max(0, e_ms - s_ms) > max_cut_ms:
+            long_cuts.append(f"Escena {order}: {max(0, e_ms - s_ms) / 1000.0:.2f}s (>{profile['maxCutSec']:.2f}s)")
 
         # Check v6.1 (1): bg_prop_actor_crossover_check (proyección 9:16)
         cam_spec = _get_camera_spec_916(sc)
@@ -505,8 +619,20 @@ def audit_scenes_json(
 
         vs_spec = sc.get("visual_subject_spec") if isinstance(sc.get("visual_subject_spec"), dict) else None
         vs_phase = f"vs:{vs_spec.get('kind')}:{vs_spec.get('phase')}" if vs_spec else ""
-        comp_key = f"{bg}|{shot}|{sorted_ids}|{vs_phase}"
-        if i > 0 and comp_key == prev_key:
+        ill_spec = sc.get("illustrated_spec") if isinstance(sc.get("illustrated_spec"), dict) else None
+        ill_key = (
+            f"ill:{ill_spec.get('worldKind','')}:{ill_spec.get('mood','')}:{ill_spec.get('camera','')}:{ill_spec.get('characterPose','')}:{sc.get('camera_motion','')}"
+            if ill_spec
+            else ""
+        )
+        cards_spec = sc.get("cards_25d_spec") if isinstance(sc.get("cards_25d_spec"), dict) else None
+        cards_key = (
+            f"c25:{cards_spec.get('worldKind','')}:{','.join(str(c.get('expression','')) for c in (cards_spec.get('characters') or []))}:{str((cards_spec.get('heroProp') or {}).get('kind',''))}"
+            if cards_spec
+            else ""
+        )
+        comp_key = f"{bg}|{shot}|{sorted_ids}|{vs_phase}|{ill_key}|{cards_key}"
+        if profile["checkConsecutiveDups"] and i > 0 and comp_key == prev_key:
             consecutive_dups += 1
         prev_key = comp_key
 
@@ -515,16 +641,16 @@ def audit_scenes_json(
     bg_max_share = round(max(bgs.values(), default=0) / total, 3)
     narration_ratio = round(narration_aligned / total, 3)
 
-    if clone_ratio > 0.45:
+    if clone_ratio > 0.45 and render_lane == "clean_3d":
         layer_defects["visual"].append(f"Clon frontal excesivo: {round(clone_ratio * 100)}% (máx 45%).")
-    if total >= 6 and len(shots) < 3:
-        layer_defects["visual"].append(f"Poca variedad de planos: {len(shots)} (mínimo 3).")
-    if total >= 6 and len(bgs) < 3:
-        layer_defects["visual"].append(f"Poca variedad de escenarios: {len(bgs)} (mínimo 3).")
-    if consecutive_dups > 0:
+    if total >= 6 and len(shots) < int(profile["minShots"]):
+        layer_defects["visual"].append(f"Poca variedad de planos: {len(shots)} (mínimo {profile['minShots']}).")
+    if total >= 6 and len(bgs) < int(profile["minBackgrounds"]):
+        layer_defects["visual"].append(f"Poca variedad de escenarios: {len(bgs)} (mínimo {profile['minBackgrounds']}).")
+    if profile["checkConsecutiveDups"] and consecutive_dups > 0:
         layer_defects["visual"].append(f"{consecutive_dups} composición(es) consecutiva(s) duplicada(s).")
-    if action_ratio < 0.85 and not is_motion3d_no_actors:
-        layer_defects["visual"].append(f"Cobertura de acciones insuficiente: {round(action_ratio * 100)}% (mínimo 85%).")
+    if float(profile["minActionCoverage"]) > 0 and action_ratio < float(profile["minActionCoverage"]) and not is_motion3d_no_actors:
+        layer_defects["visual"].append(f"Cobertura de acciones insuficiente: {round(action_ratio * 100)}% (mínimo {round(float(profile['minActionCoverage'])*100)}%).")
     if costume_mutations > 0:
         layer_defects["visual"].append(f"{costume_mutations} mutación(es) de vestuario injustificada(s).")
     if floating_props > 0:
@@ -1022,18 +1148,24 @@ def evaluate_v10_blocking_checks(
     if h_issues:
         defects.append(f"viral_hook_script_check FAIL: {'; '.join(h_issues)}")
 
-    # 3. hook_camera_variety_check
+    # 3. hook_camera_variety_check (respetando Identity Lock de progressive_3d)
+    render_lane_v10 = detect_render_lane(scenes)
+    profile_v10 = QC_LANE_PROFILES[render_lane_v10]
     c_issues: list[str] = []
     hook_scenes = [s for s in scenes if float(s.get("start_ms") or 0) < 3000]
-    if len(hook_scenes) < 2:
-        c_issues.append(f"Solo {len(hook_scenes)} escena(s) en [0.0s, 3.0s] (mínimo 2 cortes).")
-    else:
-        for i in range(1, len(hook_scenes)):
-            p_key = (str(hook_scenes[i - 1].get("shot_type") or ""), str(hook_scenes[i - 1].get("camera_motion") or ""))
-            c_key = (str(hook_scenes[i].get("shot_type") or ""), str(hook_scenes[i].get("camera_motion") or ""))
-            if p_key == c_key:
-                c_issues.append(f"Cortes {i-1}->{i} en [0,3s] repiten ángulo/cámara {c_key}.")
-    checks["hook_camera_variety_check"] = {"passed": len(c_issues) == 0, "details": "; ".join(c_issues) or "OK"}
+    if profile_v10["checkHookCameraVariety"]:
+        if len(hook_scenes) < 2:
+            c_issues.append(f"Solo {len(hook_scenes)} escena(s) en [0.0s, 3.0s] (mínimo 2 cortes).")
+        else:
+            for i in range(1, len(hook_scenes)):
+                p_key = (str(hook_scenes[i - 1].get("shot_type") or ""), str(hook_scenes[i - 1].get("camera_motion") or ""))
+                c_key = (str(hook_scenes[i].get("shot_type") or ""), str(hook_scenes[i].get("camera_motion") or ""))
+                if p_key == c_key:
+                    c_issues.append(f"Cortes {i-1}->{i} en [0,3s] repiten ángulo/cámara {c_key}.")
+    checks["hook_camera_variety_check"] = {
+        "passed": len(c_issues) == 0,
+        "details": "; ".join(c_issues) or ("OK (camera locked by lane)" if not profile_v10["checkHookCameraVariety"] else "OK"),
+    }
     if c_issues:
         defects.append(f"hook_camera_variety_check FAIL: {'; '.join(c_issues)}")
 
@@ -1258,6 +1390,8 @@ def main() -> None:
         scenes, genre=genre, blueprints=blueprints, words=ts_data.get("words") or []
     )
 
+    render_lane = detect_render_lane(scenes)
+    lane_profile = QC_LANE_PROFILES[render_lane]
     pixel_metrics: dict[str, Any] = {}
     tech_info: dict[str, Any] = {}
     if not args.skip_mp4:
@@ -1290,17 +1424,18 @@ def main() -> None:
                 or str(s.get("lighting") or "") in ("noir_rim", "cold")
                 for s in scenes
             )
-            if pixel_metrics.get("avgCenterCropSimilarity", 0) > 0.80:
+            if render_lane == "clean_3d" and pixel_metrics.get("avgCenterCropSimilarity", 0) > 0.80:
                 layer_defects["visual"].append(
                     f"Alta similitud en recorte central ({pixel_metrics['avgCenterCropSimilarity']:.2f})."
                 )
-            if pixel_metrics.get("pHashDuplicatePairs", 0) >= 3:
+            max_phash = int(lane_profile["maxPhashDuplicatePairs"])
+            if pixel_metrics.get("pHashDuplicatePairs", 0) > max_phash:
                 layer_defects["visual"].append(f"{pixel_metrics['pHashDuplicatePairs']} pares duplicados (dHash).")
-            if not is_dark_atm_scene and not pixel_metrics.get("topEmptyWallPassed", True):
+            if lane_profile["checkTopEmptyWallPixels"] and not is_dark_atm_scene and not pixel_metrics.get("topEmptyWallPassed", True):
                 layer_defects["visual"].append(
                     f"top_empty_wall_ratio FAIL: {round(pixel_metrics['topEmptyWallFrameShare']*100)}% de frames con >40% pared plana arriba."
                 )
-            if not is_dark_atm_scene and not pixel_metrics.get("flatBackgroundRatio35Passed", True):
+            if lane_profile["checkFlatBgPixels"] and not is_dark_atm_scene and not pixel_metrics.get("flatBackgroundRatio35Passed", True):
                 layer_defects["visual"].append(
                     f"flat_background_ratio_35 FAIL: {round(pixel_metrics['flatBackgroundFrameShare']*100)}% de frames con >35% fondo liso."
                 )
@@ -1404,8 +1539,8 @@ def main() -> None:
     if v10_enabled and not v10_qc["passed"]:
         layer_defects["narrativeAndAudio"].extend(v10_qc["defects"])
 
-    # Progressive Visual Transformation — progressive_identity_lock_check
-    if scenes and all(s.get("render_lane") == "progressive_3d" for s in scenes):
+    # Progressive Visual Transformation — progressive_identity_lock_check + progressive_stage_progression_check
+    if render_lane == "progressive_3d":
         hashes = {
             str((s.get("progressive_spec") or {}).get("sceneIdentityHash") or "")
             for s in scenes
@@ -1419,6 +1554,19 @@ def main() -> None:
         if has_humans:
             layer_defects["visual"].append(
                 "progressive_identity_lock_check FAIL: escena portuaria sin humanos contiene characters_json."
+            )
+        stage_indices = {
+            (s.get("progressive_spec") or {}).get("stageIndex")
+            for s in scenes
+            if (s.get("progressive_spec") or {}).get("stageIndex") is not None
+        }
+        if len(stage_indices) < 5:
+            layer_defects["visual"].append(
+                f"progressive_stage_progression_check FAIL: solo {len(stage_indices)} etapas distintas (mínimo 5)."
+            )
+        if pixel_metrics and float(pixel_metrics.get("avgColorHistogramDiversity") or 0.0) <= 0.01:
+            layer_defects["visual"].append(
+                "progressive_stage_progression_check FAIL: sin progresión visual medible en histograma MP4."
             )
 
     # v11.1 / motion_3d_studio — Sync estricto < 60 ms
@@ -1437,6 +1585,8 @@ def main() -> None:
         bf_issues: list[str] = []
         pc_issues: list[str] = []
         prop_first_scene_idx: dict[str, int] = {}
+        cards_expressions: set[str] = set()
+        cards_static_cam_count = 0
         full_norm = norm_text(" ".join(str(s.get("narration_excerpt") or "") for s in scenes))
         for i_sc, sc in enumerate(scenes):
             if sc.get("render_lane") != "illustrated_25d_cards":
@@ -1444,6 +1594,11 @@ def main() -> None:
             spec = sc.get("cards_25d_spec") or {}
             cam = spec.get("camera") or {}
             chars_c = spec.get("characters") or []
+            if cam.get("fromPos") and cam.get("toPos") and list(cam.get("fromPos")) == list(cam.get("toPos")):
+                cards_static_cam_count += 1
+            for c_ex in chars_c:
+                if c_ex.get("expression"):
+                    cards_expressions.add(str(c_ex["expression"]))
             max_cz = max((float(c.get("z") or 0) for c in chars_c), default=0.0)
             mean_cx = (sum(float(c.get("x") or 0) for c in chars_c) / len(chars_c)) if chars_c else 0.0
             for label_p in ("fromPos", "toPos"):
@@ -1475,6 +1630,10 @@ def main() -> None:
             layer_defects["visual"].append(f"card_backface_visibility_check FAIL: {'; '.join(bf_issues[:4])}")
         if pc_issues:
             layer_defects["narrativeAndAudio"].append(f"prop_scale_and_chronology_check FAIL: {'; '.join(pc_issues[:4])}")
+        if len(scenes) >= 4 and (cards_static_cam_count > 0 or len(cards_expressions) < 3):
+            layer_defects["visual"].append(
+                f"cards_25d_motion_check FAIL: staticCams={cards_static_cam_count}, expressions={len(cards_expressions)} (<3)."
+            )
         # Sync estricto < 60 ms en illustrated_25d_cards
         sync_chk = (v10_qc.get("checks") or {}).get("subtitle_audio_sync_check") or {}
         if v10_enabled and not args.skip_mp4:
@@ -1552,14 +1711,14 @@ def main() -> None:
     consec_dups = int(scene_metrics.get("consecutiveDuplicateCompositions", 0))
     bg_max_share = float(scene_metrics.get("backgroundMaxShare", 1.0))
     creative_defects: list[str] = []
-    if len(scenes) >= 4 and bg_div < 3:
-        creative_defects.append(f"Poca diversidad de escenarios ({bg_div}<3).")
-    if len(scenes) >= 4 and cam_div < 3:
-        creative_defects.append(f"Poca diversidad de cámaras ({cam_div}<3).")
-    if consec_dups > 0:
+    if len(scenes) >= 4 and bg_div < int(lane_profile["minBackgrounds"]):
+        creative_defects.append(f"Poca diversidad de escenarios ({bg_div}<{lane_profile['minBackgrounds']}).")
+    if len(scenes) >= 4 and cam_div < int(lane_profile["minCameraDiversity"]):
+        creative_defects.append(f"Poca diversidad de cámaras ({cam_div}<{lane_profile['minCameraDiversity']}).")
+    if lane_profile["checkConsecutiveDups"] and consec_dups > 0:
         creative_defects.append(f"{consec_dups} composición(es) consecutiva(s) idéntica(s).")
-    if len(scenes) >= 6 and bg_max_share > 0.58:
-        creative_defects.append(f"Un escenario domina {round(bg_max_share*100)}% del video (>58%).")
+    if len(scenes) >= 6 and bg_max_share > float(lane_profile["maxBgShare"]):
+        creative_defects.append(f"Un escenario domina {round(bg_max_share*100)}% del video (>{round(float(lane_profile['maxBgShare'])*100)}%).")
     creative_score = max(0, min(100, 100 - len(creative_defects) * 20))
     dimensions = {
         "A_technicalQuality": {
@@ -1600,8 +1759,10 @@ def main() -> None:
         },
     }
     report = {
-        "version": "narrative-visual-qc-v10",
+        "version": "narrative-visual-qc-v11-multilane",
         "slug": args.slug,
+        "renderLane": render_lane,
+        "qcProfile": lane_profile["name"],
         "passed": passed and dimensions["D_creativeQuality"]["passed"] and v9_retention_qc["passed"] and v10_qc["passed"],
         "score": final_score,
         "dimensions": dimensions,

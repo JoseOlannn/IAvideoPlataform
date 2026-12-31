@@ -15,6 +15,7 @@ import {
   serializeSceneRowForDb,
 } from "../../src/lib/supabase/sceneSyncCodec.mjs";
 import {
+  checkMotion3DEnvironment,
   findFfmpegBinary,
   registerMotion3DSceneInLibrary,
   resolvePythonBin,
@@ -128,9 +129,15 @@ test("motion_3d_studio: registerMotion3DSceneInLibrary & reuseMotion3DAsset work
   }
 });
 
-test("motion_3d_studio: cross-platform bins, CERO PILAS banner, thousands dot & night city generator", () => {
+test("motion_3d_studio: cross-platform bins, preflight check, CERO PILAS banner, thousands dot & night city generator", () => {
   assert.ok(typeof resolvePythonBin() === "string" && resolvePythonBin().length > 0);
   assert.ok(typeof findFfmpegBinary() === "string" && findFfmpegBinary().length > 0);
+  const envStatus = checkMotion3DEnvironment({ kitRoot: "/nonexistent/taller-3d-missing" });
+  assert.equal(envStatus.ready, false);
+  assert.equal(envStatus.kitPresent, false);
+  assert.ok(envStatus.remediation.some((r) => r.includes("assets/kits/taller-3d")));
+  assert.ok(typeof envStatus.totalRamGb === "number" && envStatus.totalRamGb > 0);
+  assert.ok([1, 2].includes(envStatus.recommendedPestanas));
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "iav-m3d-city-"));
   try {
     const watch = buildMotion3DStoryboardAndScene({
