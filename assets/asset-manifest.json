@@ -1,0 +1,133 @@
+{
+  "version": "asset-manifest-v5",
+  "generatedAt": "2027-01-01T05:36:24.571Z",
+  "externalCostUsd": 0,
+  "redistributionNote": "Los archivos de taller-3d listados abajo son local_only_not_redistributable según LICENCIAS.md; este manifiesto solo registra sus hashes para verificación de integridad en instalaciones locales.",
+  "trackedFiles": [
+    {
+      "path": "package.json",
+      "role": "node_manifest",
+      "distribution": "repo_versioned",
+      "license": "private",
+      "exists": true,
+      "sizeBytes": 1396,
+      "sha256": "8bd88a23f1cf68b8102c3b95579a7d7d7940be9528bd5c5da546c9afee8eb2cd"
+    },
+    {
+      "path": "requirements.txt",
+      "role": "python_manifest",
+      "distribution": "repo_versioned",
+      "license": "private",
+      "exists": true,
+      "sizeBytes": 61,
+      "sha256": "4b0ee4c00ae7859bc54647163c65b4b349e48f08044071fd49ac00fbac750bea"
+    },
+    {
+      "path": "assets/library/catalog.json",
+      "role": "asset_library_catalog",
+      "distribution": "repo_versioned",
+      "license": "project_internal",
+      "exists": true,
+      "sizeBytes": 32031,
+      "sha256": "3dcec980ad5769e75a8ae6b81fd6c559e6fb750e2fdeab4ee2a745a4e209b61f"
+    },
+    {
+      "path": "src/remotion/sets/stageColliders.json",
+      "role": "stage_colliders_registry",
+      "distribution": "repo_versioned",
+      "license": "project_internal",
+      "exists": true,
+      "sizeBytes": 18874,
+      "sha256": "f50cf2c5d64d2dcd780bb6bc572a014837bd70021317e7bcfd45edd586c1e392"
+    }
+  ],
+  "localKits": {
+    "taller3d": {
+      "expectedLocation": "assets/kits/taller-3d/",
+      "gitIgnored": true,
+      "requiredForLanes": [
+        "motion_3d_studio"
+      ],
+      "optionalForLanes": [
+        "illustrated_25d",
+        "illustrated_25d_cards",
+        "progressive_3d",
+        "clean_3d"
+      ],
+      "coreFiles": [
+        {
+          "path": "LICENCIAS.md",
+          "role": "motion_3d_runtime_core",
+          "distribution": "local_only_not_redistributable",
+          "license": "no_osi_license_do_not_commit",
+          "exists": true,
+          "sizeBytes": 1763,
+          "sha256": "56955889772026e6d2ff632f33fb46f84fe18aa0247c2c01185e322d0af1d303"
+        },
+        {
+          "path": "SKILL.md",
+          "role": "motion_3d_runtime_core",
+          "distribution": "local_only_not_redistributable",
+          "license": "no_osi_license_do_not_commit",
+          "exists": true,
+          "sizeBytes": 20985,
+          "sha256": "98ea7bdea3bbec5643acf002a7988ea54acba35dd3e148bd9dc70a9323178fe9"
+        },
+        {
+          "path": "REFERENCIA.md",
+          "role": "motion_3d_runtime_core",
+          "distribution": "local_only_not_redistributable",
+          "license": "no_osi_license_do_not_commit",
+          "exists": true,
+          "sizeBytes": 14180,
+          "sha256": "cfbd22e72babae8ec863403d31ac9f6b233bd3f77bcbd526005de00d6895d8ac"
+        },
+        {
+          "path": "motor/hacer.py",
+          "role": "motion_3d_runtime_core",
+          "distribution": "local_only_not_redistributable",
+          "license": "no_osi_license_do_not_commit",
+          "exists": true,
+          "sizeBytes": 34797,
+          "sha256": "3cb0b7fa0e4c917a073472a388476037bf65494fa0e01c67f23057c33c463d02"
+        },
+        {
+          "path": "motor/medir.py",
+          "role": "motion_3d_runtime_core",
+          "distribution": "local_only_not_redistributable",
+          "license": "no_osi_license_do_not_commit",
+          "exists": true,
+          "sizeBytes": 11663,
+          "sha256": "e2d992d0a26c6bfd96dfffa5c5fe091a7e0ef62bbab9be9d4a59192932a88f47"
+        },
+        {
+          "path": "motor/preparar.py",
+          "role": "motion_3d_runtime_core",
+          "distribution": "local_only_not_redistributable",
+          "license": "no_osi_license_do_not_commit",
+          "exists": true,
+          "sizeBytes": 10377,
+          "sha256": "5501852fdc53fdff46f011c0cbc057152e1826b9dc67a877ab3f1d5cd3604aed"
+        },
+        {
+          "path": "motor/pagina/motor.js",
+          "role": "motion_3d_runtime_core",
+          "distribution": "local_only_not_redistributable",
+          "license": "no_osi_license_do_not_commit",
+          "exists": true,
+          "sizeBytes": 98077,
+          "sha256": "352b9cb0b9974ae4fef80f1d7576c0b873411ee77edbe6a28c784d738b811b3b"
+        },
+        {
+          "path": "motor/pagina/index.html",
+          "role": "motion_3d_runtime_core",
+          "distribution": "local_only_not_redistributable",
+          "license": "no_osi_license_do_not_commit",
+          "exists": true,
+          "sizeBytes": 608,
+          "sha256": "218f51dca62e5146afbe5e1a6db6e2182038fc7a02dbefa0607009542e25e83e"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "id": "world_25d_faro_costero",
+  "type": "world",
+  "lane": "illustrated_25d",
+  "theme": "coastal_lighthouse_cliff",
+  "altTheme": "stormy_sea_horizon",
+  "macroTheme": "fresnel_lens_macro",
+  "name": "Faro costero nocturno y horizonte marítimo",
+  "tags": [
+    "faro",
+    "fresnel",
+    "costa",
+    "mar",
+    "niebla",
+    "barco",
+    "tormenta"
+  ],
+  "era": "maritime_1822",
+  "style": "illustrated_25d",
+  "hasSeat": false,
+  "lightingMood": "storm_night",
+  "palette": {
+    "bg60": "#0B1E38",
+    "mid30": "#1E3A5F",
+    "accent10": "#FBBF24",
+    "skyTop": "#050E1E",
+    "skyHorizon": "#1D4E89",
+    "fog": "#13315C"
+  },
+  "colliders": [
+    {
+      "id": "cliff_edge",
+      "minX": 0.9,
+      "maxX": 2.2,
+      "minY": 0,
+      "maxY": 3,
+      "minZ": -1.8,
+      "maxZ": -0.4
+    }
+  ]
+}

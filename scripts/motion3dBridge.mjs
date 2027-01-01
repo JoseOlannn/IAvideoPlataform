@@ -17,6 +17,7 @@ import {
   saveAssetToLibrary,
 } from "../src/lib/assets/assetLibrary.mjs";
 import { resolveMotion3DKitRoot } from "../src/lib/motion3d/motion3dDirector.mjs";
+import { verifyAssetManifest } from "./assetManifest.mjs";
 
 export function resolvePythonBin() {
   if (process.platform !== "win32") {
@@ -24,6 +25,20 @@ export function resolvePythonBin() {
     if (check.status === 0) return "python3";
   }
   return "python";
+}
+
+export function resolveMotion3DPythonBin(kitRoot = resolveMotion3DKitRoot()) {
+  if (kitRoot) {
+    const venvCandidates = [
+      path.join(kitRoot, ".venv", "Scripts", "python.exe"),
+      path.join(kitRoot, ".venv", "bin", "python"),
+      path.join(kitRoot, ".venv", "bin", "python3"),
+    ];
+    for (const cand of venvCandidates) {
+      if (fs.existsSync(cand)) return cand;
+    }
+  }
+  return resolvePythonBin();
 }
 
 export function findFfmpegBinary() {
@@ -79,8 +94,9 @@ export function runMotion3DRender({
     "--salida",
     absOut,
   ];
+  const pythonBin = resolveMotion3DPythonBin(kitRoot);
   const t0 = Date.now();
-  const proc = spawnSync(resolvePythonBin(), args, {
+  const proc = spawnSync(pythonBin, args, {
     cwd: process.cwd(),
     stdio: "inherit",
     windowsHide: true,
@@ -117,7 +133,7 @@ export function runMotion3DMeasure({
   const absVideo = path.resolve(videoPath);
   const absOut = path.resolve(outDir);
   fs.mkdirSync(absOut, { recursive: true });
-  const proc = spawnSync(resolvePythonBin(), [medirPy, absVideo, "--salida", absOut], {
+  const proc = spawnSync(resolveMotion3DPythonBin(kitRoot), [medirPy, absVideo, "--salida", absOut], {
     cwd: process.cwd(),
     stdio: "inherit",
     windowsHide: true,
@@ -204,7 +220,7 @@ export function registerMotion3DSceneInLibrary({
 }
 
 export function checkMotion3DEnvironment({ kitRoot = resolveMotion3DKitRoot() } = {}) {
-  const pythonBin = resolvePythonBin();
+  const pythonBin = resolveMotion3DPythonBin(kitRoot);
   const pyCheck = spawnSync(pythonBin, ["--version"], { encoding: "utf8", windowsHide: true });
   const pythonAvailable = pyCheck.status === 0;
   const pythonVersion = ((pyCheck.stdout || pyCheck.stderr || "").trim()) || null;
@@ -224,18 +240,32 @@ export function checkMotion3DEnvironment({ kitRoot = resolveMotion3DKitRoot() } 
 
   const hacerPyPath = kitRoot ? path.join(kitRoot, "motor", "hacer.py") : null;
   const medirPyPath = kitRoot ? path.join(kitRoot, "motor", "medir.py") : null;
+  const entornoPath = kitRoot ? path.join(kitRoot, "motor", "entorno.json") : null;
   const kitPresent = Boolean(kitRoot && fs.existsSync(kitRoot));
   const hacerPyExists = Boolean(hacerPyPath && fs.existsSync(hacerPyPath));
   const medirPyExists = Boolean(medirPyPath && fs.existsSync(medirPyPath));
+  const manifestReport = verifyAssetManifest({ kitRoot });
+
+  let entornoMeta = null;
+  if (entornoPath && fs.existsSync(entornoPath)) {
+    entornoMeta = readJsonSafe(entornoPath, null);
+  }
+  const hasEntornoWarning = kitPresent && (!entornoMeta || !entornoMeta.webgl);
 
   const totalRamGb = Number((os.totalmem() / 1024 ** 3).toFixed(2));
   const lowRam = os.totalmem() <= 10 * 1024 ** 3;
   const remediation = [];
   if (!kitPresent) {
-    remediation.push("Coloca el kit local `taller-3d` en `assets/kits/taller-3d/` (está ignorado por Git).");
+    remediation.push("Coloca el kit local `taller-3d` en `assets/kits/taller-3d/` (está ignorado por Git y no es redistribuible según LICENCIAS.md).");
   } else {
     if (!hacerPyExists) remediation.push("Falta `motor/hacer.py` dentro de `assets/kits/taller-3d/`.");
     if (!medirPyExists) remediation.push("Falta `motor/medir.py` dentro de `assets/kits/taller-3d/`.");
+    if (manifestReport.kitMismatches.length > 0) {
+      remediation.push(`Hash SHA-256 distinto en archivos de taller-3d: ${manifestReport.kitMismatches.map((m) => m.path).join(", ")}. Re-verifica el kit original.`);
+    }
+    if (hasEntornoWarning) {
+      remediation.push(`Ejecuta \`${pythonBin} "${path.join(kitRoot, "motor", "preparar.py")}"\` para generar \`motor/entorno.json\` en este SO.`);
+    }
   }
   if (!pythonAvailable) {
     remediation.push("Instala Python 3 (`python3` en Fedora/Linux o `python` en Windows).");
@@ -247,8 +277,24 @@ export function checkMotion3DEnvironment({ kitRoot = resolveMotion3DKitRoot() } 
     remediation.push("Instala FFmpeg o asegúrate de ejecutar `npm install` para usar el binario de `@remotion/compositor-*`.");
   }
 
+  const ready =
+    kitPresent &&
+    hacerPyExists &&
+    medirPyExists &&
+    pythonAvailable &&
+    playwrightAvailable &&
+    ffmpegAvailable &&
+    manifestReport.kitMismatches.length === 0;
+  const status = !ready ? "BLOCKED" : hasEntornoWarning || lowRam ? "READY WITH WARNINGS" : "READY";
+
   return {
-    ready: kitPresent && hacerPyExists && medirPyExists && pythonAvailable && playwrightAvailable && ffmpegAvailable,
+    ready,
+    status,
+    degradedFallback: false,
+    manifestVerified: Boolean(manifestReport.kitVerified),
+    missingCoreFiles: manifestReport.kitMissing || [],
+    hashMismatches: manifestReport.kitMismatches || [],
+    entornoPresent: Boolean(entornoMeta),
     kitRoot: kitRoot || null,
     kitPresent,
     hacerPyExists,

@@ -989,6 +989,13 @@ export function generateScenesFromScriptAndTimestamps({
     defaultRenderMode = "noir_cinematic";
     defaultLighting = "noir_rim";
     bannerStyle = "ribbon_red";
+  } else if (/(faro|fresnel|barco|mar|oceano|océano|niebla|tormenta|costa|lente|optica|óptica)/i.test(`${topic} ${scriptText}`)) {
+    stagePool = ["stage3d_world_ocean", "stage3d_world_laboratory", "stage3d_world_mountain"];
+    memberIds = ["curioso_alex", "dra_iris"];
+    defaultRenderMode = "3d_cartoon";
+    defaultLighting = "cold";
+    bannerStyle = "ribbon_blue";
+    useWorldGenerator = true;
   } else if (/(chip|microchip|silicio|fabrica|fábrica|arena)/i.test(`${topic} ${scriptText}`)) {
     stagePool = ["stage3d_world_desert", "stage3d_world_factory", "stage3d_world_laboratory"];
     memberIds = ["profa_nora", "lucas"];
@@ -1061,6 +1068,7 @@ export function generateScenesFromScriptAndTimestamps({
   const camPool = ["dolly_in", "dolly_track", "orbit_hero", "crane_up", "pan_right", "dolly_zoom", "arc_low", "rack_focus"];
 
   const hookStrategyId = scriptAnalysis?.primaryHook?.strategyId || storytellingArc?.hookStrategy || "";
+  const usedHeadlines = new Set();
   let prevDraft = null;
   const draftScenes = rawBeats.map((text, idx) => {
     const bg = stagePool[idx % stagePool.length];
@@ -1184,7 +1192,9 @@ export function generateScenesFromScriptAndTimestamps({
       isHook: idx === 0,
       topic,
       hookStrategy: hookStrategyId,
+      usedHeadlines,
     });
+    usedHeadlines.add(String(bannerText || "").toUpperCase().replace(/[¿?¡!.,]/g, "").trim());
     let kineticOverlay = framing.kinetic_overlay ? { ...framing.kinetic_overlay } : null;
     if (kineticOverlay?.counter?.value && bannerText) {
       const bNums = new Set(String(bannerText).match(/\d+(?:[.,]\d+)?/g) || []);

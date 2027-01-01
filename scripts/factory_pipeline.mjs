@@ -27,6 +27,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AudioMemory, computeProjectAudioDiversity } from "../src/lib/audiovisual/audioMemory.mjs";
 import { buildAudioTimeline } from "../src/lib/audiovisual/audioStorytelling.mjs";
+import { evaluateRenderResourceSafety, getHostResources } from "./resourceGuard.mjs";
 import { buildCreativeBrief } from "../src/lib/creative/brief.mjs";
 import { forgeCharacterBlueprints } from "../src/lib/character/characterForge.mjs";
 import { applyUniversalCrowdScaleRule, solveScenePlacements } from "../src/lib/director/autoPlacementSolver.mjs";
@@ -39,7 +40,7 @@ import { evaluateRetentionQc } from "../src/lib/retention/retentionQc.mjs";
 import { analyzeScriptNarrative } from "../src/lib/retention/scriptAnalyzer.mjs";
 import { buildStorytellingArc } from "../src/lib/retention/storytellingEngine.mjs";
 import { writeOrRewriteViralShortScript, writeViral5StepStory } from "../src/lib/retention/viralScriptWriter.mjs";
-import { forgeOrReuseCard25DWorld } from "../src/lib/stylePacks/cards25dWorldForge.mjs";
+import { forgeOrReuseCard25DWorld, selectCard25DWorldsForTopic } from "../src/lib/stylePacks/cards25dWorldForge.mjs";
 import { buildCards25DTimeline } from "../src/lib/stylePacks/cards25dTimelineBuilder.mjs";
 import { buildMotion3DStoryboardAndScene } from "../src/lib/motion3d/motion3dDirector.mjs";
 import {
@@ -376,7 +377,7 @@ export function runFactoryPipeline(flags) {
       cfg.renderLane === "illustrated_25d_cards";
     let workingScript = scriptText;
     if (isStory5ActsMode) {
-      const s5 = writeViral5StepStory({ topic: cfg.topic || title, rawScript: rawWords >= 75 ? scriptText : "" });
+      const s5 = writeViral5StepStory({ topic: cfg.topic || title, rawScript: rawWords >= 25 ? scriptText : "" });
       workingScript = s5.script;
       fs.writeFileSync(viralScriptPath, workingScript, "utf8");
       fs.writeFileSync(viralReportPath, JSON.stringify(s5, null, 2), "utf8");
@@ -636,7 +637,7 @@ export function runFactoryPipeline(flags) {
           calidad: m3dQuality,
           formato: aspectRatio,
           fps: 30,
-          pestanas: Number(cfg.motion3dTabs || 2),
+          pestanas: Number(cfg.motion3dTabs || lowRamDefaultConcurrency),
         });
       } else {
         console.log("⏭ [motion_3d_studio] base_3d.mp4 reutilizado (mismo hash de escena.js).");
@@ -687,15 +688,17 @@ export function runFactoryPipeline(flags) {
         `🎥 motion_3d_studio (${m3dBuilt.styleId}, ${m3dQuality}): base_3d.mp4 listo en ${renderInfo.wallSec}s | library=${libReg.assetId}`
       );
     } else if (activeLane === "illustrated_25d_cards") {
-      const worldAssets = {
-        lab_office_1974: forgeOrReuseCard25DWorld({ worldKind: "lab_office_1974", projectSlug: slug, topic: cfg.topic || title }),
-        boardroom_1977: forgeOrReuseCard25DWorld({ worldKind: "boardroom_1977", projectSlug: slug, topic: cfg.topic || title }),
-        church_choir_hall: forgeOrReuseCard25DWorld({ worldKind: "church_choir_hall", projectSlug: slug, topic: cfg.topic || title }),
-      };
+      const selectedWorlds = selectCard25DWorldsForTopic(cfg.topic || title, effectiveScript);
+      const worldAssets = {};
+      for (const wk of selectedWorlds) {
+        worldAssets[wk] = forgeOrReuseCard25DWorld({ worldKind: wk, projectSlug: slug, topic: cfg.topic || title });
+      }
       finalScenes = buildCards25DTimeline({
         words: ts.words || [],
         durationMs: Number(ts.durationMs || 42000),
         worldAssets,
+        topic: cfg.topic || title,
+        scriptText: effectiveScript,
       });
       console.log(
         `🃏 Illustrated 2.5D Cards Pack: ${finalScenes.length} planos | mundos=` +
@@ -712,6 +715,8 @@ export function runFactoryPipeline(flags) {
         plan: progPlan,
         words: ts.words || [],
         durationMs: Number(ts.durationMs || 32000),
+        scriptText: effectiveScript,
+        topic: cfg.topic || title,
       });
       fs.writeFileSync(
         path.join(dir, "progressive_transformation_report.json"),
@@ -764,11 +769,19 @@ export function runFactoryPipeline(flags) {
       const total = solvedScenes.length;
 
       finalScenes = solvedScenes.map((sc, idx) => {
+        const isCoastalLane = wb.theme === "coastal_lighthouse_cliff";
         const isWatchmaker = cb.archetype === "elder_watchmaker";
         const isFantasyLane = wb.theme === "lost_city_temple";
         let scTheme = wb.theme;
         const ratio = idx / Math.max(1, total);
-        if (isWatchmaker) {
+        if (isCoastalLane) {
+          scTheme =
+            idx % 3 === 1
+              ? "fresnel_lens_macro"
+              : idx % 3 === 2
+                ? "stormy_sea_horizon"
+                : "coastal_lighthouse_cliff";
+        } else if (isWatchmaker) {
           scTheme =
             idx === 1 || (ratio >= 0.36 && ratio < 0.56) || idx === total - 2
               ? "watchmaker_gears_macro"
@@ -785,7 +798,10 @@ export function runFactoryPipeline(flags) {
         } else if (idx >= Math.floor(total * 0.48) && idx < Math.floor(total * 0.8) && wb.altTheme && wb.altTheme !== wb.theme) {
           scTheme = wb.altTheme;
         }
-        const isMacroScene = scTheme === "watchmaker_gears_macro" || scTheme === "seal_activation_chamber";
+        const isMacroScene =
+          scTheme === "watchmaker_gears_macro" ||
+          scTheme === "seal_activation_chamber" ||
+          scTheme === "fresnel_lens_macro";
         const isReaching = idx >= Math.floor(total * 0.45);
         const ignite = Math.min(1, 0.35 + (idx / Math.max(1, total - 1)) * 0.65);
         const isSeated = isWatchmaker && !isMacroScene && Boolean(wb.hasSeat) && (scTheme === "watchmaker_workshop" || scTheme === "mountain_sunset_summit");
@@ -797,9 +813,9 @@ export function runFactoryPipeline(flags) {
             species: "human",
             body_plan: "biped",
             rig_type: "illustrated_25d",
-            hair_style: isWatchmaker ? "short" : "long",
+            hair_style: isWatchmaker || isCoastalLane ? "short" : "long",
             headwear: "none",
-            outfit: isWatchmaker ? "artisan_apron" : "explorer_cloak",
+            outfit: isCoastalLane ? "maritime_coat" : isWatchmaker ? "artisan_apron" : "explorer_cloak",
             outfit_color: cb.palette?.mid30 || "#0E7490",
             accessory: hasGlasses ? "glasses" : "none",
             accessories: cb.accessories || [],
@@ -1142,6 +1158,21 @@ export function runFactoryPipeline(flags) {
       return;
     }
 
+    const hostRes = getHostResources(dir);
+    const resSafety = evaluateRenderResourceSafety({
+      totalRamGb: hostRes.totalRamGb,
+      freeRamMb: hostRes.freeRamMb,
+      freeDiskGb: hostRes.freeDiskGb,
+      requestedConcurrency: concurrency,
+    });
+    if (!resSafety.canRender) {
+      throw new Error(`Render detenido por seguridad de recursos: ${resSafety.blockers.join(" ")}`);
+    }
+    const effectiveConcurrency = Math.min(concurrency, resSafety.safeConcurrency);
+    if (resSafety.warnings.length > 0) {
+      console.log(`⚠ Resource Guard: ${resSafety.warnings.join(" ")} (concurrency efectiva=${effectiveConcurrency})`);
+    }
+
     const compId = FORMAT_COMP[aspectRatio] || "MainVideo";
     const isLong = durationInFrames > 2700; // > 90s
     if (isLong) {
@@ -1153,7 +1184,7 @@ export function runFactoryPipeline(flags) {
           slug,
           "--composition",
           compId,
-          `--concurrency=${concurrency}`,
+          `--concurrency=${effectiveConcurrency}`,
           `--crf=${crf}`,
         ],
         `Render segmentado (${compId}, ${durationInFrames} frames)`
@@ -1170,7 +1201,7 @@ export function runFactoryPipeline(flags) {
           `--props=${propsPath}`,
           "--codec=h264",
           `--crf=${crf}`,
-          `--concurrency=${concurrency}`,
+          `--concurrency=${effectiveConcurrency}`,
           `--gl=${glMode}`,
           "--log=error",
         ],

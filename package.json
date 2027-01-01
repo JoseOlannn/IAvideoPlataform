@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/unit/*.test.mjs",
     "audit:channel-agent": "node scripts/test_channel_agent_real_video.mjs",
+    "audit:audio-listen": "node scripts/audio_listening_checklist.mjs",
+    "doctor": "node scripts/doctor.mjs",
     "remotion:studio": "remotion studio src/remotion/index.ts"
   },
   "dependencies": {

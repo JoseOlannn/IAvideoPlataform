@@ -36,7 +36,42 @@ const WORLD_DEFS = {
     palette: { bg60: "#f2d6a2", mid30: "#8b4e29", accent10: "#f2b234" },
     signLines: ["DOMINGO", "CORO"],
   },
+  lighthouse_lantern_room: {
+    id: "world_cards25d_lighthouse_lantern_room",
+    name: "Sala de linterna del faro costero (Illustrated 2.5D)",
+    tags: ["faro", "fresnel", "linterna", "mar", "costa", "cards25d"],
+    era: "maritime_1822",
+    palette: { bg60: "#1b365d", mid30: "#2e5c84", accent10: "#f6c945" },
+    signLines: ["FARO 1822", "LINTERNA"],
+  },
+  optical_workshop_1822: {
+    id: "world_cards25d_optical_workshop_1822",
+    name: "Taller de óptica y prismas 1822 (Illustrated 2.5D)",
+    tags: ["fresnel", "optica", "lente", "anillos", "taller", "cards25d"],
+    era: "maritime_1822",
+    palette: { bg60: "#d8b482", mid30: "#5b4636", accent10: "#67c6d8" },
+    signLines: ["TALLER 1822", "ÓPTICA"],
+  },
+  harbor_chartroom: {
+    id: "world_cards25d_harbor_chartroom",
+    name: "Sala de cartas náuticas del puerto (Illustrated 2.5D)",
+    tags: ["puerto", "barco", "niebla", "tormenta", "navegacion", "cards25d"],
+    era: "maritime_1822",
+    palette: { bg60: "#233c4e", mid30: "#6c4730", accent10: "#e6a53a" },
+    signLines: ["RUTA 40 KM", "NAVEGACIÓN"],
+  },
 };
+
+export function selectCard25DWorldsForTopic(topic = "", scriptText = "") {
+  const txt = `${topic} ${scriptText}`
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  if (/faro|fresnel|lente|niebla|tormenta|barco|mar\b|costa|puerto|navegacion|oceano/.test(txt)) {
+    return ["lighthouse_lantern_room", "optical_workshop_1822", "harbor_chartroom"];
+  }
+  return ["lab_office_1974", "boardroom_1977", "church_choir_hall"];
+}
 
 export function forgeOrReuseCard25DWorld({
   worldKind = "lab_office_1974",

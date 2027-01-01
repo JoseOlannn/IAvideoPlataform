@@ -282,10 +282,16 @@ export function chooseCinematicFraming7({
               ? "motion_graphics"
               : "3d_cartoon";
 
+  const yearMatch = txt.match(/(?:en|año|desde|hasta|hacia)\s+(1[0-9]{3}|20[0-9]{2})\b/i);
   const numMatch = txt.match(/(\d[\d.,]*(?:\s*(?:toneladas|ton|años|anos|meses|millones|mil|grados|km\/h|km|metros|kg|veces|%|segundos|horas|obreros|días|dias|m))?(?=\s|$|[.,;:!?]))/i);
-  const kinetic_overlay = numMatch
+  const counterValue = yearMatch
+    ? `AÑO ${yearMatch[1]}`
+    : numMatch
+      ? numMatch[1].trim().toUpperCase()
+      : null;
+  const kinetic_overlay = counterValue
     ? {
-        counter: { value: numMatch[1].trim().toUpperCase(), accent: render_mode === "comic_3d" ? "#FACC15" : "#38BDF8" },
+        counter: { value: counterValue, accent: render_mode === "comic_3d" ? "#FACC15" : "#38BDF8" },
         speed_lines: isClimax || isComedy,
         impact_burst: isClimax || isTension,
       }

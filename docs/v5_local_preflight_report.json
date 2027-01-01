@@ -1,0 +1,73 @@
+{
+  "version": "fedora-v5-validation",
+  "checkedAt": "2027-01-01T05:37:39.533Z",
+  "isFedoraHardware": false,
+  "osRelease": null,
+  "kernel": "10.0.26100",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "cpus": 8,
+    "totalRamGb": 31.54,
+    "freeRamMb": 8848,
+    "swapTotalGb": null,
+    "swapFreeMb": null,
+    "freeDiskGb": 386.67
+  },
+  "thermals": [],
+  "resourceSafety": {
+    "status": "READY",
+    "canRender": true,
+    "lowRamHost": false,
+    "safeConcurrency": 1,
+    "safePestanas": 2,
+    "recommendedGl": "swiftshader",
+    "warnings": [],
+    "blockers": []
+  },
+  "tempCleanup": {
+    "tmpDir": "C:\\Users\\JOSE~1.OLA\\AppData\\Local\\Temp\\3",
+    "removedEntries": 0
+  },
+  "doctorOverall": "READY",
+  "smokeResults": [
+    {
+      "engineId": "illustrated_25d",
+      "lane": "illustrated_25d",
+      "initOk": true,
+      "detail": "world=world_25d_faro_costero",
+      "ms": 1324
+    },
+    {
+      "engineId": "illustrated_25d_cards",
+      "lane": "illustrated_25d_cards",
+      "initOk": true,
+      "detail": "worlds=lighthouse_lantern_room,optical_workshop_1822,harbor_chartroom",
+      "ms": 0
+    },
+    {
+      "engineId": "progressive_3d",
+      "lane": "progressive_3d",
+      "initOk": true,
+      "detail": "hash=ff3c78c32e6c, moment=fresnel_lighthouse_coastal_beam",
+      "ms": 7
+    },
+    {
+      "engineId": "clean_3d",
+      "lane": "clean_3d",
+      "initOk": true,
+      "detail": "archetype=ocean, lighthouse=true",
+      "ms": 1
+    },
+    {
+      "engineId": "motion_3d_studio",
+      "lane": "motion_3d_studio",
+      "initOk": true,
+      "detail": "status=READY, manifestVerified=true",
+      "ms": 230
+    }
+  ],
+  "renderExecuted": false,
+  "renderResults": [],
+  "orphanProcesses": []
+}

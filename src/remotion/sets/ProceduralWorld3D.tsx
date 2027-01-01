@@ -446,19 +446,38 @@ const WorldStructureMesh: React.FC<{
           </mesh>
         </group>
       );
-    case "peak":
+    case "peak": {
+      const hasSnowCap = st.accent === "#F8FAFC" || st.accent === "#E2E8F0";
+      const mainRockColor = hasSnowCap ? "#6E8299" : "#586E87";
+      const sideRockColor = hasSnowCap ? "#5A6D84" : "#465B73";
       return (
-        <group position={[x, y, z]}>
-          <mesh castShadow receiveShadow>
-            <coneGeometry args={[sx * 0.65, sy, 6]} />
-            <meshStandardMaterial color="#FFFFFF" map={rockTex ?? undefined} roughness={0.92} />
+        <group position={[x, y - sy * 0.28, z]}>
+          {/* Masa rocosa principal multifaceta con tonalidad mineral legible */}
+          <mesh scale={[sx * 0.42, sy * 0.52, sx * 0.36]} castShadow receiveShadow>
+            <dodecahedronGeometry args={[1, 1]} />
+            <meshStandardMaterial color={mainRockColor} map={rockTex ?? undefined} flatShading roughness={0.9} />
           </mesh>
-          <mesh position={[0, sy * 0.3, 0]}>
-            <coneGeometry args={[sx * 0.28, sy * 0.42, 6]} />
-            <meshStandardMaterial color={st.accent || "#F8FAFC"} roughness={0.62} />
+          {/* Peñasco lateral asimétrico */}
+          <mesh position={[sx * 0.26, -sy * 0.12, 0.28]} scale={[sx * 0.24, sy * 0.28, sx * 0.22]} castShadow receiveShadow>
+            <dodecahedronGeometry args={[1, 0]} />
+            <meshStandardMaterial color={sideRockColor} map={rockTex ?? undefined} flatShading roughness={0.92} />
           </mesh>
+          {/* Cresta rocosa y cumbre nevada solo en montañas alpinas reales */}
+          {hasSnowCap && (
+            <>
+              <mesh position={[0, sy * 0.22, 0.04]} scale={[sx * 0.3, sy * 0.16, sx * 0.26]}>
+                <dodecahedronGeometry args={[1, 0]} />
+                <meshStandardMaterial color="#8FA3B8" flatShading roughness={0.82} />
+              </mesh>
+              <mesh position={[0, sy * 0.34, 0]} scale={[sx * 0.22, sy * 0.19, sx * 0.2]}>
+                <dodecahedronGeometry args={[1, 0]} />
+                <meshStandardMaterial color="#F8FAFC" flatShading roughness={0.58} />
+              </mesh>
+            </>
+          )}
         </group>
       );
+    }
     case "dune":
       return (
         <mesh position={[x, y, z]} scale={[1, 0.42, 0.85]} receiveShadow>
@@ -619,18 +638,44 @@ const WorldStructureMesh: React.FC<{
     case "ocean_lighthouse_pier":
       return (
         <group position={[x, y, z]}>
-          <mesh castShadow>
-            <cylinderGeometry args={[sx * 0.34, sx * 0.52, sy, 14]} />
-            <meshStandardMaterial color={st.color} roughness={0.65} />
+          {/* Base de muelle/roca en el agua */}
+          <mesh position={[0, -sy * 0.44, 0]} scale={[1.3, 0.48, 1.3]} receiveShadow>
+            <dodecahedronGeometry args={[sx * 0.85, 1]} />
+            <meshStandardMaterial color="#1E293B" flatShading roughness={0.94} />
           </mesh>
-          <mesh position={[0, sy * 0.15, 0]}>
-            <cylinderGeometry args={[sx * 0.38, sx * 0.42, sy * 0.24, 14]} />
-            <meshStandardMaterial color={st.accent || "#991B1B"} roughness={0.65} />
+          {/* Torre cónica blanca con 2 franjas rojas náuticas */}
+          <mesh castShadow receiveShadow>
+            <cylinderGeometry args={[sx * 0.3, sx * 0.5, sy, 18]} />
+            <meshStandardMaterial color="#F1F5F9" roughness={0.62} />
+          </mesh>
+          <mesh position={[0, -sy * 0.16, 0]}>
+            <cylinderGeometry args={[sx * 0.43, sx * 0.48, sy * 0.2, 18]} />
+            <meshStandardMaterial color="#B91C1C" roughness={0.58} />
+          </mesh>
+          <mesh position={[0, sy * 0.18, 0]}>
+            <cylinderGeometry args={[sx * 0.34, sx * 0.38, sy * 0.18, 18]} />
+            <meshStandardMaterial color="#B91C1C" roughness={0.58} />
+          </mesh>
+          {/* Galería superior y cúpula roja */}
+          <mesh position={[0, sy * 0.44, 0]}>
+            <cylinderGeometry args={[sx * 0.42, sx * 0.42, sy * 0.05, 18]} />
+            <meshStandardMaterial color="#0F172A" metalness={0.6} roughness={0.4} />
           </mesh>
           <mesh position={[0, sy * 0.54, 0]}>
-            <sphereGeometry args={[sx * 0.28, 12, 10]} />
+            <cylinderGeometry args={[sx * 0.24, sx * 0.24, sy * 0.16, 16]} />
             <meshBasicMaterial color="#FEF08A" />
           </mesh>
+          <mesh position={[0, sy * 0.65, 0]}>
+            <coneGeometry args={[sx * 0.28, sy * 0.14, 16]} />
+            <meshStandardMaterial color="#991B1B" roughness={0.5} />
+          </mesh>
+          {/* Haz luminoso Fresnel rotatorio */}
+          <group position={[0, sy * 0.54, 0]} rotation={[0, t * 0.9, 0]}>
+            <mesh position={[0, -0.15, 2.8]} rotation={[-Math.PI / 2 - 0.05, 0, 0]}>
+              <coneGeometry args={[0.92, 5.6, 20, 1, true]} />
+              <meshBasicMaterial color="#FEF08A" transparent opacity={0.22} side={THREE.DoubleSide} depthWrite={false} />
+            </mesh>
+          </group>
         </group>
       );
     case "floating_crystal_island":
@@ -830,24 +875,36 @@ export const ProceduralWorld3D: React.FC<{
   );
 
   const rockTex = useTex(
-    `world-rock-${spec.palette.primary}`,
+    "world-rock-organic-neutral-v4",
     256,
     256,
     (ctx, w, h) => {
-      ctx.fillStyle = spec.palette.primary;
+      // Base mineral gris-piedra clara neutra para no oscurecer al cuadrado al multiplicar por st.color
+      ctx.fillStyle = "#DCE3EE";
       ctx.fillRect(0, 0, w, h);
-      for (let y = 0; y < h; y += 12) {
-        ctx.fillStyle = (y / 12) % 2 === 0 ? "rgba(255,255,255,0.22)" : "rgba(45,25,10,0.24)";
-        ctx.fillRect(0, y, w, 6);
+      for (let i = 0; i < 90; i += 1) {
+        const px = (i * 59) % w;
+        const py = (i * 83) % h;
+        const pw = 18 + (i % 5) * 11;
+        const ph = 14 + (i % 4) * 9;
+        ctx.fillStyle = i % 3 === 0 ? "rgba(255,255,255,0.22)" : "rgba(100,116,139,0.22)";
+        ctx.fillRect(px, py, pw, ph);
       }
-      for (let i = 0; i < 180; i += 1) {
-        ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.2)";
-        ctx.fillRect((i * 41) % w, (i * 73) % h, 8, 4);
+      ctx.strokeStyle = "rgba(71,85,105,0.26)";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 24; i += 1) {
+        const sx = (i * 47) % w;
+        const sy = (i * 67) % h;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + ((i * 19) % 34) - 12, sy + 16 + (i % 18));
+        ctx.stroke();
       }
     }
   );
 
-  const effCrowd = Math.max(0, Number(crowdCount ?? spec.crowdCount ?? 0));
+  // Jamás flotar peatones sobre agua abierta
+  const effCrowd = spec.ground.pattern === "water_waves" ? 0 : Math.max(0, Number(crowdCount ?? spec.crowdCount ?? 0));
 
   return (
     <>

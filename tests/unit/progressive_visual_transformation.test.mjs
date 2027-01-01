@@ -93,10 +93,11 @@ test("Progressive Engine: Timeline builder, router, and sceneSyncCodec round-tri
   const durationMs = words.length * 300 + 200;
   const scenes = buildProgressiveEducationalScenes({ plan, words, durationMs });
 
-  assert.equal(scenes.length, 9);
-  assert.equal(scenes[0].progressive_spec.stageIndex, 6); // Hook shows final result
-  assert.equal(scenes[1].progressive_spec.stageIndex, 0); // Cuts to baseline
-  assert.equal(scenes[8].progressive_spec.splitCompareBaseline, true);
+  assert.equal(scenes.length, 10);
+  assert.equal(scenes[0].progressive_spec.stageIndex, 6); // Hook beat A shows final result
+  assert.equal(scenes[1].progressive_spec.stageIndex, 6); // Hook beat B keeps final preview in [0, 3s]
+  assert.equal(scenes[2].progressive_spec.stageIndex, 0); // Cuts to baseline
+  assert.equal(scenes[9].progressive_spec.splitCompareBaseline, true);
   assert.equal(new Set(scenes.map((s) => s.progressive_spec.sceneIdentityHash)).size, 1);
 
   const row = serializeSceneRowForDb(scenes[4], "proj-test", 4, { legacyFallback: true, hasMetadataColumn: false });

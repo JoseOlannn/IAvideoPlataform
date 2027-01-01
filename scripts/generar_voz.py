@@ -614,28 +614,55 @@ def trim_pcm_and_shift_words(
     if trim_trailing_ms > 0 and len(active_blocks) > 0:
         end_limit_s = min(n_samples, int((active_blocks[-1] + 1) * block_n) + int((trim_trailing_ms / 1000.0) * SAMPLE_RATE))
 
-    # 2. Detectar silencios internos > max_silence_ms que sean REALMENTE silenciosos en RMS
+    # 2. Detectar silencios internos > max_silence_ms buscando la sub-corrida silenciosa contigua
+    #    (evita descartar pausas de 330 ms por 1 frame de respiración en el borde, sin cortar consonantes).
     cut_intervals_s: list[tuple[int, int]] = []
     if max_silence_ms > 0:
-        target_gap_s = int((min(100, max(60, max_silence_ms - 20)) / 1000.0) * SAMPLE_RATE)
         for i in range(1, len(words)):
             prev_end_s = int((int(words[i - 1].get("endMs", 0)) / 1000.0) * SAMPLE_RATE)
             cur_start_s = int((int(words[i].get("startMs", 0)) / 1000.0) * SAMPLE_RATE)
             gap_s = cur_start_s - prev_end_s
-            limit_ms = min(max_silence_ms, 110) if (prev_end_s / SAMPLE_RATE) < 5.0 else max_silence_ms
+            in_hook = (prev_end_s / SAMPLE_RATE) < 5.0
+            limit_ms = min(max_silence_ms, 130) if in_hook else max_silence_ms
             if gap_s <= int((limit_ms / 1000.0) * SAMPLE_RATE):
                 continue
-            keep_pad_s = target_gap_s // 2
-            cs = max(lead_cut_s, prev_end_s + keep_pad_s)
-            ce = min(end_limit_s, cur_start_s - keep_pad_s)
-            if ce - cs < int(0.03 * SAMPLE_RATE):
+            speech_pad_s = int((0.042 if in_hook else 0.052) * SAMPLE_RATE)
+            search_s = max(lead_cut_s, prev_end_s + speech_pad_s)
+            search_e = min(end_limit_s, cur_start_s - speech_pad_s)
+            if search_e - search_s < int(0.04 * SAMPLE_RATE):
                 continue
-            # Jamás recortar energía vocal real (evita comerse consonantes o desfasar palabras)
-            b0 = max(0, cs // block_n)
-            b1 = min(n_blocks, ce // block_n)
-            if b1 > b0 and float(np.max(rms[b0:b1])) > 0.015:
+            b0 = max(0, search_s // block_n)
+            b1 = min(n_blocks, search_e // block_n)
+            if b1 <= b0:
                 continue
-            cut_intervals_s.append((cs, ce))
+            # Sub-corrida contigua más larga de silencio real (rms <= 0.020) dentro del hueco
+            best_len = 0
+            best_range: tuple[int, int] | None = None
+            run_start = -1
+            for bi in range(b0, b1):
+                if float(rms[bi]) <= 0.020:
+                    if run_start < 0:
+                        run_start = bi
+                else:
+                    if run_start >= 0 and (bi - run_start) > best_len:
+                        best_len = bi - run_start
+                        best_range = (run_start, bi)
+                    run_start = -1
+            if run_start >= 0 and (b1 - run_start) > best_len:
+                best_len = b1 - run_start
+                best_range = (run_start, b1)
+            if not best_range or best_len < 4:
+                continue
+            # Conservar 20–30 ms de transición suave dentro del silencio para naturalidad
+            keep_inner_blocks = 2 if in_hook else 4
+            trim_b0 = best_range[0] + keep_inner_blocks // 2
+            trim_b1 = best_range[1] - (keep_inner_blocks - keep_inner_blocks // 2)
+            if trim_b1 - trim_b0 < 3:
+                continue
+            cs = max(lead_cut_s, trim_b0 * block_n)
+            ce = min(end_limit_s, trim_b1 * block_n)
+            if ce - cs >= int(0.03 * SAMPLE_RATE):
+                cut_intervals_s.append((cs, ce))
 
     # 3. Construir tabla exacta de intervalos conservados en samples
     kept_intervals: list[tuple[int, int, int]] = []
@@ -717,7 +744,42 @@ def synthesize_with_directives(
     if not has_segmented_directives:
         joined_text = " ".join(tok["text"] for tok in speech_tokens)
         words = asyncio.run(synthesize(joined_text, resolved_primary_voice, rate, pitch, audio_path))
-        normalized = normalize_audio_loudness(audio_path) if normalize else False
+        ffmpeg_bin_simple = find_ffmpeg_binary()
+        trimmed_ms = 0
+        kept_intervals: list[tuple[int, int, int]] = []
+        sync_audit: dict[str, Any] | None = None
+        normalized = False
+        if max_silence_ms > 0 and ffmpeg_bin_simple and words:
+            tmp_simple = tempfile.mkdtemp(prefix="iavideo_tts_simple_")
+            try:
+                pcm, _dur = decode_mp3_to_pcm_bytes(ffmpeg_bin_simple, audio_path, tmp_simple, 0)
+                pcm_parts, words, trimmed_ms, kept_intervals = trim_pcm_and_shift_words(
+                    [pcm], words, max_silence_ms=max_silence_ms, trim_leading=True, trim_trailing_ms=280
+                )
+                normalized = write_pcm_to_mp3(ffmpeg_bin_simple, pcm_parts, audio_path, tmp_simple, normalize)
+                vad_first_ms, vad_last_ms, mp3_total_ms = measure_mp3_vad_bounds_ms(ffmpeg_bin_simple, audio_path)
+                encoder_delay_ms = 0
+                if words and vad_last_ms > vad_first_ms:
+                    encoder_delay_ms = vad_first_ms - int(words[0]["startMs"])
+                    if 12 < abs(encoder_delay_ms) <= 180:
+                        for w in words:
+                            w["startMs"] = max(0, int(w["startMs"]) + encoder_delay_ms)
+                            w["endMs"] = max(w["startMs"] + 25, int(w["endMs"]) + encoder_delay_ms)
+                sync_audit = {
+                    "sampleExact": True,
+                    "trimmedMs": trimmed_ms,
+                    "keptIntervalsCount": len(kept_intervals),
+                    "encoderDelayMs": encoder_delay_ms,
+                    "vadFirstSpeechMs": vad_first_ms,
+                    "vadLastSpeechMs": vad_last_ms,
+                    "mp3TotalMs": mp3_total_ms,
+                    "startDriftMs": abs(int(words[0]["startMs"]) - vad_first_ms) if words else 0,
+                    "endDriftMs": abs(int(words[-1]["endMs"]) - vad_last_ms) if words else 0,
+                }
+            finally:
+                shutil.rmtree(tmp_simple, ignore_errors=True)
+        else:
+            normalized = normalize_audio_loudness(audio_path) if normalize else False
         total_words = len(words)
         consumed_words = 0
         for tok in tokens:
@@ -738,6 +800,7 @@ def synthesize_with_directives(
             "emphasisCount": emphasis_count,
             "lockedVoiceAttempts": locked_voice_attempts,
             "honestEdgeTtsNote": HONEST_EDGE_TTS_LIMITATION,
+            **({"syncAudit": sync_audit} if sync_audit is not None else {}),
         }
         return merge_split_decimal_words(words), cues, 0, default_music_mood, normalized, perf
 
@@ -799,7 +862,10 @@ def synthesize_with_directives(
                     "atMs": offset_ms,
                 })
                 if seg_idx > 0:
-                    append_silence(int(prof["pre_ms"]))
+                    pre_ms = int(prof["pre_ms"])
+                    if max_silence_ms > 0 and offset_ms < 5000:
+                        pre_ms = min(pre_ms, 65)
+                    append_silence(pre_ms)
             elif kind == "emphasis":
                 emphasis_count += 1
                 append_silence(85)

@@ -1037,6 +1037,9 @@ export type Card25DWorldKind =
   | "lab_office_1974"
   | "boardroom_1977"
   | "church_choir_hall"
+  | "lighthouse_lantern_room"
+  | "optical_workshop_1822"
+  | "harbor_chartroom"
   | "vintage_store_interior"
   | "vintage_store_facade";
 
@@ -1062,7 +1065,8 @@ export type Card25DHeroPropContract = {
     | "rejection_stamp"
     | "bulb"
     | "coin"
-    | "shopping_cart";
+    | "shopping_cart"
+    | "fresnel_lens";
   x: number;
   y?: number;
   z: number;

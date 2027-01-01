@@ -82,13 +82,16 @@ function buildPropSvgPreview(spec) {
 
 function inferIllustratedTheme(topic, scriptText, genre) {
   const txt = norm(`${topic} ${scriptText}`);
+  if (/faro|fresnel|barco|mar|costa|oceano|niebla|tormenta|navegacion/.test(txt)) {
+    return "coastal_lighthouse";
+  }
   if (/relojero|reloj|engranaje|bronce|cumbre|promesa/.test(txt) || genre === "emocional") {
     return "watchmaker_emotional";
   }
   if (/ciudad perdida|templo|sello|turquesa|criatura alada|santuario|explorador|biblioteca flotante/.test(txt) || /fantasia|fantasy/.test(genre)) {
     return "lost_city_fantasy";
   }
-  if (/faro|tormenta|costa|abandonad/.test(txt) || /misterio|suspenso/.test(genre)) {
+  if (/abandonad/.test(txt) || /misterio|suspenso/.test(genre)) {
     return "coastal_mystery";
   }
   return "dramatic_story";
@@ -103,13 +106,15 @@ function saveIllustratedEntry({ entry, blueprint, svgMarkup, libraryRoot }) {
   return saved;
 }
 
-function resolveIllustratedSlot({ type, id, name, tags, era, style, topic, blueprint, svgMarkup, projectSlug, libraryRoot, explicitReuseId, requiredSpecies = null, requiredKind = null }) {
+function resolveIllustratedSlot({ type, id, name, tags, era, style, topic, blueprint, svgMarkup, projectSlug, libraryRoot, explicitReuseId, requiredSpecies = null, requiredKind = null, requiredTheme = null, requiredArchetype = null }) {
   const hits = searchAssetLibrary({ type, tags, era, style, topic }, libraryRoot).filter((h) => {
     if (explicitReuseId) return true;
-    if (requiredSpecies || requiredKind) {
+    if (requiredSpecies || requiredKind || requiredTheme || requiredArchetype) {
       const bp = loadAssetBlueprint(h.entry);
       if (requiredSpecies && (bp?.species || "human") !== requiredSpecies) return false;
       if (requiredKind && (bp?.kind || "") !== requiredKind) return false;
+      if (requiredTheme && (bp?.theme || "") !== requiredTheme) return false;
+      if (requiredArchetype && (bp?.archetype || "") !== requiredArchetype) return false;
     }
     return true;
   });
@@ -165,11 +170,29 @@ export function forgeIllustratedPackForProject({
   libraryRoot = DEFAULT_ASSET_LIBRARY_ROOT,
 } = {}) {
   const theme = inferIllustratedTheme(topic, scriptText, genre);
+  const isCoastal = theme === "coastal_lighthouse";
   const isWatchmaker = theme === "watchmaker_emotional";
   const isFantasy = theme === "lost_city_fantasy";
   const isNightContinuation = /noche|vela|continuaci|regres|tormenta/i.test(`${slug} ${topic} ${scriptText}`);
 
-  const worldBlueprint = isWatchmaker
+  const worldBlueprint = isCoastal
+    ? {
+        id: "world_25d_faro_costero",
+        type: "world",
+        lane: "illustrated_25d",
+        theme: "coastal_lighthouse_cliff",
+        altTheme: "stormy_sea_horizon",
+        macroTheme: "fresnel_lens_macro",
+        name: "Faro costero nocturno y horizonte marítimo",
+        tags: ["faro", "fresnel", "costa", "mar", "niebla", "barco", "tormenta"],
+        era: "maritime_1822",
+        style: "illustrated_25d",
+        hasSeat: false,
+        lightingMood: "storm_night",
+        palette: { bg60: "#0B1E38", mid30: "#1E3A5F", accent10: "#FBBF24", skyTop: "#050E1E", skyHorizon: "#1D4E89", fog: "#13315C" },
+        colliders: [{ id: "cliff_edge", minX: 0.9, maxX: 2.2, minY: 0, maxY: 3.0, minZ: -1.8, maxZ: -0.4 }],
+      }
+    : isWatchmaker
     ? {
         id: "world_25d_taller_relojero_cumbre",
         type: "world",
@@ -219,7 +242,24 @@ export function forgeIllustratedPackForProject({
           colliders: [],
         };
 
-  const charBlueprint = isWatchmaker
+  const charBlueprint = isCoastal
+    ? {
+        id: "char_25d_ingeniero_faro",
+        type: "character",
+        lane: "illustrated_25d",
+        species: "human",
+        archetype: "coastal_engineer",
+        name: "Ingeniero óptico Fresnel",
+        tags: ["faro", "fresnel", "ingeniero", "mar", "lentes", "optica"],
+        era: "maritime_1822",
+        style: "illustrated_25d",
+        skinTone: "#E6BC98",
+        hairColor: "#2C1D14",
+        accessories: ["glasses", "maritime_coat"],
+        palette: { bg60: "#0B1E38", mid30: "#1E3A5F", accent10: "#FBBF24" },
+        colliders: [{ id: "char_box", minX: -0.4, maxX: 0.4, minY: 0, maxY: 1.8, minZ: -0.4, maxZ: 0.4 }],
+      }
+    : isWatchmaker
     ? {
         id: "char_25d_maestro_relojero",
         type: "character",
@@ -270,7 +310,20 @@ export function forgeIllustratedPackForProject({
           colliders: [{ id: "char_box", minX: -0.4, maxX: 0.4, minY: 0, maxY: 1.8, minZ: -0.4, maxZ: 0.4 }],
         };
 
-  const propBlueprint = isWatchmaker
+  const propBlueprint = isCoastal
+    ? {
+        id: "prop_25d_lente_fresnel",
+        type: "prop_subject",
+        lane: "illustrated_25d",
+        kind: "fresnel_lens_optics",
+        name: "Lente escalonada de Fresnel",
+        tags: ["fresnel", "lente", "faro", "anillos", "haz", "optica"],
+        era: "maritime_1822",
+        style: "illustrated_25d",
+        palette: worldBlueprint.palette,
+        colliders: [{ id: "lens_box", minX: -0.6, maxX: 0.6, minY: 0, maxY: 1.4, minZ: -0.4, maxZ: 0.4 }],
+      }
+    : isWatchmaker
     ? {
         id: isNightContinuation ? "prop_25d_lampara_vela_calida" : "prop_25d_reloj_bronce_engranajes",
         type: "prop_subject",
@@ -339,6 +392,7 @@ export function forgeIllustratedPackForProject({
     projectSlug: slug,
     libraryRoot,
     explicitReuseId: reuseAssets.world || null,
+    requiredTheme: worldBlueprint.theme || null,
   });
 
   const charRes = resolveIllustratedSlot({
@@ -355,6 +409,7 @@ export function forgeIllustratedPackForProject({
     libraryRoot,
     explicitReuseId: reuseAssets.character || null,
     requiredSpecies: charBlueprint.species || "human",
+    requiredArchetype: charBlueprint.archetype || null,
   });
 
   const propRes = resolveIllustratedSlot({
@@ -394,6 +449,7 @@ export function forgeIllustratedPackForProject({
       projectSlug: slug,
       libraryRoot,
       requiredSpecies: companionBlueprint.species || "creature",
+      requiredArchetype: companionBlueprint.archetype || null,
     });
     items.push({ role: "companion", assetId: compRes.entry.id, type: "character", action: compRes.action, reused: compRes.reused, usageCount: compRes.entry.usageCount, score: compRes.score, blueprintPath: compRes.entry.blueprintPath, thumbnailPath: compRes.entry.thumbnailPath, svgPath: compRes.entry.svgPath });
     companionOut = compRes.blueprint;

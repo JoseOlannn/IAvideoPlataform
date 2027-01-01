@@ -230,29 +230,11 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
 
   if (scene.render_lane === "progressive_3d" && scene.progressive_spec) {
     const pSpec = scene.progressive_spec as ProgressiveTransformationSpec;
-    // En la escena final (splitCompareBaseline), alterna 00 Baseline (frames 0..26) → barrido → 06 Final
-    // usando un solo contexto WebGL (estable en CPU/ANGLE, cero píxeles simulados).
+    // En la escena final (splitCompareBaseline), mostrar directamente 06/06 ACES con barrido luminoso
+    // limpio (sin flash gris `ANTES · BASELINE` que contradice la narración "ACES convierte el bloque en cine").
     const isCompareFinale = Boolean(pSpec.splitCompareBaseline);
-    const showBaselinePhase = isCompareFinale && localFrame < 26;
-    const activeSpec: ProgressiveTransformationSpec = showBaselinePhase
-      ? {
-          ...pSpec,
-          stageIndex: 0,
-          stageId: "stage_00_baseline",
-          label: "Baseline 3D",
-          shortDelta: "Geometría base plana",
-          progressPct: 0,
-          isFinalShowcase: false,
-          params: {
-            motion: { enabled: false, waves: false, boatBuoyancy: false, radarAndBeaconSpin: false, particles: false },
-            pbr: { enabled: false },
-            reflections: { enabled: false },
-            lighting: { enabled: false },
-            volumetrics: { enabled: false },
-            colorGrading: { enabled: false },
-          },
-        }
-      : isCompareFinale && localFrame >= 26 && localFrame < 40
+    const activeSpec: ProgressiveTransformationSpec =
+      isCompareFinale && localFrame < 18
         ? { ...pSpec, transitionFromStage: 0 }
         : pSpec;
 
@@ -265,13 +247,13 @@ const SceneLayer: React.FC<SceneLayerProps> = ({
         />
         <ProgressiveHudOverlay
           spec={activeSpec}
-          sceneFrame={isCompareFinale && localFrame >= 26 ? localFrame - 26 : localFrame}
+          sceneFrame={localFrame}
         />
         <TopBanner
-          text={showBaselinePhase ? "ANTES · BASELINE" : scene.banner_text}
+          text={scene.banner_text}
           sceneFrame={localFrame}
           sceneDurationFrames={sceneDurationFrames}
-          bannerStyle={showBaselinePhase ? "ribbon_blue" : scene.banner_style}
+          bannerStyle={scene.banner_style}
           continuesFromPrev={bannerContinuesFromPrev}
           continuesToNext={bannerContinuesToNext}
           isHardCut={true}

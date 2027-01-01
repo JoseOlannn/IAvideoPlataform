@@ -80,16 +80,24 @@ export const KineticStageOverlay: React.FC<KineticStageOverlayProps> = ({
     extrapolateRight: "clamp",
   });
 
-  // 9.0 — Cero valores falsos intermedios en decimales o cifras < 10 (ej. nunca mostrar 0.2 para 0.3)
+  // 9.0 / P1 — Cero valores falsos intermedios en decimales, cifras < 10 ni comas de miles en años calendario (1822, 2026)
   const animatedCounterValue = autoCounter
-    ? autoCounter.value.replace(/^([\d.,]+)/, (rawNum) => {
-        const clean = rawNum.replace(/,/g, "");
-        const target = Number.parseFloat(clean);
-        if (!Number.isFinite(target)) return rawNum;
-        if (clean.includes(".") || target < 10) return rawNum;
-        const current = target * (0.78 + 0.22 * countProg);
-        return Math.round(current).toLocaleString("en-US");
-      })
+    ? /^AÑO\s+\d{4}$/i.test(autoCounter.value.trim())
+      ? autoCounter.value
+      : autoCounter.value.replace(/^([\d.,]+)/, (rawNum, _g, _off, fullStr) => {
+          const clean = rawNum.replace(/,/g, "");
+          const target = Number.parseFloat(clean);
+          if (!Number.isFinite(target)) return rawNum;
+          const hasQuantityUnit = /\b(km|metros|ton|mil|millones|personas|latidos|obreros|dias|días|horas|segundos|kg|m)\b/i.test(
+            String(fullStr)
+          );
+          if (!hasQuantityUnit && /^\d{4}$/.test(clean) && target >= 1000 && target <= 2100) {
+            return clean;
+          }
+          if (clean.includes(".") || target < 10) return rawNum;
+          const current = target * (0.78 + 0.22 * countProg);
+          return Math.round(current).toLocaleString("en-US");
+        })
     : null;
 
   const burstOp = showImpactBurst

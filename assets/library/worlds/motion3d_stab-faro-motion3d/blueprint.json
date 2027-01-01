@@ -1,0 +1,15 @@
+{
+  "kind": "motion_3d_studio_world",
+  "id": "motion3d_stab-faro-motion3d",
+  "name": "El faro Fresnel: una lámpara a 40 kilómetros",
+  "styleId": "07-maqueta-nocturna",
+  "palette": {
+    "bg60": "#0b1426",
+    "mid30": "#2c3448",
+    "accent10": "#ffb347"
+  },
+  "escenaFile": "escena.js",
+  "fichaFile": "ficha.json",
+  "durationSec": 20.4,
+  "colliders": []
+}

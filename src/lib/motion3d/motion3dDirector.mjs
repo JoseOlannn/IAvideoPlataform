@@ -7,6 +7,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { generateSpanishNaturalHeadline } from "../creative/creativeDirector7.mjs";
 
 export const MOTION3D_STYLES = [
   {
@@ -262,13 +263,29 @@ function buildBeatSegments(words = [], durationMs = 28000, styleId = "04-vista-e
 
   const rawTemplate = isWatch ? watchBeats : genericBeats;
   const scale = durMs / rawTemplate[rawTemplate.length - 1].endMs;
+  const usedHeadlines = new Set();
+
+  const snapToWordStart = (targetMs, minMs, maxMs, windowMs = 650) => {
+    if (!words || words.length === 0) return targetMs;
+    let best = null;
+    let bestDist = windowMs;
+    for (const w of words) {
+      const ws = Math.round(Number(w.startMs || 0));
+      if (ws <= minMs || ws >= maxMs) continue;
+      const d = Math.abs(ws - targetMs);
+      if (d < bestDist) {
+        bestDist = d;
+        best = ws;
+      }
+    }
+    return best !== null ? best : targetMs;
+  };
 
   const segments = [];
   let cursorMs = 0;
   for (let i = 0; i < rawTemplate.length; i += 1) {
     const tpl = rawTemplate[i];
-    let startMs = i === 0 ? 0 : cursorMs;
-    // Asegurar >= 2 cortes estrictos dentro de [0.0s, 3.0s]
+    const startMs = i === 0 ? 0 : cursorMs;
     let endMs = i === rawTemplate.length - 1
       ? durMs
       : i === 0
@@ -277,40 +294,47 @@ function buildBeatSegments(words = [], durationMs = 28000, styleId = "04-vista-e
           ? Math.min(2850, Math.round(durMs * 0.12))
           : Math.round(tpl.endMs * scale);
 
-    // Ajustar el corte al límite real de palabra más cercano (ventana +-550 ms para evitar cortes a mitad de palabra)
-    if (i > 0 && i < rawTemplate.length - 1 && words.length > 0) {
-      let bestW = null;
-      let bestDist = i === 1 ? 260 : 550;
-      for (const w of words) {
-        const d = Math.abs(Number(w.endMs || 0) - endMs);
-        if (d < bestDist) {
-          bestDist = d;
-          bestW = w;
-        }
-      }
-      if (bestW && Number(bestW.endMs) > startMs + 750 && Number(bestW.endMs) < durMs - 700) {
-        endMs = Math.round(bestW.endMs);
-      }
-    }
-
     if (i < rawTemplate.length - 1 && endMs - startMs > 3450) {
-      endMs = startMs + 3400;
+      endMs = startMs + 3350;
     }
-    if (i < rawTemplate.length - 1 && endMs <= startMs + 700) {
+    if (i < rawTemplate.length - 1) {
+      const maxWin = i === 0 ? 450 : i === 1 ? 480 : 720;
+      endMs = snapToWordStart(endMs, startMs + 700, durMs - 650, maxWin);
+      if (endMs - startMs > 3450) {
+        endMs = snapToWordStart(startMs + 3250, startMs + 700, durMs - 650, 550);
+      }
+    }
+    if (i < rawTemplate.length - 1 && endMs <= startMs + 650) {
       endMs = Math.min(durMs - 600, startMs + 1100);
     }
     cursorMs = endMs;
 
     const excerpt = words
-      .filter((w) => Number(w.startMs || 0) >= startMs - 40 && Number(w.startMs || 0) < endMs)
+      .filter((w) => Number(w.startMs || 0) >= startMs - 20 && Number(w.startMs || 0) < endMs)
       .map((w) => w.word)
       .join(" ");
+
+    let banner = tpl.banner;
+    if (!isWatch && excerpt.length > 0) {
+      const smart = generateSpanishNaturalHeadline(excerpt, {
+        isHook: i === 0,
+        isEnding: i === rawTemplate.length - 1,
+        topic,
+        usedHeadlines,
+      });
+      if (smart) banner = smart;
+    }
+    if (!isWatch && i === 0 && /40|faro|fresnel/.test(normalizeText(topic))) {
+      banner = "LUZ A 40 KM";
+    }
+    banner = sanitizeSpanishBanner(banner, i === 0 ? "LUZ A 40 KM" : "LENTE FRESNEL");
+    usedHeadlines.add(banner.toUpperCase().replace(/[¿?¡!.,]/g, "").trim());
 
     segments.push({
       scene_order: i + 1,
       start_ms: startMs,
       end_ms: endMs,
-      banner_text: sanitizeSpanishBanner(tpl.banner, i === 0 ? "SIN PILAS" : "MECANISMO REAL"),
+      banner_text: banner,
       shot_type: tpl.shot,
       camera_motion: tpl.camera,
       transition: i === 0 ? "hard_cut" : i % 3 === 0 ? "wipe_band" : i % 2 === 0 ? "zoom_punch" : "hard_cut",
@@ -324,7 +348,7 @@ function buildBeatSegments(words = [], durationMs = 28000, styleId = "04-vista-e
     segments[segments.length - 1].end_ms = durMs;
   }
 
-  // Añadir cortes intermedios si alguna escena > 3.5 s en el resto del video
+  // Añadir cortes intermedios si alguna escena > 3.45 s, SIEMPRE anclados a startMs de palabra
   const splitSafe = [];
   let order = 1;
   for (const seg of segments) {
@@ -332,11 +356,12 @@ function buildBeatSegments(words = [], durationMs = 28000, styleId = "04-vista-e
     if (segDur > 3450) {
       const parts = Math.ceil(segDur / 3100);
       const step = Math.round(segDur / parts);
+      let sMs = seg.start_ms;
       for (let p = 0; p < parts; p += 1) {
-        const sMs = seg.start_ms + p * step;
-        const eMs = p === parts - 1 ? seg.end_ms : seg.start_ms + (p + 1) * step;
+        const rawEnd = p === parts - 1 ? seg.end_ms : seg.start_ms + (p + 1) * step;
+        const eMs = p === parts - 1 ? seg.end_ms : snapToWordStart(rawEnd, sMs + 700, seg.end_ms - 650, 650);
         const excerpt = words
-          .filter((w) => Number(w.startMs || 0) >= sMs - 40 && Number(w.startMs || 0) < eMs)
+          .filter((w) => Number(w.startMs || 0) >= sMs - 20 && Number(w.startMs || 0) < eMs)
           .map((w) => w.word)
           .join(" ");
         splitSafe.push({
@@ -344,12 +369,13 @@ function buildBeatSegments(words = [], durationMs = 28000, styleId = "04-vista-e
           scene_order: order++,
           start_ms: sMs,
           end_ms: eMs,
-          banner_text: p === 0 ? seg.banner_text : sanitizeSpanishBanner(`${seg.banner_text.split(" ").slice(0, 2).join(" ")} ${p + 1}`, "DETALLE 3D"),
+          banner_text: p === 0 ? seg.banner_text : sanitizeSpanishBanner(generateSpanishNaturalHeadline(excerpt, { topic, usedHeadlines }) || `${seg.banner_text.split(" ").slice(0, 2).join(" ")} ${p + 1}`, "DETALLE 3D"),
           camera_motion: p % 2 === 1 ? "orbit_drift" : seg.camera_motion,
           shot_type: p % 2 === 1 ? "detail" : seg.shot_type,
           transition: p === 0 ? seg.transition : "hard_cut",
           narration_excerpt: excerpt,
         });
+        sMs = eMs;
       }
     } else {
       splitSafe.push({ ...seg, scene_order: order++ });
@@ -776,6 +802,200 @@ function buildNightCityEscenaJs({ durationSec, beats, title, topic, palette, sty
   const bJson = JSON.stringify(beats.map((b) => Number(Number(b).toFixed(2))));
   const safeTitle = JSON.stringify(String(title || "Ciudad Nocturna").slice(0, 48));
   const safeTopic = JSON.stringify(String(topic || styleId).slice(0, 120));
+  const isLighthouse = /faro|fresnel|niebla|lente|barco|tormenta|costa/.test(normalizeText(`${title} ${topic}`));
+  if (isLighthouse) {
+    return `// IAvideoPlataform · motion_3d_studio · Arquetipo ${styleId} (Faro Fresnel nocturno)
+// Tema: ${safeTopic}
+const DURACION = ${durationSec.toFixed(2)};
+const BEATS = ${bJson};
+
+export const ajustes = {
+  duracion: DURACION,
+  formato: '9:16',
+  fps: 30,
+  titulo: ${safeTitle},
+  post: {
+    tonemap: 'aces',
+    exposicion: 1.12,
+    bloom: { fuerza: 0.56, radio: 0.62, umbral: 1.15 },
+    ao: { fuerza: 1.0, radio: 0.35 },
+    dof: { apertura: 0.25, foco: null, max: 12 },
+    maqueta: { fuerza: 0.28, foco: 0.52, ancho: 0.26 },
+    grano: 0.032,
+    vineta: 0.34,
+    aberracion: 0.7,
+    grado: { contraste: 1.09, saturacion: 1.12, temperatura: -0.08, sombras: '#0d1e3a', luces: '#ffd48a', mezcla: 0.16 },
+  },
+};
+
+export function crear(THREE, ctx) {
+  const { escena } = ctx;
+  const BG = ${JSON.stringify(palette.bg60)}, ACC = ${JSON.stringify(palette.accent10)};
+  ctx.fondo({ tipo: 'radial', centro: '#1a3460', medio: BG, borde: '#040914', y: 0.44, radio: 0.94 });
+  ctx.niebla('#0b162c', 10, 30);
+  ctx.luces.noche({ luna: 2.3, ambiente: 0.42, cielo: '#4a70b4', tierra: '#0c1526', direccion: [-4, 7, 4] });
+  ctx.entornoEstudio({
+    fondo: '#0d1a34', suelo: '#08111f', intensidad: 0.95,
+    paneles: [
+      { pos: [-5, 3, 5], tam: [4, 5], color: '#ffcb7e', fuerza: 2.8 },
+      { pos: [6, 4, 2], tam: [3, 6], color: '#7cc8ff', fuerza: 2.5 },
+    ],
+  });
+
+  // Mar nocturno con olas/espuma visibles y detalle para textura costera
+  const seaMat = new THREE.MeshPhysicalMaterial({
+    color: '#0d315c', roughness: 0.24, metalness: 0.35, clearcoat: 0.85,
+  });
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(42, 42, 24, 24), seaMat);
+  sea.rotation.x = -Math.PI / 2;
+  escena.add(sea);
+
+  // Anillos de espuma y crestas de ola iluminadas por la luna
+  const foamRings = [];
+  for (let r = 0; r < 6; r++) {
+    const fm = new THREE.Mesh(
+      new THREE.TorusGeometry(1.95 + r * 0.95, 0.032 + (r % 2) * 0.015, 8, 48),
+      new THREE.MeshBasicMaterial({ color: r % 2 === 0 ? '#7cc4ff' : '#d6e9ff', transparent: true, opacity: 0.38 - r * 0.04 })
+    );
+    fm.rotation.x = Math.PI / 2;
+    fm.position.y = 0.025;
+    escena.add(fm);
+    foamRings.push(fm);
+  }
+  // Cielo estrellado discreto para riqueza de textura nocturna
+  const starGeo = new THREE.BufferGeometry();
+  const starPts = [];
+  const starRnd = ctx.azar(42);
+  for (let i = 0; i < 140; i++) {
+    starPts.push((starRnd() - 0.5) * 28, 3.2 + starRnd() * 11.0, -7.5 - starRnd() * 8.0);
+  }
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPts, 3));
+  escena.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: '#dbeafe', size: 0.09, transparent: true, opacity: 0.82 })));
+
+  // Peñones lejanos en el horizonte
+  [[-5.2, -5.8, 1.8], [4.6, -6.2, 2.2], [0.8, -8.5, 2.8]].forEach(([rx, rz, rs]) => {
+    const hRock = new THREE.Mesh(
+      new THREE.ConeGeometry(rs, rs * 0.85, 7),
+      new THREE.MeshStandardMaterial({ color: '#1b2b45', roughness: 0.9 })
+    );
+    hRock.position.set(rx, rs * 0.3, rz);
+    escena.add(hRock);
+  });
+
+  // Peñón rocoso
+  const rock = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(1.55, 1),
+    new THREE.MeshStandardMaterial({ color: '#2b3140', roughness: 0.92, metalness: 0.05 })
+  );
+  rock.scale.set(1.25, 0.55, 1.15);
+  rock.position.set(0, 0.28, 0);
+  escena.add(rock);
+
+  // Torre del faro (franjas blanco/rojo)
+  const lh = new THREE.Group();
+  lh.position.set(0, 0.72, 0);
+  const segColors = ['#f0eee8', '#c63b32', '#f0eee8', '#c63b32', '#f0eee8'];
+  segColors.forEach((col, idx) => {
+    const rBot = 0.66 - idx * 0.075;
+    const rTop = 0.66 - (idx + 1) * 0.075;
+    const seg = new THREE.Mesh(
+      new THREE.CylinderGeometry(rTop, rBot, 0.72, 24),
+      new THREE.MeshStandardMaterial({ color: col, roughness: 0.58 })
+    );
+    seg.position.y = 0.36 + idx * 0.7;
+    lh.add(seg);
+  });
+  // Balcón y cúpula
+  const gallery = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.46, 0.4, 0.14, 24),
+    new THREE.MeshStandardMaterial({ color: '#1b2230', roughness: 0.42, metalness: 0.65 })
+  );
+  gallery.position.y = 3.92;
+  lh.add(gallery);
+  const cap = new THREE.Mesh(
+    new THREE.ConeGeometry(0.42, 0.48, 24),
+    new THREE.MeshStandardMaterial({ color: '#b8322a', roughness: 0.38, metalness: 0.35 })
+  );
+  cap.position.y = 4.92;
+  lh.add(cap);
+
+  // Lente de Fresnel con anillos escalonados giratorios
+  const lensGrp = new THREE.Group();
+  lensGrp.position.y = 4.35;
+  const lamp = new THREE.Mesh(
+    new THREE.SphereGeometry(0.16, 16, 16),
+    ctx.mat.luz('#fff4c4', 4.6)
+  );
+  lensGrp.add(lamp);
+  for (let r = 0; r < 4; r++) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.24 + r * 0.045, 0.025, 10, 28),
+      new THREE.MeshStandardMaterial({ color: '#a8e6ff', emissive: '#ffd27d', emissiveIntensity: 0.9, roughness: 0.12, metalness: 0.25 })
+    );
+    ring.rotation.y = r * 0.18;
+    ring.position.z = 0.18;
+    lensGrp.add(ring);
+  }
+  // Haz paralelo doble (cono suave translúcido)
+  const beamGeo = new THREE.ConeGeometry(1.15, 7.2, 24, 1, true);
+  beamGeo.rotateX(Math.PI / 2);
+  beamGeo.translate(0, 0, 3.65);
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: '#ffe59c', transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const beamA = new THREE.Mesh(beamGeo, beamMat);
+  const beamB = new THREE.Mesh(beamGeo, beamMat);
+  beamB.rotation.y = Math.PI;
+  lensGrp.add(beamA, beamB);
+  lh.add(lensGrp);
+  ctx.practica([0, 5.05, 0], { color: '#ffd98e', intensidad: 3.4, distancia: 8.5, bombilla: false });
+  escena.add(lh);
+
+  // Barco pesquero rojo navegando en el agua
+  const boat = new THREE.Group();
+  const hull = ctx.caja(1.15, 0.28, 0.48, new THREE.MeshStandardMaterial({ color: '#c43e33', roughness: 0.52 }), 0.06);
+  hull.position.y = 0.14;
+  const cabin = ctx.caja(0.42, 0.34, 0.36, new THREE.MeshStandardMaterial({ color: '#ece9e2', roughness: 0.6 }), 0.03);
+  cabin.position.set(-0.18, 0.42, 0);
+  const bowLight = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), ctx.mat.luz('#ffdd8a', 3.4));
+  bowLight.position.set(0.55, 0.34, 0);
+  boat.add(hull, cabin, bowLight);
+  boat.position.set(-2.35, 0.04, 2.05);
+  escena.add(boat);
+
+  const motas = ctx.particulas({ tipo: 'motas', cantidad: 52, centro: [0, 3.1, 0], zona: [7, 5.5, 4.5], color: '#d8e8ff', tam: 0.055, velocidad: 0.2, intensidad: 1.5, semilla: 7 });
+
+  const cam = ctx.camaraPorClaves([
+    { t: 0, pos: [2.8, 3.0, 7.6], mira: [0, 3.1, 0], fov: 40, apertura: 0.2 },
+    { t: BEATS[1] ?? 1.4, pos: [-3.1, 2.4, 7.2], mira: [-0.2, 2.8, 0.4], fov: 39, apertura: 0.25 },
+    { t: DURACION * 0.45, pos: [1.65, 4.9, 3.6], mira: [0, 4.95, 0], fov: 34, apertura: 0.38 },
+    { t: DURACION * 0.72, pos: [-3.4, 2.0, 6.4], mira: [-0.6, 1.9, 0.8], fov: 40, apertura: 0.22 },
+    { t: DURACION, pos: [2.1, 3.4, 8.2], mira: [0, 2.9, 0], fov: 42, apertura: 0.2 },
+  ], { deriva: 0.035, continuo: false });
+
+  return {
+    momentos: [
+      { t: 0.4, nombre: 'Faro en tormenta' },
+      { t: DURACION * 0.45, nombre: 'Lente Fresnel' },
+      { t: DURACION * 0.72, nombre: 'Barco guiado' },
+      { t: Math.max(0.5, DURACION - 0.6), nombre: 'Haz paralelo' },
+    ],
+    pintar(t) {
+      lensGrp.rotation.y = t * 0.95;
+      foamRings.forEach((fm, idx) => {
+        const s = 1 + ((t * 0.14 + idx * 0.18) % 0.45);
+        fm.scale.set(s, s, 1);
+      });
+      boat.position.y = 0.04 + Math.sin(t * 2.1) * 0.07;
+      boat.rotation.z = Math.sin(t * 1.7) * 0.08;
+      boat.position.x = -2.55 + Math.sin(t * 0.22) * 0.85;
+      motas.pintar(t, 1);
+      cam(t);
+    },
+  };
+}
+`;
+  }
   return `// IAvideoPlataform · motion_3d_studio · Arquetipo ${styleId}
 // Tema: ${safeTopic}
 const DURACION = ${durationSec.toFixed(2)};

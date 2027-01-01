@@ -98,10 +98,16 @@ function clampAndResolvePoint(wx, wz, cfg, margin) {
  * activa automáticamente `crowd_count >= 6` desde esa misma escena (incluyendo Escena 1).
  */
 export function applyUniversalCrowdScaleRule(scenes) {
-  const crowdRegex = /\b(\d{2,3}(?:,\d{3})+|[5-9]\d|\d{3,}|miles|millones|cientos|multitud|ejército|ejercito|obreros|trabajadores|legiones|ciudad|romanos|equipo)\b/i;
+  const crowdNounRegex = /\b(?:miles|millones|cientos|multitud|ejército|ejercito|obreros|trabajadores|legiones|romanos|soldados|espectadores|habitantes|ciudadanos|marineros|tripulantes)\b/i;
+  const quantifiedCrowdRegex = /\b(?:\d{1,3}(?:,\d{3})+|[5-9]\d|\d{3,})\s+(?:personas|gente|obreros|trabajadores|soldados|guerreros|romanos|legiones|espectadores|habitantes|vecinos|ciudadanos|marineros|tripulantes|hombres|mujeres)\b/i;
   return (scenes || []).map((sc) => {
-    const sample = `${sc?.narration_excerpt || ""} ${sc?.banner_text || ""}`;
-    if (crowdRegex.test(sample)) {
+    const raw = `${sc?.narration_excerpt || ""} ${sc?.banner_text || ""}`;
+    // Descartar años calendario (ej. "En 1822", "AÑO 1822") y magnitudes físicas no humanas (ej. "400 km", "180 grados")
+    const cleaned = raw
+      .replace(/\b(?:en|año|desde|hasta|hacia|del|siglo)\s+(?:1\d{3}|20\d{2})\b/gi, " ")
+      .replace(/\bAÑO\s+\d{4}\b/gi, " ")
+      .replace(/\b\d+(?:[.,]\d+)?\s*(?:km|kil[oó]metros|metros|cm|mm|grados|°|segundos?|seg|horas?|d[ií]as?|meses|a[nñ]os?|veces|%|voltios|watts?|toneladas?)\b/gi, " ");
+    if (crowdNounRegex.test(cleaned) || quantifiedCrowdRegex.test(cleaned)) {
       return {
         ...sc,
         crowd_count: Math.max(Number(sc?.crowd_count || 0), 8),

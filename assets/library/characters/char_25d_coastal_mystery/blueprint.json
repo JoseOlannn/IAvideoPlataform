@@ -1,0 +1,38 @@
+{
+  "id": "char_25d_coastal_mystery",
+  "type": "character",
+  "lane": "illustrated_25d",
+  "species": "human",
+  "archetype": "universal_illustrated_character",
+  "name": "Protagonista ilustrado",
+  "tags": [
+    "coastal_mystery",
+    "misterio"
+  ],
+  "era": "contemporary",
+  "style": "illustrated_25d",
+  "skinTone": "#DEB089",
+  "hairColor": "#1F2937",
+  "accessories": [
+    "coat"
+  ],
+  "palette": {
+    "bg60": "#0F172A",
+    "mid30": "#334155",
+    "accent10": "#38BDF8",
+    "skyTop": "#020617",
+    "skyHorizon": "#0EA5E9",
+    "fog": "#1E293B"
+  },
+  "colliders": [
+    {
+      "id": "char_box",
+      "minX": -0.4,
+      "maxX": 0.4,
+      "minY": 0,
+      "maxY": 1.8,
+      "minZ": -0.4,
+      "maxZ": 0.4
+    }
+  ]
+}

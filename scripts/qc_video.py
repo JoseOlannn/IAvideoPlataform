@@ -34,6 +34,14 @@ def clamp_score(value: float) -> int:
     return max(0, min(100, int(round(value))))
 
 
+def canonical_project_family(slug: str) -> str:
+    """Agrupa revisiones del mismo proyecto (ej. foo-v2-bar / foo-v3-bar / foo-bar -> foo-bar)."""
+    s = str(slug or "").strip().lower()
+    s = re.sub(r"[-_](?:v|r)\d+(?=[-_]|$)", "", s)
+    s = re.sub(r"[-_]{2,}", "-", s).strip("-_")
+    return s
+
+
 def find_remotion_binary(base_name: str) -> str | None:
     remotion_dir = PROJECT_ROOT / "node_modules" / "@remotion"
     if remotion_dir.is_dir():
@@ -246,6 +254,8 @@ def analyze_visual_quality(
 
         # Comparación inter-video contra memoria local de dHashes
         inter_collision = False
+        collision_slugs: list[str] = []
+        same_family_matches: list[str] = []
         if slug:
             mem_path = PROJECT_ROOT / "public" / "proyectos" / "_visual_phash_memory.json"
             mem_data: dict[str, list[str]] = {}
@@ -254,6 +264,7 @@ def analyze_visual_quality(
                     mem_data = json.loads(mem_path.read_text(encoding="utf-8"))
                 except Exception:
                     mem_data = {}
+            my_family = canonical_project_family(slug)
             for other_slug, other_hashes in mem_data.items():
                 if other_slug == slug or not isinstance(other_hashes, list):
                     continue
@@ -263,8 +274,11 @@ def analyze_visual_quality(
                     if any(hamming_distance_hex(h, oh) <= 5 for oh in other_hashes)
                 )
                 if hits >= 4:
-                    inter_collision = True
-                    break
+                    if canonical_project_family(other_slug) == my_family:
+                        same_family_matches.append(other_slug)
+                    else:
+                        inter_collision = True
+                        collision_slugs.append(other_slug)
             mem_data[slug] = frame_hashes
             try:
                 mem_path.write_text(json.dumps(mem_data, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -334,6 +348,8 @@ def analyze_visual_quality(
             "subtitleVisibleRatio": round(sub_hits / max(1, len(frames)), 3),
             "pHashDuplicates": phash_duplicates,
             "interVideoHashCollision": inter_collision,
+            "interVideoCollisionSlugs": collision_slugs,
+            "sameFamilyRevisionMatches": same_family_matches,
             "sceneDhashes": frame_hashes,
             "subjectVsBgMotionRatio": round(avg_subject_bg, 2),
             "realAnimationScore": real_anim_score,
@@ -367,6 +383,19 @@ def evaluate_scenes_narrative_editing(
     shots = {str(s.get("shot_type", "")) for s in ordered if s.get("shot_type")}
     transitions = {str(s.get("transition", "")) for s in ordered if s.get("transition")}
     cameras = {str(s.get("camera_motion", "")) for s in ordered if s.get("camera_motion")}
+    is_progressive_locked = all(
+        s.get("render_lane") == "progressive_3d" and isinstance(s.get("progressive_spec"), dict)
+        for s in ordered
+    )
+    progressive_states = {
+        (
+            str(s.get("background_id", "")),
+            int(s["progressive_spec"].get("stageIndex", -1)),
+            bool(s["progressive_spec"].get("splitCompareBaseline", False)),
+        )
+        for s in ordered
+        if is_progressive_locked
+    }
 
     gaps = 0
     long_scenes = 0
@@ -385,12 +414,12 @@ def evaluate_scenes_narrative_editing(
     # Narrativa
     nar = 100
     nar -= gaps * 18
-    if len(bgs) < 3:
+    if is_progressive_locked and len(progressive_states) >= 6:
+        pass  # Carril de transformación progresiva con cámara bloqueada por diseño (>=6 etapas reales)
+    elif len(bgs) < 3:
         nar -= 22
         defects.append(f"Poca variedad de locaciones ({len(bgs)} fondos distintos).")
-    elif len(bgs) >= 5:
-        nar += 0
-    if len(shots) < 2:
+    if not (is_progressive_locked and len(progressive_states) >= 6) and len(shots) < 2:
         nar -= 15
         defects.append("Falta variedad de planos (medium / closeup / extreme_closeup).")
     if len(ordered) < 6 and (duration_sec or 0) >= 25:
@@ -403,19 +432,20 @@ def evaluate_scenes_narrative_editing(
     if long_scenes > 0:
         defects.append(f"{long_scenes} escena(s) superan {(max_long_ms / 1000):.1f} s sin corte (perfil {profile}).")
     static_ratio = static_cams / max(1, len(ordered))
-    if static_ratio > 0.25:
+    if not (is_progressive_locked and len(progressive_states) >= 6) and static_ratio > 0.25:
         edt -= 20
         defects.append(f"Demasiadas cámaras estáticas ({round(static_ratio * 100)}%).")
     if len(transitions) < 2:
         edt -= 12
         defects.append("Solo un tipo de transición en todo el video.")
-    if len(cameras) < 3:
+    if not (is_progressive_locked and len(progressive_states) >= 6) and len(cameras) < 3:
         edt -= 12
         defects.append("Poca variedad de movimientos de cámara.")
 
     return clamp_score(nar), clamp_score(edt), {
         "sceneCount": len(ordered),
         "uniqueBackgrounds": len(bgs),
+        "uniqueProgressiveStates": len(progressive_states) if is_progressive_locked else 0,
         "uniqueShots": len(shots),
         "uniqueTransitions": len(transitions),
         "uniqueCameras": len(cameras),
@@ -634,6 +664,8 @@ def main() -> int:
                             "subtitleVisibleRatio": vis["subtitleVisibleRatio"],
                             "pHashDuplicates": vis["pHashDuplicates"],
                             "interVideoHashCollision": vis["interVideoHashCollision"],
+                            "interVideoCollisionSlugs": vis.get("interVideoCollisionSlugs", []),
+                            "sameFamilyRevisionMatches": vis.get("sameFamilyRevisionMatches", []),
                             "subjectVsBgMotionRatio": vis["subjectVsBgMotionRatio"],
                             "realAnimationScore": vis["realAnimationScore"],
                             "zoomOnlySuspected": vis["zoomOnlySuspected"],
@@ -645,7 +677,7 @@ def main() -> int:
                     no_frozen = vis["frozenPairsCount"] <= 1
                     checks.append({"name": "no_frozen_segments", "passed": no_frozen, "detail": f"frozen_pairs={vis['frozenPairsCount']}/6, min_motion={vis['minMotionDiff']}"})
                     checks.append({"name": "real_animation_not_zoom_only", "passed": not vis["zoomOnlySuspected"], "detail": f"score={vis['realAnimationScore']}, ratio={vis['subjectVsBgMotionRatio']}"})
-                    checks.append({"name": "no_inter_video_phash_collision", "passed": not vis["interVideoHashCollision"], "detail": f"intra_dups={vis['pHashDuplicates']}"})
+                    checks.append({"name": "no_inter_video_phash_collision", "passed": not vis["interVideoHashCollision"], "detail": f"intra_dups={vis['pHashDuplicates']}, coll={vis.get('interVideoCollisionSlugs', [])}, same_family={vis.get('sameFamilyRevisionMatches', [])}"})
 
                     visual_score = 100
                     if not vis["noBlack"]:

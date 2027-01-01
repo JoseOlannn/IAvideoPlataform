@@ -1,0 +1,26 @@
+{
+  "id": "world_25d_coastal_mystery",
+  "type": "world",
+  "lane": "illustrated_25d",
+  "theme": "coastal_mystery",
+  "altTheme": "coastal_mystery",
+  "name": "Escenario ilustrado cinematográfico",
+  "tags": [
+    "coastal_mystery",
+    "misterio",
+    "ilustrado"
+  ],
+  "era": "contemporary",
+  "style": "illustrated_25d",
+  "hasSeat": false,
+  "lightingMood": "candlelight_night",
+  "palette": {
+    "bg60": "#0F172A",
+    "mid30": "#334155",
+    "accent10": "#38BDF8",
+    "skyTop": "#020617",
+    "skyHorizon": "#0EA5E9",
+    "fog": "#1E293B"
+  },
+  "colliders": []
+}

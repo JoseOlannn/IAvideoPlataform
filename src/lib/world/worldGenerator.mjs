@@ -418,8 +418,8 @@ function buildStructures(archetype, rng, pal) {
       out.push({ kind: "machine_bay", pos: [px, 1.6, -3.9], size: [1.4, 3.2, 0.9], color: pal.secondary, accent: pal.accent });
     }
   } else if (archetype === "ocean") {
-    out.push({ kind: "ocean_lighthouse_pier", pos: [3.2, 3.2, -6.0], size: [1.4, 6.4, 1.4], color: pal.primary, accent: pal.secondary });
-    out.push({ kind: "peak", pos: [-3.8, 2.8, -7.2], size: [4.2, 5.6, 4.0], color: "#334155", accent: "#0C4A6E" });
+    out.push({ kind: "ocean_lighthouse_pier", pos: [1.55, 3.0, -6.2], size: [1.35, 6.0, 1.35], color: pal.primary, accent: pal.secondary });
+    out.push({ kind: "peak", pos: [-2.2, 1.8, -7.2], size: [4.2, 3.6, 3.8], color: "#334155", accent: "#1E293B" });
   } else if (archetype === "ruins") {
     for (const px of [-3.2, 0, 3.2]) {
       out.push({ kind: "ruined_arch", pos: [px, 2.2, -4.6 - (px === 0 ? 0.8 : 0)], size: [2.2, 4.4, 0.75], color: pal.primary, accent: pal.secondary });

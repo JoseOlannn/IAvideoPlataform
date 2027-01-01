@@ -36,7 +36,11 @@ type IllustratedCinema25DProps = {
 };
 
 function isPropFocusMode(theme: string): boolean {
-  return theme === "watchmaker_gears_macro" || theme === "seal_activation_chamber";
+  return (
+    theme === "watchmaker_gears_macro" ||
+    theme === "seal_activation_chamber" ||
+    theme === "fresnel_lens_macro"
+  );
 }
 
 /** Genera un trazado SVG de engranaje dentado real */
@@ -170,10 +174,14 @@ export const IllustratedCinema25D: React.FC<IllustratedCinema25DProps> = ({
     spec.theme === "lost_city_temple" ||
     spec.theme === "mystical_sanctum" ||
     spec.theme === "seal_activation_chamber";
-  const skyTop = pal.skyTop || (isFantasy ? "#071E30" : isNight ? "#0B0E1E" : "#1F1638");
-  const skyMid = pal.bg60 || (isFantasy ? "#114B5F" : isNight ? "#1A1633" : "#4A2545");
-  const skyHorizon = pal.skyHorizon || (isFantasy ? "#F59E0B" : isNight ? "#7C2D12" : "#F97316");
-  const accent = pal.accent10 || (isFantasy ? "#2DD4BF" : "#F59E0B");
+  const isCoastal =
+    spec.theme === "coastal_lighthouse_cliff" ||
+    spec.theme === "stormy_sea_horizon" ||
+    spec.theme === "fresnel_lens_macro";
+  const skyTop = pal.skyTop || (isCoastal ? "#050E1E" : isFantasy ? "#071E30" : isNight ? "#0B0E1E" : "#1F1638");
+  const skyMid = pal.bg60 || (isCoastal ? "#0B1E38" : isFantasy ? "#114B5F" : isNight ? "#1A1633" : "#4A2545");
+  const skyHorizon = pal.skyHorizon || (isCoastal ? "#1D4E89" : isFantasy ? "#F59E0B" : isNight ? "#7C2D12" : "#F97316");
+  const accent = pal.accent10 || (isCoastal ? "#FBBF24" : isFantasy ? "#2DD4BF" : "#F59E0B");
 
   // Animación de labios, parpadeo y respiración
   const blink = Math.sin(t * 1.65) > 0.965;
@@ -320,6 +328,85 @@ export const IllustratedCinema25D: React.FC<IllustratedCinema25DProps> = ({
                 />
               ))}
             </g>
+          ) : spec.theme === "coastal_lighthouse_cliff" ? (
+            <g>
+              {/* Promontorio rocoso + faro costero a franjas rojo/blanco + haz giratorio */}
+              <defs>
+                <linearGradient id="lhBeam25" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor="#FEF08A" stopOpacity="0.68" />
+                  <stop offset="100%" stopColor="#FBBF24" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              {/* Haz volumétrico doble barriendo la niebla */}
+              <g transform={`translate(760, 495) rotate(${Math.sin(t * 0.9) * 14})`}>
+                <polygon points="0,-24 -860,-230 -860,185 0,24" fill="url(#lhBeam25)" opacity="0.72" />
+                <polygon points="0,-24 440,-130 440,110 0,24" fill="url(#lhBeam25)" opacity="0.45" />
+              </g>
+              {/* Acantilado costero */}
+              <path d="M520 1320 L585 1135 L730 1055 L960 1085 L1080 1200 L1080 1920 L480 1920 Z" fill="#1E293B" />
+              <path d="M620 1280 L690 1100 L860 1080 L1040 1210 L1040 1480 L600 1480 Z" fill="#334155" opacity="0.65" />
+              {/* Torre del faro a franjas */}
+              <g transform="translate(760, 520)">
+                <polygon points="-78,560 78,560 52,0 -52,0" fill="#F1F5F9" />
+                <polygon points="-71,445 71,445 64,325 -64,325" fill="#DC2626" />
+                <polygon points="-60,210 60,210 55,105 -55,105" fill="#DC2626" />
+                {/* Ventanita cálida en torre */}
+                <rect x="-12" y="255" width="24" height="36" rx="12" fill="#FDE68A" />
+                {/* Galería y linterna */}
+                <rect x="-66" y="-12" width="132" height="22" rx="6" fill="#0F172A" />
+                <rect x="-46" y="-76" width="92" height="66" rx="6" fill="#FEF08A" stroke="#0F172A" strokeWidth="6" />
+                <path d="M-56 -76 Q0 -145 56 -76 Z" fill="#991B1B" />
+                <circle cx="0" cy="-42" r="24" fill="#FFFFFF" opacity="0.92" />
+              </g>
+              {/* Olas oceánicas animadas en primer plano */}
+              <path d={`M0 1245 Q180 ${1215 + Math.sin(t * 2.1) * 14} 360 1245 T720 1245 T1080 1245 L1080 1920 L0 1920 Z`} fill="#0F2C59" />
+              <path d={`M0 1315 Q220 ${1280 - Math.sin(t * 1.8) * 16} 440 1315 T880 1315 T1080 1315 L1080 1920 L0 1920 Z`} fill="#0A1F40" />
+            </g>
+          ) : spec.theme === "stormy_sea_horizon" ? (
+            <g>
+              {/* Horizonte marítimo en tormenta con barco pesquero iluminado por el faro lejano */}
+              <g transform={`translate(185, 580) rotate(${-6 + Math.sin(t * 0.8) * 10})`}>
+                <polygon points="0,-16 960,-210 960,165 0,16" fill="#FBBF24" opacity="0.22" />
+              </g>
+              {/* Faro lejano sobre la línea de costa */}
+              <g transform="translate(185, 620)">
+                <polygon points="-22,290 22,290 12,0 -12,0" fill="#E2E8F0" opacity="0.88" />
+                <polygon points="-18,180 18,180 15,120 -15,120" fill="#DC2626" opacity="0.88" />
+                <circle cx="0" cy="-6" r="18" fill="#FEF08A" />
+                <circle cx="0" cy="-6" r="46" fill="#FBBF24" opacity="0.32" />
+              </g>
+              {/* Olas de fondo */}
+              <path d={`M0 910 Q210 ${882 + Math.sin(t * 2.0) * 14} 420 910 T840 910 T1080 910 L1080 1920 L0 1920 Z`} fill="#0E2A4D" />
+              {/* Barco navegando en las olas */}
+              <g transform={`translate(${660 + Math.sin(t * 0.35) * 32}, ${1060 + Math.sin(t * 2.2) * 16}) rotate(${Math.sin(t * 1.9) * 5})`}>
+                <path d="M-155 0 L155 0 L120 68 L-125 68 Z" fill="#B91C1C" stroke="#7F1D1D" strokeWidth="5" />
+                <rect x="-82" y="-76" width="112" height="76" rx="8" fill="#F1F5F9" />
+                <rect x="-62" y="-58" width="28" height="24" rx="4" fill="#FDE68A" />
+                <rect x="-24" y="-58" width="28" height="24" rx="4" fill="#FDE68A" />
+                <rect x="44" y="-128" width="10" height="128" fill="#334155" />
+                <circle cx="49" cy="-128" r="10" fill="#FEF08A" />
+              </g>
+              {/* Olas de primer plano */}
+              <path d={`M0 1165 Q190 ${1132 - Math.sin(t * 2.3) * 16} 380 1165 T760 1165 T1080 1165 L1080 1920 L0 1920 Z`} fill="#081D38" />
+              <path d={`M0 1285 Q240 ${1252 + Math.sin(t * 1.6) * 12} 480 1285 T960 1285 T1080 1285 L1080 1920 L0 1920 Z`} fill="#051326" />
+            </g>
+          ) : spec.theme === "fresnel_lens_macro" ? (
+            <g>
+              {/* Cámara óptica macro con rayos de luz refractados hacia un haz paralelo */}
+              <rect x="0" y="0" width="1080" height="1920" fill="#06142A" opacity="0.78" />
+              {[-220, -110, 0, 110, 220].map((dy, i) => (
+                <line
+                  key={dy}
+                  x1="0"
+                  y1={920 + dy}
+                  x2="1080"
+                  y2={920 + dy * 0.92}
+                  stroke="#FDE68A"
+                  strokeWidth={i === 2 ? 12 : 5}
+                  opacity={0.22 + ignite * 0.25}
+                />
+              ))}
+            </g>
           ) : spec.theme === "mountain_sunset_summit" ? (
             <g>
               {/* Gran cumbre rocosa al atardecer con pino silueta */}
@@ -454,6 +541,27 @@ export const IllustratedCinema25D: React.FC<IllustratedCinema25DProps> = ({
               />
               <ellipse cx="0" cy="-48" rx="10" ry="20" fill="#FEF3C7" />
             </g>
+          ) : spec.propKind === "fresnel_lens_optics" ? (
+            /* Lente escalonada de Fresnel animada con anillos de cristal y haz paralelo */
+            <g transform={isMacroTheme ? "translate(540, 920) scale(1.7)" : "translate(690, 900)"}>
+              <circle r="275" fill="url(#propBloom25)" />
+              {/* Rayos paralelos dorados saliendo hacia la derecha */}
+              {[-130, -65, 0, 65, 130].map((ry) => (
+                <line key={ry} x1="40" y1={ry} x2="360" y2={ry} stroke="#FDE68A" strokeWidth={ry === 0 ? 12 : 6} strokeLinecap="round" opacity={0.48 + Math.sin(t * 2.5 + ry) * 0.18} />
+              ))}
+              {/* Base de latón */}
+              <rect x="-92" y="172" width="184" height="30" rx="8" fill="#B45309" stroke="#78350F" strokeWidth="4" />
+              <rect x="-54" y="138" width="108" height="38" rx="6" fill="#D97706" />
+              {/* Anillos de cristal escalonados girando */}
+              <g transform={`rotate(${t * 14})`}>
+                <circle r="168" fill="#0C2D48" fillOpacity="0.45" stroke="#FBBF24" strokeWidth="14" />
+                <circle r="132" fill="none" stroke="#7DD3FC" strokeWidth="12" strokeDasharray="36 12" />
+                <circle r="92" fill="none" stroke="#BAE6FD" strokeWidth="10" strokeDasharray="24 10" />
+                <circle r="52" fill="none" stroke="#FDE68A" strokeWidth="8" />
+              </g>
+              <circle r="28" fill="#FEF9C3" />
+              <circle r="14" fill="#FFFFFF" />
+            </g>
           ) : (
             /* Sello circular de piedra tallada con anillos rúnicos turquesa */
             <g transform={isMacroTheme ? "translate(540, 920) scale(1.62)" : "translate(650, 860)"}>
@@ -571,6 +679,42 @@ export const IllustratedCinema25D: React.FC<IllustratedCinema25DProps> = ({
                   </g>
                   {/* Boca con lip-sync exacto */}
                   <ellipse cx="6" cy="40" rx="15" ry={mouthOpen * 0.72} fill="#7C2D12" />
+                </g>
+              </g>
+            </g>
+          ) : spec.characterArchetype === "coastal_engineer" ? (
+            /* Ingeniero óptico Fresnel con abrigo naval y lentes persistentes */
+            <g transform="translate(270, 1215)">
+              <rect x="-46" y="-8" width="40" height="175" rx="16" fill="#0F172A" />
+              <rect x="14" y="-8" width="40" height="175" rx="16" fill="#0F172A" />
+              <ellipse cx="-24" cy="172" rx="34" ry="18" fill="#1E293B" />
+              <ellipse cx="36" cy="172" rx="34" ry="18" fill="#1E293B" />
+              <g transform={`translate(0, ${breathe})`}>
+                <path d="M-82 -16 L-64 -240 Q0 -266 64 -240 L82 -16 Z" fill="#1E3A5F" stroke="#38BDF8" strokeWidth="3.5" />
+                <rect x="-14" y="-235" width="28" height="218" fill="#0F2942" />
+                {[-180, -125, -70].map((by) => (
+                  <circle key={by} cx="0" cy={by} r="6" fill="#FBBF24" />
+                ))}
+                <g transform={`translate(60, -198) rotate(${spec.isReaching ? -30 + Math.sin(t * 2.1) * 5 : -14 + Math.sin(t * 1.8) * 5})`}>
+                  <rect x="-16" y="-12" width="142" height="38" rx="18" fill="#1E3A5F" stroke="#60A5FA" strokeWidth="3" />
+                  <circle cx="132" cy="6" r="22" fill="#E6BC98" />
+                </g>
+                <rect x="-24" y="-282" width="48" height="52" rx="18" fill="#D4A373" />
+                <g transform={`translate(0, -348) rotate(${isSpeaking ? Math.sin(t * 4.2) * 2.6 : Math.sin(t * 1.3) * 1.2})`}>
+                  <circle r="88" fill="#E6BC98" />
+                  <path d="M-88 -14 Q-78 -108 0 -104 Q78 -108 88 -14 Q58 -60 0 -54 Q-58 -60 -88 -14 Z" fill="#2C1D14" />
+                  {[-28, 28].map((ex) => (
+                    <g key={ex}>
+                      <ellipse cx={ex + 6} cy="-4" rx="12" ry={blink ? 2 : 12} fill="#FFFFFF" />
+                      {!blink && <circle cx={ex + 10} cy="-4" r="6" fill="#0F172A" />}
+                    </g>
+                  ))}
+                  <g stroke="#FBBF24" strokeWidth="5" fill="rgba(254,243,199,0.12)">
+                    <circle cx="-22" cy="-4" r="22" />
+                    <circle cx="34" cy="-4" r="22" />
+                    <line x1="0" y1="-4" x2="12" y2="-4" />
+                  </g>
+                  <ellipse cx="6" cy="40" rx="14" ry={mouthOpen * 0.72} fill="#7C2D12" />
                 </g>
               </g>
             </g>

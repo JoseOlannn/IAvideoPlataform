@@ -468,7 +468,8 @@ const ProgressiveSeaSurface: React.FC<{
   hasLighting: boolean;
   hasVolumetrics: boolean;
   beaconAngle: number;
-}> = ({ t, hasWaves, hasPbr, hasReflections, hasLighting, hasVolumetrics, beaconAngle }) => {
+  cameraPos?: [number, number, number];
+}> = ({ t, hasWaves, hasPbr, hasReflections, hasLighting, hasVolumetrics, beaconAngle, cameraPos = [1.0, 3.85, 15.6] }) => {
   const geo = useMemo(() => {
     const g = new THREE.PlaneGeometry(42, 42, 72, 72);
     g.rotateX(-Math.PI / 2);
@@ -593,7 +594,8 @@ const ProgressiveSeaSurface: React.FC<{
     shaderMat.uniforms.uNocturnal.value = hasLighting ? 1.0 : 0.0;
     shaderMat.uniforms.uFogEnabled.value = hasVolumetrics ? 1.0 : 0.0;
     shaderMat.uniforms.uBeaconAngle.value = beaconAngle;
-  }, [shaderMat, t, hasWaves, hasLighting, hasVolumetrics, beaconAngle]);
+    shaderMat.uniforms.uCameraPos.value.set(cameraPos[0], cameraPos[1], cameraPos[2]);
+  }, [shaderMat, t, hasWaves, hasLighting, hasVolumetrics, beaconAngle, cameraPos]);
 
   useEffect(() => () => {
     geo.dispose();
@@ -757,12 +759,12 @@ const HarborSceneContent: React.FC<{
   const buoys = spec.lockedScene.objects.filter((o) => o.kind.startsWith("buoy_"));
 
   // Balanceo acoplado a olas Gerstner (anclaje X/Z completamente fijo)
-  const bw = sampleGerstnerWave(boatObj.position[0], boatObj.position[2], t, hasBuoyancy ? 0.68 : 0);
-  const boatY = hasBuoyancy ? bw.height * 0.85 : 0;
-  const boatPitch = hasBuoyancy ? Math.atan(bw.slopeZ) * 0.55 : 0;
-  const boatRoll = hasBuoyancy ? -Math.atan(bw.slopeX) * 0.62 : 0;
-  const radarAngle = hasSpin ? t * 2.1 : 0;
-  const beaconAngle = hasSpin ? t * 0.68 - 0.72 : -0.72;
+  const bw = sampleGerstnerWave(boatObj.position[0], boatObj.position[2], t, hasBuoyancy ? 0.95 : 0);
+  const boatY = hasBuoyancy ? bw.height * 0.95 : 0;
+  const boatPitch = hasBuoyancy ? Math.atan(bw.slopeZ) * 0.72 : 0;
+  const boatRoll = hasBuoyancy ? -Math.atan(bw.slopeX) * 0.78 : 0;
+  const radarAngle = hasSpin ? t * 2.8 : 0;
+  const beaconAngle = hasSpin ? t * 1.05 - 0.72 : -0.72;
 
   const wetRough = hasReflections ? 0.18 : 0.62;
   const stars = useMemo(() => {
@@ -900,6 +902,7 @@ const HarborSceneContent: React.FC<{
         hasLighting={hasLighting}
         hasVolumetrics={hasVolumetrics}
         beaconAngle={beaconAngle}
+        cameraPos={spec.lockedScene.camera.position}
       />
 
       {/* BARCO PESQUERO (casco rojo + cabina blanca + mástil + radar + cajas + salvavidas) */}

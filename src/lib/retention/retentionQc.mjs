@@ -105,13 +105,20 @@ export function evaluateRetentionQc({
 
     // 2. first_3s_action_check
     const first3s = ordered.filter((s) => Number(s.start_ms || 0) < 3000);
-    const first3sStatic = first3s.some((s) => !s.camera_motion || s.camera_motion === "static");
+    const hasActiveSceneMotion = (s) =>
+      Boolean(s.camera_motion && s.camera_motion !== "static") ||
+      Boolean(s.progressive_spec?.params?.motion?.enabled) ||
+      Boolean(s.motion_3d_spec);
+    const first3sStatic = first3s.some((s) => !hasActiveSceneMotion(s));
     const firstChars = Array.isArray(first.characters_json) ? first.characters_json : [];
     const firstIdle = firstChars.length > 0 && firstChars.every((c) => !c.action_name || c.action_name === "idle");
     const hasOpeningVisual =
       firstChars.length > 0 ||
       Boolean(first.world_spec) ||
       Boolean(first.visual_subject_spec) ||
+      Boolean(first.progressive_spec) ||
+      Boolean(first.motion_3d_spec) ||
+      Boolean(first.cards_25d_spec) ||
       (Array.isArray(first.interactive_props_3d) && first.interactive_props_3d.length > 0) ||
       Boolean(first.motion_graphic);
     recordCheck(
@@ -119,7 +126,7 @@ export function evaluateRetentionQc({
       !first3sStatic && !firstIdle && hasOpeningVisual,
       "critical",
       !first3sStatic && !firstIdle && hasOpeningVisual
-        ? `Acción inmediata verificada (cámara=${first.camera_motion}, acción=${firstChars[0]?.action_name || first.visual_subject_spec?.kind || "prop/world"}).`
+        ? `Acción inmediata verificada (cámara=${first.camera_motion}, acción=${firstChars[0]?.action_name || first.visual_subject_spec?.kind || first.progressive_spec?.stageId || first.motion_3d_spec?.styleId || "prop/world"}).`
         : `Fallo 0–3s: static=${first3sStatic}, idle=${firstIdle}, visual=${hasOpeningVisual}.`
     );
 
@@ -144,7 +151,19 @@ export function evaluateRetentionQc({
     for (let i = 1; i < ordered.length; i += 1) {
       const p = ordered[i - 1];
       const c = ordered[i];
-      if (p.background_id === c.background_id && p.shot_type === c.shot_type && p.camera_motion === c.camera_motion) {
+      const sameProgressiveState =
+        !p.progressive_spec && !c.progressive_spec
+          ? true
+          : p.progressive_spec?.stageIndex === c.progressive_spec?.stageIndex &&
+            Boolean(p.progressive_spec?.splitCompareBaseline) === Boolean(c.progressive_spec?.splitCompareBaseline) &&
+            Boolean(p.progressive_spec?.isHookPreview) === Boolean(c.progressive_spec?.isHookPreview) &&
+            (p.retention_meta?.narrativeRole || "") === (c.retention_meta?.narrativeRole || "");
+      if (
+        p.background_id === c.background_id &&
+        p.shot_type === c.shot_type &&
+        p.camera_motion === c.camera_motion &&
+        sameProgressiveState
+      ) {
         consecDup += 1;
       }
     }
@@ -167,7 +186,10 @@ export function evaluateRetentionQc({
         (Array.isArray(sc.interactive_props_3d) && sc.interactive_props_3d.length > 0) ||
         Boolean(sc.motion_graphic) ||
         Boolean(sc.world_spec) ||
-        Boolean(sc.visual_subject_spec);
+        Boolean(sc.visual_subject_spec) ||
+        Boolean(sc.progressive_spec) ||
+        Boolean(sc.motion_3d_spec) ||
+        Boolean(sc.cards_25d_spec);
       if (hasVisual) represented += 1;
     }
     const visualRatio = represented / ordered.length;

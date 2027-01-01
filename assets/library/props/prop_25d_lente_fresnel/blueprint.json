@@ -1,0 +1,36 @@
+{
+  "id": "prop_25d_lente_fresnel",
+  "type": "prop_subject",
+  "lane": "illustrated_25d",
+  "kind": "fresnel_lens_optics",
+  "name": "Lente escalonada de Fresnel",
+  "tags": [
+    "fresnel",
+    "lente",
+    "faro",
+    "anillos",
+    "haz",
+    "optica"
+  ],
+  "era": "maritime_1822",
+  "style": "illustrated_25d",
+  "palette": {
+    "bg60": "#0B1E38",
+    "mid30": "#1E3A5F",
+    "accent10": "#FBBF24",
+    "skyTop": "#050E1E",
+    "skyHorizon": "#1D4E89",
+    "fog": "#13315C"
+  },
+  "colliders": [
+    {
+      "id": "lens_box",
+      "minX": -0.6,
+      "maxX": 0.6,
+      "minY": 0,
+      "maxY": 1.4,
+      "minZ": -0.4,
+      "maxZ": 0.4
+    }
+  ]
+}

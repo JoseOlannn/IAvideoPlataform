@@ -184,4 +184,8 @@ test("qc_narrative_visual.py illustrated_25d_cards blocks backface camera and em
   assert.equal(bad.report.renderLane, "illustrated_25d_cards");
   assert.equal(bad.report.qcProfile, "illustrated_25d_cards_narrative");
   assert.ok(JSON.stringify(bad.report).includes("card_backface_visibility_check"));
+  assert.ok(Array.isArray(bad.report.defectDiagnostics) && bad.report.defectDiagnostics.length > 0);
+  for (const diag of bad.report.defectDiagnostics) {
+    assert.ok(diag.check && diag.axis && diag.evidence && diag.probableCause);
+  }
 });

@@ -162,6 +162,34 @@ print("PCM_SYNC_OK", shifted, trimmed)
   assert.match(res.stdout, /PCM_SYNC_OK/);
 });
 
+test("stabilization: generar_voz.py trims 340ms hook pause even with mild breath noise at boundary", () => {
+  const py = `
+import sys, numpy as np
+sys.path.insert(0, 'scripts')
+import generar_voz as gv
+sr = gv.SAMPLE_RATE
+t1 = (np.sin(np.linspace(0, 300, int(0.8 * sr))) * 12000).astype(np.int16)
+# 340ms gap with slight breath noise (~0.016 RMS) at the boundary + clean quiet center
+breath = (np.sin(np.linspace(0, 120, int(0.05 * sr))) * 740).astype(np.int16)
+gap_mid = np.zeros(int(0.24 * sr), dtype=np.int16)
+t2 = (np.sin(np.linspace(0, 300, int(0.8 * sr))) * 12000).astype(np.int16)
+pcm = np.concatenate([t1, breath, gap_mid, breath, t2])
+stereo = np.repeat(pcm[:, None], 2, axis=1)
+words = [
+    {"word": "Una", "startMs": 0, "endMs": 800},
+    {"word": "lampara", "startMs": 1140, "endMs": 1940},
+]
+_parts, shifted, trimmed, _intervals = gv.trim_pcm_and_shift_words([stereo.tobytes()], words, max_silence_ms=120, trim_leading=True)
+gap_after = shifted[1]["startMs"] - shifted[0]["endMs"]
+assert trimmed > 140, f"expected >140ms trimmed, got {trimmed}"
+assert gap_after <= 150, f"expected gap <=150ms after trim, got {gap_after}"
+print("BREATH_TRIM_OK", trimmed, gap_after)
+`;
+  const res = spawnSync("python", ["-c", py], { cwd: ROOT, encoding: "utf8" });
+  assert.equal(res.status, 0, `stderr: ${res.stderr}\nstdout: ${res.stdout}`);
+  assert.match(res.stdout, /BREATH_TRIM_OK/);
+});
+
 test("v10.0 qc_narrative_visual.py --enforce-v10: bloquea DATO CLAVE, CÁMARA LENTA falsa y cámaras repetidas (exit 2)", () => {
   const slug = "_tmp_v10_qc_block_test";
   const dir = path.join(ROOT, "public", "proyectos", slug);

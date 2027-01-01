@@ -271,7 +271,12 @@ export function planProgressiveTransformation({
       ? archetype
       : inferProgressiveArchetype(topic, scriptText);
   const profile = ARCHETYPE_PROFILES[resolvedArchetype];
-  const lockedScene = createLockedSceneDescriptor(resolvedArchetype, lockedOverrides);
+  const mergedOverrides = {
+    ...lockedOverrides,
+    ...(topic ? { topic } : {}),
+    ...(scriptText ? { scriptText } : {}),
+  };
+  const lockedScene = createLockedSceneDescriptor(resolvedArchetype, mergedOverrides);
   const sceneIdentityHash = computeSceneIdentityHash(lockedScene);
   const isEducational = mode === "PROGRESSIVE_TRANSFORMATION";
 

@@ -754,6 +754,41 @@ const CardHeroProp3D: React.FC<{
     );
   }
 
+  if (prop.kind === "fresnel_lens") {
+    return (
+      <group position={basePos} scale={[sc, sc, sc]} rotation={[0.06, Math.sin(t * 0.9) * 0.28, 0]}>
+        {/* Pedestal de madera y bronce */}
+        <InkedBox size={[0.58, 0.14, 0.58]} position={[0, -0.38, 0]} color="#6b3423" toonGrad={toonGrad} outlineWidth={0.012} />
+        <mesh position={[0, -0.22, 0]} castShadow>
+          <cylinderGeometry args={[0.14, 0.22, 0.22, 16]} />
+          <meshToonMaterial color="#c88d2c" gradientMap={toonGrad} />
+        </mesh>
+        {/* Núcleo luminoso cálido */}
+        <mesh position={[0, 0.14, 0]}>
+          <sphereGeometry args={[0.15, 16, 16]} />
+          <meshBasicMaterial color="#fff3b0" />
+        </mesh>
+        {/* 3 anillos concéntricos escalonados Fresnel */}
+        {[0.24, 0.34, 0.44].map((r, i) => (
+          <mesh key={r} position={[0, 0.14, 0.08 - i * 0.035]}>
+            <torusGeometry args={[r, 0.032, 10, 24]} />
+            <meshToonMaterial color={i % 2 === 0 ? "#8ce0f5" : "#d8f3ff"} gradientMap={toonGrad} />
+          </mesh>
+        ))}
+        {/* Contorno circular exterior en latón */}
+        <mesh position={[0, 0.14, 0]}>
+          <torusGeometry args={[0.5, 0.038, 10, 28]} />
+          <meshToonMaterial color="#c88d2c" gradientMap={toonGrad} />
+        </mesh>
+        {/* Haz dorado sutil hacia delante */}
+        <mesh position={[0, 0.14, 0.56]} rotation={[Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[0.42, 0.95, 20, 1, true]} />
+          <meshBasicMaterial color="#ffe58f" transparent opacity={0.22} side={THREE.DoubleSide} depthWrite={false} />
+        </mesh>
+      </group>
+    );
+  }
+
   // rejection_stamp / fallback
   return (
     <group position={basePos} scale={[sc, sc, sc]} rotation={[0, 0.18, Math.sin(t * 2) * 0.04]}>
@@ -763,7 +798,7 @@ const CardHeroProp3D: React.FC<{
   );
 };
 
-/** Escenario 3D Toon cálido con tinta `#241726` coherente con las 5 referencias */
+/** Escenario 3D Toon cálido con tinta `#241726` coherente con las 5 referencias y 3 interiores marítimos/ópticos distintos */
 const CardWorld3D: React.FC<{
   worldKind: Card25DWorldKind;
   signLines?: string[];
@@ -771,10 +806,54 @@ const CardWorld3D: React.FC<{
 }> = ({ worldKind, signLines, toonGrad }) => {
   const isBoardroom = worldKind === "boardroom_1977";
   const isChoir = worldKind === "church_choir_hall";
-  const floorColA = isChoir ? "#d8b482" : isBoardroom ? "#b78b56" : "#f4ead6";
-  const floorColB = isChoir ? "#9e7444" : isBoardroom ? "#8d6238" : "#2f8a82";
-  const wallBase = isChoir ? "#f2d6a2" : isBoardroom ? "#8f613b" : "#d69b3a";
-  const wallStripe = isChoir ? "#e3c388" : isBoardroom ? "#754c2c" : "#c28629";
+  const isLantern = worldKind === "lighthouse_lantern_room";
+  const isOptical = worldKind === "optical_workshop_1822";
+  const isChartroom = worldKind === "harbor_chartroom";
+
+  const floorColA = isLantern
+    ? "#364d63"
+    : isOptical
+      ? "#c98b5b"
+      : isChartroom
+        ? "#5b3b24"
+        : isChoir
+          ? "#d8b482"
+          : isBoardroom
+            ? "#b78b56"
+            : "#f4ead6";
+  const floorColB = isLantern
+    ? "#223447"
+    : isOptical
+      ? "#9e663d"
+      : isChartroom
+        ? "#3d2617"
+        : isChoir
+          ? "#9e7444"
+          : isBoardroom
+            ? "#8d6238"
+            : "#2f8a82";
+  const wallBase = isLantern
+    ? "#1d3557"
+    : isOptical
+      ? "#e0be8d"
+      : isChartroom
+        ? "#2a4759"
+        : isChoir
+          ? "#f2d6a2"
+          : isBoardroom
+            ? "#8f613b"
+            : "#d69b3a";
+  const wallStripe = isLantern
+    ? "#142742"
+    : isOptical
+      ? "#cfa974"
+      : isChartroom
+        ? "#1f3545"
+        : isChoir
+          ? "#e3c388"
+          : isBoardroom
+            ? "#754c2c"
+            : "#c28629";
 
   const floorTex = useMemo(() => makeCheckerFloorTex(floorColA, floorColB), [floorColA, floorColB]);
   const wallTex = useMemo(() => makeStripedWallTex(wallBase, wallStripe), [wallBase, wallStripe]);
@@ -783,14 +862,20 @@ const CardWorld3D: React.FC<{
       makeSignTex(
         signLines && signLines.length > 0
           ? signLines
-          : isBoardroom
-            ? ["COMITÉ", "5 AÑOS"]
-            : isChoir
-              ? ["DOMINGO", "CORO"]
-              : ["LABORATORIO", "1974"],
-        isChoir ? "#5b3b24" : "#234a3c"
+          : isLantern
+            ? ["FARO 1822", "LINTERNA"]
+            : isOptical
+              ? ["TALLER 1822", "ÓPTICA"]
+              : isChartroom
+                ? ["RUTA 40 KM", "NAVEGACIÓN"]
+                : isBoardroom
+                  ? ["COMITÉ", "5 AÑOS"]
+                  : isChoir
+                    ? ["DOMINGO", "CORO"]
+                    : ["LABORATORIO", "1974"],
+        isLantern ? "#13293d" : isChartroom ? "#1b3a4b" : isOptical ? "#5c3d22" : isChoir ? "#5b3b24" : "#234a3c"
       ),
-    [signLines, isBoardroom, isChoir]
+    [signLines, isLantern, isOptical, isChartroom, isBoardroom, isChoir]
   );
 
   useEffect(() => () => {
@@ -799,52 +884,179 @@ const CardWorld3D: React.FC<{
     signTex?.dispose();
   }, [floorTex, wallTex, signTex]);
 
+  const bgHex = isLantern ? "#0b192c" : isChartroom ? "#132638" : isOptical ? "#ebd2ab" : "#f2d6a2";
+
   return (
     <group>
-      <color attach="background" args={["#f2d6a2"]} />
-      <hemisphereLight args={["#fff2d6", "#7a5236", 1.15]} />
+      <color attach="background" args={[bgHex]} />
+      <hemisphereLight
+        args={[isLantern || isChartroom ? "#d8ecff" : "#fff2d6", isLantern ? "#1e3a5f" : "#7a5236", isLantern ? 1.05 : 1.15]}
+      />
       <directionalLight
         position={[4.5, 8.5, 6.2]}
-        color="#ffe4b5"
+        color={isLantern ? "#ffe8a3" : "#ffe4b5"}
         intensity={1.75}
         castShadow
         shadow-mapSize={[1024, 1024]}
       />
-      <directionalLight position={[-4.2, 4.0, 3.0]} color="#fff0d2" intensity={0.55} />
+      <directionalLight
+        position={[-4.2, 4.0, 3.0]}
+        color={isLantern || isChartroom ? "#9ed8ff" : "#fff0d2"}
+        intensity={isLantern || isChartroom ? 0.72 : 0.55}
+      />
 
-      {/* Piso tablero vintage */}
+      {/* Piso tablero / tablones según escenario */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[18, 14]} />
         <meshToonMaterial map={floorTex ?? undefined} gradientMap={toonGrad} />
       </mesh>
 
-      {/* Paredes con zócalo de madera y ventana cálida al atardecer */}
+      {/* Pared trasera y zócalo */}
       <InkedBox size={[18, 6.4, 0.3]} position={[0, 3.2, -3.2]} color={wallBase} map={wallTex} toonGrad={toonGrad} outlineWidth={0.01} />
-      <InkedBox size={[18, 1.15, 0.38]} position={[0, 0.57, -3.12]} color="#6f3f22" toonGrad={toonGrad} outlineWidth={0.01} />
+      <InkedBox
+        size={[18, isChartroom ? 1.55 : 1.15, 0.38]}
+        position={[0, isChartroom ? 0.77 : 0.57, -3.12]}
+        color={isLantern ? "#0f2238" : isChartroom ? "#4d2c19" : "#6f3f22"}
+        toonGrad={toonGrad}
+        outlineWidth={0.01}
+      />
 
-      {/* Ventana luminosa al fondo */}
-      <group position={[0.0, 2.85, -2.98]}>
-        <InkedBox size={[3.8, 2.15, 0.14]} color="#2f6f73" toonGrad={toonGrad} outlineWidth={0.012} />
-        <mesh position={[0, 0, 0.08]}>
-          <planeGeometry args={[3.45, 1.82]} />
-          <meshBasicMaterial color={isChoir ? "#fcd9a3" : "#f6cfa0"} />
-        </mesh>
-        {/* Silueta suave de ciudad / arcos */}
-        <mesh position={[-0.95, -0.35, 0.09]}>
-          <planeGeometry args={[0.7, 1.1]} />
-          <meshBasicMaterial color="#d88f76" />
-        </mesh>
-        <mesh position={[0.85, -0.25, 0.09]}>
-          <planeGeometry args={[0.8, 1.3]} />
-          <meshBasicMaterial color="#d2836a" />
-        </mesh>
-        <InkedBox size={[0.12, 1.95, 0.18]} position={[0, 0, 0.06]} color="#6f3f22" toonGrad={toonGrad} outlineWidth={0.008} />
-      </group>
+      {/* Arquitectura distintiva según el escenario */}
+      {isLantern ? (
+        <>
+          {/* Costillas metálicas remachadas de la torre */}
+          {[-2.5, -1.25, 1.25, 2.5].map((rx) => (
+            <InkedBox key={rx} size={[0.16, 6.0, 0.16]} position={[rx, 3.0, -3.0]} color="#456585" toonGrad={toonGrad} outlineWidth={0.01} />
+          ))}
+          {/* Dos ojos de buey circulares de latón con vista al mar nocturno y haz */}
+          {[-1.2, 1.2].map((ox, i) => (
+            <group key={ox} position={[ox, 2.28, -2.97]}>
+              <mesh>
+                <torusGeometry args={[0.68, 0.11, 10, 28]} />
+                <meshToonMaterial color="#c99536" gradientMap={toonGrad} />
+              </mesh>
+              <mesh position={[0, 0, -0.02]}>
+                <circleGeometry args={[0.62, 24]} />
+                <meshBasicMaterial color="#071830" />
+              </mesh>
+              <mesh position={[0, -0.22, -0.01]}>
+                <planeGeometry args={[1.1, 0.34]} />
+                <meshBasicMaterial color="#124570" />
+              </mesh>
+              <mesh position={[i === 0 ? -0.18 : 0.18, 0.24, 0.0]}>
+                <circleGeometry args={[0.055, 10]} />
+                <meshBasicMaterial color="#fff3b0" />
+              </mesh>
+              <mesh position={[0, 0.06, 0.01]} rotation={[0, 0, i === 0 ? -0.35 : 0.35]}>
+                <planeGeometry args={[1.12, 0.18]} />
+                <meshBasicMaterial color="#fde68a" transparent opacity={0.34} />
+              </mesh>
+            </group>
+          ))}
+          {/* Barandilla oscura de la pasarela */}
+          <InkedBox size={[5.8, 0.08, 0.08]} position={[0, 1.48, -2.75]} color="#101d2d" toonGrad={toonGrad} outlineWidth={0.008} />
+        </>
+      ) : isOptical ? (
+        <>
+          {/* Vigas de madera vertical del taller de 1822 */}
+          {[-2.4, -0.9, 0.9, 2.4].map((vx) => (
+            <InkedBox key={vx} size={[0.18, 6.2, 0.2]} position={[vx, 3.1, -3.02]} color="#5c3820" toonGrad={toonGrad} outlineWidth={0.01} />
+          ))}
+          {/* Pizarra óptica con diagrama de anillos Fresnel a la izquierda */}
+          <group position={[-1.45, 2.34, -2.97]}>
+            <InkedBox size={[1.7, 1.48, 0.12]} color="#5c3820" toonGrad={toonGrad} outlineWidth={0.01} />
+            <mesh position={[0, 0, 0.07]}>
+              <planeGeometry args={[1.5, 1.28]} />
+              <meshBasicMaterial color="#1f4139" />
+            </mesh>
+            {[0.18, 0.32, 0.46].map((r) => (
+              <mesh key={r} position={[-0.2, 0, 0.08]}>
+                <torusGeometry args={[r, 0.022, 8, 24]} />
+                <meshBasicMaterial color="#f5e6c4" />
+              </mesh>
+            ))}
+            {[0.16, 0, -0.16].map((ry) => (
+              <mesh key={ry} position={[0.38, ry, 0.08]}>
+                <planeGeometry args={[0.52, 0.032]} />
+                <meshBasicMaterial color="#fde047" />
+              </mesh>
+            ))}
+          </group>
+          {/* Ventanal alto francés a la derecha */}
+          <group position={[1.35, 2.34, -2.97]}>
+            <InkedBox size={[1.65, 1.56, 0.14]} color="#6c4526" toonGrad={toonGrad} outlineWidth={0.01} />
+            <mesh position={[0, 0, 0.08]}>
+              <planeGeometry args={[1.42, 1.34]} />
+              <meshBasicMaterial color="#fce1b6" />
+            </mesh>
+            <InkedBox size={[0.09, 1.42, 0.16]} position={[0, 0, 0.06]} color="#6c4526" toonGrad={toonGrad} outlineWidth={0.008} />
+            <InkedBox size={[1.48, 0.09, 0.16]} position={[0, 0.12, 0.06]} color="#6c4526" toonGrad={toonGrad} outlineWidth={0.008} />
+          </group>
+        </>
+      ) : isChartroom ? (
+        <>
+          {/* Ventanal panorámico naval al horizonte tormentoso con faro lejano */}
+          <group position={[0.0, 2.34, -2.97]}>
+            <InkedBox size={[4.2, 1.58, 0.16]} color="#54331d" toonGrad={toonGrad} outlineWidth={0.012} />
+            <mesh position={[0, 0.16, 0.09]}>
+              <planeGeometry args={[3.9, 1.05]} />
+              <meshBasicMaterial color="#10253f" />
+            </mesh>
+            <mesh position={[0, -0.4, 0.09]}>
+              <planeGeometry args={[3.9, 0.56]} />
+              <meshBasicMaterial color="#1d5b7f" />
+            </mesh>
+            {/* Faro lejano con luz dorada en el horizonte */}
+            <mesh position={[1.25, -0.02, 0.1]}>
+              <planeGeometry args={[0.18, 0.62]} />
+              <meshBasicMaterial color="#e2e8f0" />
+            </mesh>
+            <mesh position={[1.25, 0.02, 0.11]}>
+              <planeGeometry args={[0.19, 0.16]} />
+              <meshBasicMaterial color="#dc2626" />
+            </mesh>
+            <mesh position={[1.25, 0.34, 0.11]}>
+              <circleGeometry args={[0.09, 12]} />
+              <meshBasicMaterial color="#fde047" />
+            </mesh>
+            <mesh position={[0.35, 0.34, 0.1]} rotation={[0, 0, -0.06]}>
+              <planeGeometry args={[1.9, 0.16]} />
+              <meshBasicMaterial color="#fde68a" transparent opacity={0.32} />
+            </mesh>
+            {[-1.3, 0, 1.3].map((mx) => (
+              <InkedBox key={mx} size={[0.09, 1.48, 0.18]} position={[mx, 0, 0.06]} color="#54331d" toonGrad={toonGrad} outlineWidth={0.008} />
+            ))}
+          </group>
+          {/* Rosa de los vientos / brújula de latón en zócalo */}
+          <mesh position={[-1.95, 1.25, -2.9]}>
+            <torusGeometry args={[0.26, 0.045, 8, 20]} />
+            <meshToonMaterial color="#c99536" gradientMap={toonGrad} />
+          </mesh>
+        </>
+      ) : (
+        /* Ventana luminosa vintage para mundos retro */
+        <group position={[0.0, 2.32, -2.98]}>
+          <InkedBox size={[3.6, 1.62, 0.14]} color="#2f6f73" toonGrad={toonGrad} outlineWidth={0.012} />
+          <mesh position={[0, 0, 0.08]}>
+            <planeGeometry args={[3.26, 1.34]} />
+            <meshBasicMaterial color={isChoir ? "#fcd9a3" : "#f6cfa0"} />
+          </mesh>
+          <mesh position={[-0.9, -0.25, 0.09]}>
+            <planeGeometry args={[0.68, 0.82]} />
+            <meshBasicMaterial color="#d88f76" />
+          </mesh>
+          <mesh position={[0.8, -0.18, 0.09]}>
+            <planeGeometry args={[0.76, 0.96]} />
+            <meshBasicMaterial color="#d2836a" />
+          </mesh>
+          <InkedBox size={[0.12, 1.46, 0.18]} position={[0, 0, 0.06]} color="#6f3f22" toonGrad={toonGrad} outlineWidth={0.008} />
+        </group>
+      )}
 
-      {/* Cartel diegético dentro del mundo */}
-      <group position={[0, 4.48, -2.95]}>
+      {/* Cartel diegético en zona segura (debajo del TopBanner, sin recortes en borde superior) */}
+      <group position={[0, 3.52, -2.94]}>
         <mesh>
-          <planeGeometry args={[3.4, 1.12]} />
+          <planeGeometry args={[2.5, 0.76]} />
           <meshBasicMaterial map={signTex ?? undefined} />
         </mesh>
       </group>
@@ -853,26 +1065,26 @@ const CardWorld3D: React.FC<{
       <InkedBox
         size={[isBoardroom ? 4.4 : 3.4, 0.16, 1.25]}
         position={[0, 0.78, -0.65]}
-        color="#8b4e29"
+        color={isLantern ? "#293f56" : "#8b4e29"}
         toonGrad={toonGrad}
         outlineWidth={0.012}
       />
-      <InkedBox size={[0.2, 0.78, 0.2]} position={[-1.4, 0.39, -0.65]} color="#5c341d" toonGrad={toonGrad} outlineWidth={0.01} />
-      <InkedBox size={[0.2, 0.78, 0.2]} position={[1.4, 0.39, -0.65]} color="#5c341d" toonGrad={toonGrad} outlineWidth={0.01} />
+      <InkedBox size={[0.2, 0.78, 0.2]} position={[-1.4, 0.39, -0.65]} color={isLantern ? "#182838" : "#5c341d"} toonGrad={toonGrad} outlineWidth={0.01} />
+      <InkedBox size={[0.2, 0.78, 0.2]} position={[1.4, 0.39, -0.65]} color={isLantern ? "#182838" : "#5c341d"} toonGrad={toonGrad} outlineWidth={0.01} />
 
-      {/* Lámparas colgantes esmaltadas turquesa */}
-      {[-2.1, 2.1].map((lx) => (
-        <group key={lx} position={[lx, 4.35, -0.6]}>
+      {/* Lámparas colgantes */}
+      {[-2.0, 2.0].map((lx) => (
+        <group key={lx} position={[lx, 4.18, -0.6]}>
           <mesh position={[0, 0.8, 0]}>
             <cylinderGeometry args={[0.025, 0.025, 1.6, 6]} />
             <meshBasicMaterial color={CARD25D_INK} />
           </mesh>
           <mesh>
-            <coneGeometry args={[0.52, 0.28, 16]} />
-            <meshToonMaterial color="#2f8a82" gradientMap={toonGrad} />
+            <coneGeometry args={[0.48, 0.26, 16]} />
+            <meshToonMaterial color={isLantern || isChartroom ? "#c99536" : "#2f8a82"} gradientMap={toonGrad} />
           </mesh>
           <mesh position={[0, -0.14, 0]}>
-            <sphereGeometry args={[0.14, 10, 10]} />
+            <sphereGeometry args={[0.13, 10, 10]} />
             <meshBasicMaterial color="#fff7dc" />
           </mesh>
         </group>

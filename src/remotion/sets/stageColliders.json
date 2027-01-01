@@ -108,13 +108,13 @@
     },
     "stage3d_edu_physics_lab": {
       "childrenOffsetZ": 0.55,
-      "leverPos": [0, 0, -1.6],
+      "leverPos": [0, 0, -2.35],
       "safeZones": [
         { "minX": -2.2, "maxX": 2.2, "minZ": -0.25, "maxZ": 2.0 }
       ],
       "obstacles": [
         { "id": "lab_back_wall", "minX": -7.2, "maxX": 7.2, "minY": 0, "maxY": 6.8, "minZ": -3.4, "maxZ": -3.0, "blocksSightline": true },
-        { "id": "lever_fulcrum", "minX": -1.85, "maxX": 1.85, "minY": 0, "maxY": 1.4, "minZ": -1.95, "maxZ": -1.25, "blocksSightline": false }
+        { "id": "lever_fulcrum", "minX": -1.85, "maxX": 1.85, "minY": 0, "maxY": 1.4, "minZ": -2.65, "maxZ": -2.0, "blocksSightline": false }
       ],
       "heroProps": [
         { "id": "physics-board", "x": 0, "y": 3.25, "z": -2.96 }

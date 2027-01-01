@@ -292,15 +292,33 @@ export const SUPPORTED_PROGRESSIVE_ARCHETYPES = Object.keys(CANONICAL_SCENES);
 
 /**
  * Crea la definición congelada e inmutable de la escena para un arquetipo dado.
+ * Soporta variante de encuadre determinista (`lighthouse_hero`) cuando el guion enfoca el faro Fresnel.
  */
 export function createLockedSceneDescriptor(archetype = "harbor_fishing_boat", overrides = {}) {
   const key = CANONICAL_SCENES[archetype] ? archetype : "harbor_fishing_boat";
   const base = CANONICAL_SCENES[key]();
+  const contextText = `${overrides.topic || ""} ${overrides.scriptText || ""}`
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  const isLighthouseHero =
+    key === "harbor_fishing_boat" &&
+    !overrides.camera &&
+    (overrides.framingVariant === "lighthouse_hero" ||
+      /\b(?:fresnel|lente|haz de luz|40\s*(?:km|kilometros))\b/.test(contextText) ||
+      (/^\s*(?:el\s+)?faro\b/.test(String(overrides.topic || "").toLowerCase()) && !/barco\s+pesquero/.test(contextText)));
+
+  const defaultCamera = isLighthouseHero
+    ? { position: [-4.2, 3.1, 13.4], target: [1.1, 2.25, -2.8], fov: 40, near: 0.1, far: 120 }
+    : base.camera;
+  const defaultMoment = isLighthouseHero ? "fresnel_lighthouse_coastal_beam" : base.narrativeMoment;
+  const defaultTitle = isLighthouseHero ? "Faro Fresnel en puerto nocturno" : base.title;
+
   const locked = {
     archetype: base.archetype,
-    title: overrides.title || base.title,
-    narrativeMoment: overrides.narrativeMoment || base.narrativeMoment,
-    camera: overrides.camera ? roundValue(overrides.camera) : roundValue(base.camera),
+    title: overrides.title || defaultTitle,
+    narrativeMoment: overrides.narrativeMoment || defaultMoment,
+    camera: overrides.camera ? roundValue(overrides.camera) : roundValue(defaultCamera),
     characters: Array.isArray(overrides.characters) ? roundValue(overrides.characters) : roundValue(base.characters),
     objects: Array.isArray(overrides.objects) ? roundValue(overrides.objects) : roundValue(base.objects),
   };

@@ -1,6 +1,6 @@
 {
   "version": "asset-library-10.0",
-  "updatedAt": "2026-12-30T21:42:12.086Z",
+  "updatedAt": "2027-01-01T04:54:13.385Z",
   "assets": [
     {
       "id": "world_lago_de_texcoco_y_tenochtitlan",
@@ -527,7 +527,7 @@
         "mid30": "#2f8a82",
         "accent10": "#f6d84b"
       },
-      "usageCount": 1,
+      "usageCount": 4,
       "createdFromTopic": "Cómo un error de pegamento creó el Post-it que rechazaron durante 5 años",
       "parentAssetId": null,
       "thumbnailPath": "assets/library/worlds/world_cards25d_lab_office_1974/preview.png",
@@ -543,7 +543,11 @@
           "maxZ": 0
         }
       ],
-      "updatedAt": "2026-12-30T21:03:23.000Z"
+      "updatedAt": "2027-01-01T04:09:34.068Z",
+      "usedInProjects": [
+        "stab-faro-cards25d",
+        "stab-faro-v2-cards25d"
+      ]
     },
     {
       "id": "world_cards25d_boardroom_1977",
@@ -563,7 +567,7 @@
         "mid30": "#3d4a66",
         "accent10": "#d0532f"
       },
-      "usageCount": 1,
+      "usageCount": 4,
       "createdFromTopic": "Cómo un error de pegamento creó el Post-it que rechazaron durante 5 años",
       "parentAssetId": null,
       "thumbnailPath": "assets/library/worlds/world_cards25d_boardroom_1977/preview.png",
@@ -579,7 +583,11 @@
           "maxZ": 0
         }
       ],
-      "updatedAt": "2026-12-30T21:03:23.329Z"
+      "updatedAt": "2027-01-01T04:09:34.073Z",
+      "usedInProjects": [
+        "stab-faro-cards25d",
+        "stab-faro-v2-cards25d"
+      ]
     },
     {
       "id": "world_cards25d_church_choir_hall",
@@ -599,7 +607,7 @@
         "mid30": "#8b4e29",
         "accent10": "#f2b234"
       },
-      "usageCount": 1,
+      "usageCount": 4,
       "createdFromTopic": "Cómo un error de pegamento creó el Post-it que rechazaron durante 5 años",
       "parentAssetId": null,
       "thumbnailPath": "assets/library/worlds/world_cards25d_church_choir_hall/preview.png",
@@ -615,7 +623,11 @@
           "maxZ": 0
         }
       ],
-      "updatedAt": "2026-12-30T21:03:23.646Z"
+      "updatedAt": "2027-01-01T04:09:34.078Z",
+      "usedInProjects": [
+        "stab-faro-cards25d",
+        "stab-faro-v2-cards25d"
+      ]
     },
     {
       "id": "motion3d_val-motion3d-reloj-mecanico",
@@ -646,6 +658,430 @@
       "blueprintPath": "assets/library/worlds/motion3d_val-motion3d-reloj-mecanico/blueprint.json",
       "colliders": [],
       "updatedAt": "2026-12-30T21:42:12.086Z"
+    },
+    {
+      "id": "world_25d_coastal_mystery",
+      "type": "world",
+      "name": "Escenario ilustrado cinematográfico",
+      "tags": [
+        "coastal_mystery",
+        "misterio",
+        "ilustrado"
+      ],
+      "era": "contemporary",
+      "style": "illustrated_25d",
+      "palette": {
+        "bg60": "#0F172A",
+        "mid30": "#334155",
+        "accent10": "#38BDF8",
+        "skyTop": "#020617",
+        "skyHorizon": "#0EA5E9",
+        "fog": "#1E293B"
+      },
+      "usageCount": 2,
+      "createdFromTopic": "El faro de lente Fresnel: cómo una sola lámpara guía barcos a 40 kilómetros en la niebla",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/worlds/world_25d_coastal_mystery/preview.png",
+      "blueprintPath": "assets/library/worlds/world_25d_coastal_mystery/blueprint.json",
+      "colliders": [],
+      "updatedAt": "2026-12-31T04:04:33.068Z",
+      "usedInProjects": [
+        "stab-faro-v2-ill25d"
+      ]
+    },
+    {
+      "id": "char_25d_coastal_mystery",
+      "type": "character",
+      "name": "Protagonista ilustrado",
+      "tags": [
+        "coastal_mystery",
+        "misterio"
+      ],
+      "era": "contemporary",
+      "style": "illustrated_25d",
+      "palette": {
+        "bg60": "#0F172A",
+        "mid30": "#334155",
+        "accent10": "#38BDF8",
+        "skyTop": "#020617",
+        "skyHorizon": "#0EA5E9",
+        "fog": "#1E293B"
+      },
+      "usageCount": 2,
+      "createdFromTopic": "El faro de lente Fresnel: cómo una sola lámpara guía barcos a 40 kilómetros en la niebla",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/characters/char_25d_coastal_mystery/preview.png",
+      "blueprintPath": "assets/library/characters/char_25d_coastal_mystery/blueprint.json",
+      "colliders": [
+        {
+          "id": "char_box",
+          "minX": -0.4,
+          "maxX": 0.4,
+          "minY": 0,
+          "maxY": 1.8,
+          "minZ": -0.4,
+          "maxZ": 0.4
+        }
+      ],
+      "updatedAt": "2026-12-31T04:04:33.074Z",
+      "usedInProjects": [
+        "stab-faro-v2-ill25d"
+      ]
+    },
+    {
+      "id": "prop_25d_coastal_mystery",
+      "type": "prop_subject",
+      "name": "Reliquia principal",
+      "tags": [
+        "coastal_mystery",
+        "misterio"
+      ],
+      "era": "contemporary",
+      "style": "illustrated_25d",
+      "palette": {
+        "bg60": "#0F172A",
+        "mid30": "#334155",
+        "accent10": "#38BDF8",
+        "skyTop": "#020617",
+        "skyHorizon": "#0EA5E9",
+        "fog": "#1E293B"
+      },
+      "usageCount": 1,
+      "createdFromTopic": "El faro de lente Fresnel: cómo una sola lámpara guía barcos a 40 kilómetros en la niebla",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/props/prop_25d_coastal_mystery/preview.png",
+      "blueprintPath": "assets/library/props/prop_25d_coastal_mystery/blueprint.json",
+      "colliders": [],
+      "updatedAt": "2026-12-31T00:36:53.958Z"
+    },
+    {
+      "id": "motion3d_stab-faro-motion3d",
+      "type": "world",
+      "name": "El faro Fresnel: una lámpara a 40 kilómetros (Motion 3D · 07-maqueta-nocturna)",
+      "tags": [
+        "motion_3d_studio",
+        "taller_3d",
+        "07-maqueta-nocturna",
+        "faro",
+        "lente",
+        "fresnel:",
+        "cómo",
+        "sola",
+        "lámpara"
+      ],
+      "era": "universal",
+      "style": "motion_3d_studio",
+      "palette": {
+        "bg60": "#0b1426",
+        "mid30": "#2c3448",
+        "accent10": "#ffb347"
+      },
+      "usageCount": 1,
+      "createdFromTopic": "El faro de lente Fresnel: cómo una sola lámpara guía barcos a 40 kilómetros en la niebla",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/worlds/motion3d_stab-faro-motion3d/preview.png",
+      "blueprintPath": "assets/library/worlds/motion3d_stab-faro-motion3d/blueprint.json",
+      "colliders": [],
+      "updatedAt": "2026-12-31T01:05:16.076Z"
+    },
+    {
+      "id": "prop_25d_lente_fresnel",
+      "type": "prop_subject",
+      "name": "Lente escalonada de Fresnel",
+      "tags": [
+        "fresnel",
+        "lente",
+        "faro",
+        "anillos",
+        "haz",
+        "optica"
+      ],
+      "era": "maritime_1822",
+      "style": "illustrated_25d",
+      "palette": {
+        "bg60": "#0B1E38",
+        "mid30": "#1E3A5F",
+        "accent10": "#FBBF24",
+        "skyTop": "#050E1E",
+        "skyHorizon": "#1D4E89",
+        "fog": "#13315C"
+      },
+      "usageCount": 3,
+      "createdFromTopic": "El faro de lente Fresnel: cómo una sola lámpara guía barcos a 40 kilómetros en la niebla",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/props/prop_25d_lente_fresnel/preview.png",
+      "blueprintPath": "assets/library/props/prop_25d_lente_fresnel/blueprint.json",
+      "colliders": [
+        {
+          "id": "lens_box",
+          "minX": -0.6,
+          "maxX": 0.6,
+          "minY": 0,
+          "maxY": 1.4,
+          "minZ": -0.4,
+          "maxZ": 0.4
+        }
+      ],
+      "updatedAt": "2026-12-31T04:08:28.614Z",
+      "usedInProjects": [
+        "dry-check-ill25d",
+        "stab-faro-v2-ill25d"
+      ]
+    },
+    {
+      "id": "world_25d_faro_costero",
+      "type": "world",
+      "name": "Faro costero nocturno y horizonte marítimo",
+      "tags": [
+        "faro",
+        "fresnel",
+        "costa",
+        "mar",
+        "niebla",
+        "barco",
+        "tormenta"
+      ],
+      "era": "maritime_1822",
+      "style": "illustrated_25d",
+      "palette": {
+        "bg60": "#0B1E38",
+        "mid30": "#1E3A5F",
+        "accent10": "#FBBF24",
+        "skyTop": "#050E1E",
+        "skyHorizon": "#1D4E89",
+        "fog": "#13315C"
+      },
+      "usageCount": 2,
+      "createdFromTopic": "El secreto del faro de Fresnel",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/worlds/world_25d_faro_costero/preview.png",
+      "blueprintPath": "assets/library/worlds/world_25d_faro_costero/blueprint.json",
+      "colliders": [
+        {
+          "id": "cliff_edge",
+          "minX": 0.9,
+          "maxX": 2.2,
+          "minY": 0,
+          "maxY": 3,
+          "minZ": -1.8,
+          "maxZ": -0.4
+        }
+      ],
+      "updatedAt": "2026-12-31T04:08:28.600Z",
+      "usedInProjects": [
+        "stab-faro-v2-ill25d"
+      ]
+    },
+    {
+      "id": "char_25d_ingeniero_faro",
+      "type": "character",
+      "name": "Ingeniero óptico Fresnel",
+      "tags": [
+        "faro",
+        "fresnel",
+        "ingeniero",
+        "mar",
+        "lentes",
+        "optica"
+      ],
+      "era": "maritime_1822",
+      "style": "illustrated_25d",
+      "palette": {
+        "bg60": "#0B1E38",
+        "mid30": "#1E3A5F",
+        "accent10": "#FBBF24"
+      },
+      "usageCount": 2,
+      "createdFromTopic": "El secreto del faro de Fresnel",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/characters/char_25d_ingeniero_faro/preview.png",
+      "blueprintPath": "assets/library/characters/char_25d_ingeniero_faro/blueprint.json",
+      "colliders": [
+        {
+          "id": "char_box",
+          "minX": -0.4,
+          "maxX": 0.4,
+          "minY": 0,
+          "maxY": 1.8,
+          "minZ": -0.4,
+          "maxZ": 0.4
+        }
+      ],
+      "updatedAt": "2026-12-31T04:08:28.607Z",
+      "usedInProjects": [
+        "stab-faro-v2-ill25d"
+      ]
+    },
+    {
+      "id": "motion3d_stab-faro-v2-motion3d",
+      "type": "world",
+      "name": "El faro Fresnel: una lámpara a 40 kilómetros (Motion 3D · 07-maqueta-nocturna)",
+      "tags": [
+        "motion_3d_studio",
+        "taller_3d",
+        "07-maqueta-nocturna",
+        "faro",
+        "lente",
+        "fresnel:",
+        "cómo",
+        "sola",
+        "lámpara"
+      ],
+      "era": "universal",
+      "style": "motion_3d_studio",
+      "palette": {
+        "bg60": "#0b1426",
+        "mid30": "#2c3448",
+        "accent10": "#ffb347"
+      },
+      "usageCount": 1,
+      "createdFromTopic": "El faro de lente Fresnel: cómo una sola lámpara guía barcos a 40 kilómetros en la niebla",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/worlds/motion3d_stab-faro-v2-motion3d/preview.png",
+      "blueprintPath": "assets/library/worlds/motion3d_stab-faro-v2-motion3d/blueprint.json",
+      "colliders": [],
+      "updatedAt": "2026-12-31T04:35:23.270Z"
+    },
+    {
+      "id": "world_cards25d_lighthouse_lantern_room",
+      "type": "world",
+      "name": "Sala de linterna del faro costero (Illustrated 2.5D)",
+      "tags": [
+        "faro",
+        "fresnel",
+        "linterna",
+        "mar",
+        "costa",
+        "cards25d"
+      ],
+      "era": "maritime_1822",
+      "style": "illustrated_25d_cards",
+      "palette": {
+        "bg60": "#1b365d",
+        "mid30": "#2e5c84",
+        "accent10": "#f6c945"
+      },
+      "usageCount": 1,
+      "createdFromTopic": "El faro de lente Fresnel: cómo una sola lámpara guía barcos a 40 kilómetros en la niebla",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/worlds/world_cards25d_lighthouse_lantern_room/preview.png",
+      "blueprintPath": "assets/library/worlds/world_cards25d_lighthouse_lantern_room/blueprint.json",
+      "colliders": [
+        {
+          "id": "bench",
+          "minX": -1.8,
+          "maxX": 1.8,
+          "minY": 0,
+          "maxY": 0.9,
+          "minZ": -1.2,
+          "maxZ": 0
+        }
+      ],
+      "updatedAt": "2027-01-01T04:31:26.794Z"
+    },
+    {
+      "id": "world_cards25d_optical_workshop_1822",
+      "type": "world",
+      "name": "Taller de óptica y prismas 1822 (Illustrated 2.5D)",
+      "tags": [
+        "fresnel",
+        "optica",
+        "lente",
+        "anillos",
+        "taller",
+        "cards25d"
+      ],
+      "era": "maritime_1822",
+      "style": "illustrated_25d_cards",
+      "palette": {
+        "bg60": "#d8b482",
+        "mid30": "#5b4636",
+        "accent10": "#67c6d8"
+      },
+      "usageCount": 1,
+      "createdFromTopic": "El faro de lente Fresnel: cómo una sola lámpara guía barcos a 40 kilómetros en la niebla",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/worlds/world_cards25d_optical_workshop_1822/preview.png",
+      "blueprintPath": "assets/library/worlds/world_cards25d_optical_workshop_1822/blueprint.json",
+      "colliders": [
+        {
+          "id": "bench",
+          "minX": -1.8,
+          "maxX": 1.8,
+          "minY": 0,
+          "maxY": 0.9,
+          "minZ": -1.2,
+          "maxZ": 0
+        }
+      ],
+      "updatedAt": "2027-01-01T04:31:27.157Z"
+    },
+    {
+      "id": "world_cards25d_harbor_chartroom",
+      "type": "world",
+      "name": "Sala de cartas náuticas del puerto (Illustrated 2.5D)",
+      "tags": [
+        "puerto",
+        "barco",
+        "niebla",
+        "tormenta",
+        "navegacion",
+        "cards25d"
+      ],
+      "era": "maritime_1822",
+      "style": "illustrated_25d_cards",
+      "palette": {
+        "bg60": "#233c4e",
+        "mid30": "#6c4730",
+        "accent10": "#e6a53a"
+      },
+      "usageCount": 1,
+      "createdFromTopic": "El faro de lente Fresnel: cómo una sola lámpara guía barcos a 40 kilómetros en la niebla",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/worlds/world_cards25d_harbor_chartroom/preview.png",
+      "blueprintPath": "assets/library/worlds/world_cards25d_harbor_chartroom/blueprint.json",
+      "colliders": [
+        {
+          "id": "bench",
+          "minX": -1.8,
+          "maxX": 1.8,
+          "minY": 0,
+          "maxY": 0.9,
+          "minZ": -1.2,
+          "maxZ": 0
+        }
+      ],
+      "updatedAt": "2027-01-01T04:31:27.518Z"
+    },
+    {
+      "id": "motion3d_stab-faro-v3-motion3d",
+      "type": "world",
+      "name": "El faro Fresnel: una lámpara a 40 kilómetros (Motion 3D · 07-maqueta-nocturna)",
+      "tags": [
+        "motion_3d_studio",
+        "taller_3d",
+        "07-maqueta-nocturna",
+        "faro",
+        "lente",
+        "fresnel:",
+        "cómo",
+        "sola",
+        "lámpara"
+      ],
+      "era": "universal",
+      "style": "motion_3d_studio",
+      "palette": {
+        "bg60": "#0b1426",
+        "mid30": "#2c3448",
+        "accent10": "#ffb347"
+      },
+      "usageCount": 1,
+      "createdFromTopic": "El faro de lente Fresnel: cómo una sola lámpara guía barcos a 40 kilómetros en la niebla",
+      "parentAssetId": null,
+      "thumbnailPath": "assets/library/worlds/motion3d_stab-faro-v3-motion3d/preview.png",
+      "blueprintPath": "assets/library/worlds/motion3d_stab-faro-v3-motion3d/blueprint.json",
+      "colliders": [],
+      "updatedAt": "2027-01-01T04:54:13.385Z"
     }
   ]
 }

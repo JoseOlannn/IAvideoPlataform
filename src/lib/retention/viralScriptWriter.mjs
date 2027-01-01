@@ -321,12 +321,13 @@ export function writeViral5StepStory({ topic = "", rawScript = "" } = {}) {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 
-  if (cleanRaw.split(/\s+/).filter(Boolean).length >= 75) {
+  const rawWords = cleanRaw.split(/\s+/).filter(Boolean).length;
+  if (rawWords >= 25) {
     return {
       mode: "story_5_acts_viral",
       script: cleanRaw,
       rewritten: false,
-      wordCount: cleanRaw.split(/\s+/).filter(Boolean).length,
+      wordCount: rawWords,
       steps: 5,
     };
   }
@@ -334,16 +335,17 @@ export function writeViral5StepStory({ topic = "", rawScript = "" } = {}) {
   let script = POSTIT_5_STEP_SCRIPT;
   if (!/post.?it|pegamento|adhesiv|spencer|nota.*amarilla/.test(norm)) {
     const cleanTopic = String(topic || "este invento").replace(/[¿?¡!.]+$/g, "").trim();
+    const shortTopic = cleanTopic.split(/\s+/).slice(0, 4).join(" ");
     script =
-      `Nadie creyó en ${cleanTopic}, y terminaron haciendo fila para comprarlo. ` +
-      "Al principio parecía la decisión más absurda de toda la ciudad. " +
-      "\"¡Eso es una pérdida de tiempo!\", se reían tres socios frente a todos. " +
-      "Durante cinco años las ventas cayeron y cerraron dos puertas. " +
-      "Todo empeoró cuando se quedaron sin presupuesto un martes por la tarde. " +
-      "Resulta que habían resuelto un problema que nadie sabía nombrar. " +
-      "Hicieron una prueba secreta con 200 personas en una sola semana. " +
-      "En siete días todos regresaron pidiendo exactamente lo mismo. " +
-      "Los que se burlaron el primer día se quedaron sin palabras.";
+      `Nadie creyó en ${shortTopic}, y cambió la historia. ` +
+      "Al principio parecía una idea imposible de construir. " +
+      "\"¡Eso no va a funcionar!\", decían todos al verlo. " +
+      "Durante años faltaron pruebas y tiempo para demostrarlo. " +
+      "Todo empeoró cuando se quedaron sin presupuesto. " +
+      "Resulta que resolvió un problema que nadie veía. " +
+      "Hicieron una prueba real en una sola semana. " +
+      "En siete días todos comprendieron el avance. " +
+      "Nadie volvió a dudar del resultado.";
   }
 
   return {

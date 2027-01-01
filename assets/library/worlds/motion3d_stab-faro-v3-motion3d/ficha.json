@@ -1,0 +1,29 @@
+{
+  "slug": "stab-faro-v3-motion3d",
+  "styleId": "07-maqueta-nocturna",
+  "label": "Maqueta nocturna",
+  "title": "El faro Fresnel: una lámpara a 40 kilómetros",
+  "topic": "El faro de lente Fresnel: cómo una sola lámpara guía barcos a 40 kilómetros en la niebla",
+  "genre": "ciencia",
+  "format": "9:16",
+  "fps": 30,
+  "durationSec": 20.4,
+  "quality": "boceto",
+  "palette": {
+    "bg60": "#0b1426",
+    "mid30": "#2c3448",
+    "accent10": "#ffb347"
+  },
+  "beatMarkersSec": [
+    0,
+    1.04,
+    2.44,
+    5.68,
+    9.03,
+    12.32,
+    15.63,
+    18.93
+  ],
+  "engineLocked": "motor/pagina/motor.js",
+  "createdAt": "2027-01-01T04:48:12.649Z"
+}

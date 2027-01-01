@@ -1356,6 +1356,30 @@ def evaluate_v10_blocking_checks(
     if pg_issues:
         defects.append(f"pose_ground_support_check FAIL: {'; '.join(pg_issues[:4])}")
 
+    # 11. banner_unit_and_year_integrity_check (bloquea "KM MENOS" falso y años con coma tipo "1,822")
+    uy_issues: list[str] = []
+    full_script_norm = norm_text(script_text)
+    comma_year_rx = re.compile(r"\b(1|2),([0-9]{3})\b")
+    for s in scenes:
+        order = s.get("scene_order", "?")
+        bn = str(s.get("banner_text") or "")
+        bn_norm = norm_text(bn)
+        exc_norm = norm_text(str(s.get("narration_excerpt") or ""))
+        if "km menos" in bn_norm and not re.search(r"\b(menos|ahorr|acort|reduc)\w*", f"{exc_norm} {full_script_norm}"):
+            uy_issues.append(f"Escena {order}: unidad engañosa '{bn}' sin reducción/ahorro en la narración.")
+        ko_val = str((((s.get("kinetic_overlay") or {}).get("counter") or {}).get("value")) or "")
+        for label_src, val_str in (("TopBanner", bn), ("counter", ko_val)):
+            for m in comma_year_rx.finditer(val_str):
+                plain_year = f"{m.group(1)}{m.group(2)}"
+                if re.search(rf"\b{plain_year}\b", full_script_norm) and 1000 <= int(plain_year) <= 2100:
+                    uy_issues.append(f"Escena {order}: año formateado con coma '{m.group(0)}' en {label_src} (esperado '{plain_year}').")
+    checks["banner_unit_and_year_integrity_check"] = {
+        "passed": len(uy_issues) == 0,
+        "details": "; ".join(uy_issues[:4]) or "OK",
+    }
+    if uy_issues:
+        defects.append(f"banner_unit_and_year_integrity_check FAIL: {'; '.join(uy_issues[:4])}")
+
     return {"passed": len(defects) == 0, "checks": checks, "defects": defects}
 
 
@@ -1758,6 +1782,56 @@ def main() -> None:
             "defects": creative_defects,
         },
     }
+    def _classify_defect(msg: str, layer_name: str) -> dict[str, Any]:
+        low = msg.lower()
+        m_check = re.match(r"([a-z0-9_]+)\s+FAIL", msg)
+        check_id = m_check.group(1) if m_check else layer_name
+        m_sc = re.search(r"escena\s+(\d+)", low)
+        scene_order = int(m_sc.group(1)) if m_sc else None
+        if any(k in low for k in ("sync", "desfase", "cut_audio", "foley")):
+            axis = "av_sync"
+            cause = "Corte de escena o remapeo de subtítulo no anclado al timestamp real de palabra/audio."
+        elif any(k in low for k in ("pausa muerta", "silencio", "audio_report", "snr", "ducking", "clipping")):
+            axis = "voice_audio_quality"
+            cause = "Silencio excesivo o parámetro de mezcla/TTS fuera de rango en los primeros segundos."
+        elif any(k in low for k in ("hook", "viral_hook", "banner", "placeholder")):
+            axis = "narrative_quality"
+            cause = "Frase inicial débil/extensa, titular genérico o cifra duplicada/desalineada respecto al guion."
+        elif any(k in low for k in ("egip", "nemes", "rpg", "cocina", "semantic", "narrated_", "historical_fact", "accessory", "ground_support", "backface", "prop_scale")):
+            axis = "semantic_coherence"
+            cause = "Desalineación entre tema narrado y selección de escenario, vestuario, prop o soporte físico."
+        elif any(k in low for k in ("duplicad", "ping-pong", "phash", "domina")):
+            axis = "scene_repetition"
+            cause = "Composiciones consecutivas o escenarios repetidos sin cambio visual justificado."
+        elif any(k in low for k in ("variedad", "camaras", "planos", "escenarios", "flat_background", "top_empty")):
+            axis = "visual_variety"
+            cause = "Encuadres, escenarios o planos repetidos o con contraste insuficiente para el carril."
+        elif any(k in low for k in ("dura ", "max_cut", "short demasiado largo", "frozen")):
+            axis = "edit_pacing"
+            cause = "Escena demasiado extensa o falta de cortes rítmicos en la ventana objetivo."
+        else:
+            axis = "real_motion"
+            cause = "Movimiento o densidad visual de interacción por debajo del umbral del perfil."
+        return {
+            "check": check_id,
+            "axis": axis,
+            "layer": layer_name,
+            "sceneOrder": scene_order,
+            "evidence": msg,
+            "probableCause": cause,
+        }
+
+    defect_diagnostics: list[dict[str, Any]] = []
+    for lname, msgs in [
+        ("technicalQc", layer_defects["technical"]),
+        ("visualQc", layer_defects["visual"]),
+        ("temporalQc", layer_defects["temporal"]),
+        ("narrativeAndAudioQc", layer_defects["narrativeAndAudio"]),
+        ("creativeQuality", creative_defects),
+    ]:
+        for dm in msgs:
+            defect_diagnostics.append(_classify_defect(str(dm), lname))
+
     report = {
         "version": "narrative-visual-qc-v11-multilane",
         "slug": args.slug,
@@ -1765,6 +1839,7 @@ def main() -> None:
         "qcProfile": lane_profile["name"],
         "passed": passed and dimensions["D_creativeQuality"]["passed"] and v9_retention_qc["passed"] and v10_qc["passed"],
         "score": final_score,
+        "defectDiagnostics": defect_diagnostics,
         "dimensions": dimensions,
         "artisticQuality": artistic_quality,
         "retentionAndFidelityQc": v9_retention_qc,

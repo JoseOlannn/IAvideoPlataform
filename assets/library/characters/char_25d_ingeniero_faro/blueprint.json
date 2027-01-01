@@ -1,0 +1,40 @@
+{
+  "id": "char_25d_ingeniero_faro",
+  "type": "character",
+  "lane": "illustrated_25d",
+  "species": "human",
+  "archetype": "coastal_engineer",
+  "name": "Ingeniero óptico Fresnel",
+  "tags": [
+    "faro",
+    "fresnel",
+    "ingeniero",
+    "mar",
+    "lentes",
+    "optica"
+  ],
+  "era": "maritime_1822",
+  "style": "illustrated_25d",
+  "skinTone": "#E6BC98",
+  "hairColor": "#2C1D14",
+  "accessories": [
+    "glasses",
+    "maritime_coat"
+  ],
+  "palette": {
+    "bg60": "#0B1E38",
+    "mid30": "#1E3A5F",
+    "accent10": "#FBBF24"
+  },
+  "colliders": [
+    {
+      "id": "char_box",
+      "minX": -0.4,
+      "maxX": 0.4,
+      "minY": 0,
+      "maxY": 1.8,
+      "minZ": -0.4,
+      "maxZ": 0.4
+    }
+  ]
+}

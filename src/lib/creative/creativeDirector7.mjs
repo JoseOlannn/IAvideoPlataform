@@ -140,7 +140,8 @@ const ORPHAN_END_WORDS = new Set([
   "si", "que", "qué", "el", "la", "los", "las", "un", "una", "unos", "unas",
   "casi", "luego", "antes", "muy", "mas", "más", "cuando", "donde", "como",
   "mientras", "exactamente", "alguna", "vez", "creyo", "creyó", "su", "sus", "tu",
-  "medio", "solo", "sólo",
+  "medio", "solo", "sólo", "hacia", "sigue", "concentro", "concentró", "truco",
+  "veces", "normal", "grueso", "gigantes", "lejos", "sobre", "entre",
 ]);
 
 function normalizeTokenKey(raw) {
@@ -228,7 +229,19 @@ export function generateSpanishNaturalHeadline(beatText, opts = {}) {
     if (/(veinte anos|relojero).*(reloj|nadie)/.test(norm)) return "20 AÑOS ESPERANDO";
   }
 
-  // 2. Cifras clave con unidad natural y completa (temperatura ANTES que rotación; sin inventar "DE KM")
+  // 1b. Reglas ópticas/marítimas ANTES de kmMatch (evita "40 KM MENOS" en alcances de faro)
+  if (/faro|fresnel|lente|lampara.*barco|espejos gigantes|anillos escalonados|haz paralelo|cuatro veces|salvando barcos|misma geometria|sobre el mar/.test(norm)) {
+    if (opts.isHook || /(40|cuarenta)\s*(km|kil[oó]metros)/.test(norm)) return "LUZ A 40 KM";
+    if (/1822|corto|anillos escalonados|lente grueso/.test(norm)) return "LENTE EN ANILLOS";
+    if (/haz paralelo|desvia los rayos/.test(norm)) return "HAZ PARALELO";
+    if (/cuatro veces|concentro/.test(norm)) return "4X MÁS BRILLO";
+    if (/espejos gigantes|niebla|se pierde/.test(norm)) return "VENCE LA NIEBLA";
+    if (/misma geometria/.test(norm)) return "MISMA GEOMETRÍA";
+    if (/salvando barcos|cada noche/.test(norm)) return "SALVA BARCOS HOY";
+    return "LENTE FRESNEL";
+  }
+
+  // 2. Cifras clave con unidad natural y completa (temperatura ANTES que rotación; sin inventar "DE KM" ni "MENOS")
   const negTempMatch = clean.match(/(?:menos\s+|-)(\d+(?:[.,]\d+)?)\s*grados/i);
   if (negTempMatch) return `-${negTempMatch[1].replace(",", ".")} °C`;
   const tempMatch = clean.match(/(\d[\d,.]*)\s*grados(?:\s*(?:celsius|cent[ií]grados|bajo cero))?/i);
@@ -251,7 +264,9 @@ export function generateSpanishNaturalHeadline(beatText, opts = {}) {
     return noun && !STOPWORDS_ES.has(noun.toLowerCase()) ? `${num}M ${noun}` : `${num} MILLONES`;
   }
   const kmMatch = clean.match(/(\d[\d,.]*)\s*(?:km|kil[oó]metros)/i);
-  if (kmMatch) return `${kmMatch[1]} KM MENOS`;
+  if (kmMatch) {
+    return /(ahorr|menos|acort|reduc)/.test(norm) ? `${kmMatch[1]} KM MENOS` : `${kmMatch[1]} KM REALES`;
+  }
 
   // 3. Mecanismos y conceptos físicos / narrativos universales
   if (/reflejo de enderezamiento/.test(norm)) return "REFLEJO FELINO";
@@ -307,16 +322,23 @@ export function generateSpanishNaturalHeadline(beatText, opts = {}) {
     if (validateSpanishBannerGrammar(candidate).valid) return candidate;
   }
 
-  // Par de palabras de contenido (sustantivo + adjetivo) sin stopwords para temas inéditos
+  // Par de palabras de contenido dentro de la misma oración (jamás cruzar `.` `!` `?` `;`)
   const used = opts.usedHeadlines instanceof Set ? opts.usedHeadlines : new Set();
   const isFree = (cand) => !used.has(String(cand || "").toUpperCase().replace(/[¿?¡!.,]/g, "").trim());
-  const contentWords = clean
-    .replace(/[¿?¡!"'.,;:()°]/g, " ")
-    .split(/\s+/)
-    .filter((w) => w.length >= 4 && !STOPWORDS_ES.has(w.toLowerCase()));
-  for (let i = 0; i < contentWords.length - 1; i += 1) {
-    const pair = `${contentWords[i]} ${contentWords[i + 1]}`.toUpperCase();
-    if (validateSpanishBannerGrammar(pair).valid && isFree(pair)) return pair;
+  const sentenceBlocked = new Set([
+    ...STOPWORDS_ES,
+    "misma", "mismo", "lejos", "veces", "sigue", "sobre", "entre", "hacia",
+  ]);
+  const sentences = clean.split(/[.!?;]+/).map((s) => s.trim()).filter(Boolean);
+  for (const sentence of sentences) {
+    const contentWords = sentence
+      .replace(/[¿?¡!"',:()°]/g, " ")
+      .split(/\s+/)
+      .filter((w) => w.length >= 4 && !sentenceBlocked.has(w.toLowerCase()));
+    for (let i = 0; i < contentWords.length - 1; i += 1) {
+      const pair = `${contentWords[i]} ${contentWords[i + 1]}`.toUpperCase();
+      if (validateSpanishBannerGrammar(pair).valid && isFree(pair)) return pair;
+    }
   }
 
   const fallback = buildComplementaryHookBanner(beatText, opts.topic || "", opts.hookStrategy || "curiosity_hook");
